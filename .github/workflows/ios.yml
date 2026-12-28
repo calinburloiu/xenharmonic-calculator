@@ -8,6 +8,7 @@ on:
       - ios/**
       - package-lock.json
       - src/platform/**
+      - vite.config.ts
   push:
     branches: [main]
   workflow_dispatch:
