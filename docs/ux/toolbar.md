@@ -6,19 +6,20 @@ Tags: `xc-toolbar`, `xc-unit-sheet`, `xc-settings-sheet`.
 
 Sketches: [`unit-picker`](sketches/unit-picker.html), [`settings`](sketches/settings.html).
 
-The toolbar has the tab's name, the unit button and the settings button (`Settings`). On desktop, the app's name and the
-tabs replace the tab's name.
+The toolbar has the tab's name, the unit button and the settings button (`Settings`). With two columns, the tabs replace
+the tab's name, and from 960 px the app's name is before them.
 
 ## Interval size unit
 
 The button shows the unit, `Cents` or `31-EDO`, with a chevron. Its label is `Interval size unit: 31-EDO`. It opens a
 sheet titled **Show interval sizes in**.
 
-- A radio group: **Cents**, then the recent EDOs. Each row shows how `3/2` looks in it: `3/2 is 18\31 +5.2¢`. The chosen
-  one has a check mark.
+- A list of buttons: **Cents**, then the recent EDOs. Each row shows how `3/2` looks in it: `3/2 is 18\31 +5.2¢`. The
+  chosen one has a check mark.
 - Up to 5 recent EDOs, initially 12, 31 and 72, in ascending order, so that they don't move when chosen. A sixth
   replaces the one that was used least recently.
-- Choosing one applies it everywhere and closes the sheet.
+- Choosing one applies it everywhere and closes the sheet. That's why they aren't a radio group: there the arrow keys
+  choose at once.
 - **Another EDO**: a numeric field with the placeholder `1 to 9999`, and a button that names the outcome, **Use 53-EDO**
   (**Use EDO** while the field is empty). Enter does the same. Error, on use: `Enter a whole number from 1 to 9999.`
 
@@ -34,10 +35,16 @@ field and the last valid value stays in use.
 | Frequency | `Frequency in Hz` | 261.63 | 20 to 5000 | `Enter 20 to 5000 Hz.` |
 | **Play ratios** | **Together** or **One at a time** | Together | | |
 
-- Under Note, a line gives the outcome: `C4 is 261.63 Hz.` The note names are 12-EDO notes tuned from A4.
+- Under Note, a line gives the outcome: `C4 is 261.63 Hz.`, or under 20 Hz `C0 is 16.35 Hz, too low to play.` The note
+  names are 12-EDO notes tuned from A4.
 - Note and Octave are native selects with `appearance: none` and our own arrow. Otherwise WebKit draws them 24 px high.
 - **Play ratios** is what tapping a size does. The ratio menu always offers both ways, and the chord pane has both
   buttons.
+
+**The ruler** follows the settings:
+
+> The bar of a fraction is a ruler from 1/1 to 2/1, and the needle shows where the ratio is. In cents, the marks are the
+> harmonics 8 to 16. In an EDO, they are its steps.
 
 **About**, at the end of the sheet:
 
@@ -49,3 +56,12 @@ field and the last valid value stays in use.
 > 1.1.
 
 Below it, a link to the repository: `Source code`.
+
+## Accessibility
+
+| Element | Role and label |
+| ------- | -------------- |
+| Unit button | `Interval size unit: 31-EDO`, `aria-haspopup="dialog"` |
+| Units | `list`, `Unit`, of buttons: `31-EDO, 3/2 is 18 steps of 31-EDO, +5.2 cents`, with `aria-pressed` |
+| Settings | `radiogroup` `Base note as`, `radiogroup` `Play ratios`; the fields have their visible label |
+| Sheets | `role="dialog"`, labelled by their title, with `Close` |

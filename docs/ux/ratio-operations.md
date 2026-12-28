@@ -1,6 +1,7 @@
-# Ratio Operations tab
+# Operations tab
 
-Covers `OPS-1` to `OPS-3`. The tab's label is **Operations**, its heading **Ratio Operations**.
+Covers `OPS-1` to `OPS-3`. The requirements call it Ratio Operations. The tab and its heading say **Operations**, which
+fits at 320 px.
 
 Tags: `xc-operations-tab`, `xc-ratio`, `xc-stepper-field` (exponent), `xc-result-ratio`.
 
@@ -22,7 +23,8 @@ Sketches: [`operations`](sketches/operations.html), [`operations-typing`](sketch
 ```
 
 - Columns: `1fr 48px 1fr`, 6 px apart. That gives each ratio 149 px at 390 px and 114 px at 320 px, so both use the
-  narrow layout of the [ratio component](ratio-component.md). On desktop each has 350 px and uses the wide one.
+  narrow layout of the [ratio component](ratio-component.md). In the two-column [layout](README.md#layout) they are wide
+  enough for the wide one.
 - The operations are three stacked 44 px buttons, centred on the fraction bars.
 - The result follows an equals sign that is level with its ruler.
 - On first launch: `3/2` × `5/4`.
@@ -40,9 +42,10 @@ They are a radio group. `×` and `÷` share the second ratio; the exponent is se
 ## Exponent
 
 It takes the place of the second ratio, with the same height: `−` and `+` at the top, the number, and `±` at the bottom.
-On desktop, `−` and `+` are at the sides of the number.
+Where the ratios are wide, `−` and `+` are at the sides of the number.
 
-- Whole numbers from −999 to 999, `2` on first launch. Holding `−` or `+` repeats as in the ratio component.
+- Whole numbers from −999 to 999, `2` on first launch. `−` and `+` repeat while held and keep the focus at the limits,
+  as in the ratio component.
 - `±` changes the sign, because the iPhone's numeric keyboard has no minus key. A typed `-` works too.
 - Labels: `Exponent`, `Decrease exponent`, `Increase exponent`, `Change sign`.
 - Errors, under the box: `Enter a number.`, `Use digits only.`, `Use −999 to 999.`
@@ -51,10 +54,10 @@ On desktop, `−` and `+` are at the sides of the number.
 
 - A read-only ratio, always reduced. A power of 0 gives `1/1`.
 - **Long results** follow the number rules of the ratio component.
-- **While the keyboard is open**, the result is one 56 px line: equals sign, small fraction, size, menu. It is pinned to
-  the bottom of the visible area, like the pane in [Chord](chord.md), and the operands scroll above it. For an invalid
-  operand it shows the text below. The line under the operands is hidden. A number that doesn't fit in the small
-  fraction is cut in the middle: `10 889…592`.
+- **While the keyboard is open**, the result is one 56 px line (44 px in low [landscape](README.md#on-screen-keyboard)):
+  equals sign, small fraction, size, menu. It is pinned to the bottom of the visible area, like the line in
+  [Chord](chord.md), and the operands scroll above it. For an invalid operand it shows the text below. The line under
+  the operands is hidden. Long numbers are cut as in a [row](ratio-component.md#row).
 - **Invalid operand**: no ratio. After the equals sign: `Complete the first ratio.`, `Complete the second ratio.` or
   `Complete the exponent.` The operand itself says what is wrong.
 - The result's menu also offers Operations under Send to, which makes it the first ratio.

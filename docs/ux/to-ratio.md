@@ -4,8 +4,9 @@ Covers `TO-1` to `TO-5`.
 
 Tags: `xc-to-tab`, `xc-search-settings`, `xc-ratio-row`.
 
-Sketches: [`to-ratio`](sketches/to-ratio.html), [`to-ratio-settings`](sketches/to-ratio-settings.html),
-[`to-ratio-from-ratio`](sketches/to-ratio-from-ratio.html), [`to-ratio-none`](sketches/to-ratio-none.html).
+Sketches: [`to-ratio`](sketches/to-ratio.html), [`to-ratio-typing`](sketches/to-ratio-typing.html),
+[`to-ratio-settings`](sketches/to-ratio-settings.html), [`to-ratio-from-ratio`](sketches/to-ratio-from-ratio.html),
+[`to-ratio-no-simpler`](sketches/to-ratio-no-simpler.html), [`to-ratio-none`](sketches/to-ratio-none.html).
 
 ## Input
 
@@ -15,7 +16,7 @@ A segmented control picks the kind of input: **Cents**, **EDO steps**, **Ratio**
 | ---- | ------- | ------------ | ----- | ---------- |
 | Cents | One box with `¢` inside it, 60 px high, `inputmode="decimal"` | `400` | 0 to 12000, with `.` or `,` | `Enter 0 to 12000 cents.` |
 | EDO steps | Two boxes, steps `\` EDO | `10\31` | Steps 0 to 10 × EDO, EDO 1 to 9999 | `Enter 0 to 310 steps.`, `Enter an EDO from 1 to 9999.` |
-| Ratio | An editable [ratio component](ratio-component.md) | `81/64` | As the component | As the component |
+| Ratio | An editable [ratio component](ratio-component.md) | `729/512` | As the component | As the component |
 
 Under the box, the input's size in the chosen unit is a play button (`TO-5`). The ratio component has its own. An error
 takes its place.
@@ -25,10 +26,13 @@ for its size and use Invert on the result, or enter it as a ratio.
 
 ## Results header
 
-- `10 ratios near 400.0¢`, `1 ratio near 400.0¢`, or `10 ratios near 81/64`. Below it, 13 px, the settings in use:
-  `±15¢, primes 2–13, up to 128`. Primes that are not a full run from 2 are listed: `primes 3, 5, 7`.
+- The number of candidates and the input as the user typed it, whatever the interval size unit is:
+  `10 ratios near 400¢`, `1 ratio near 400¢`, `8 ratios near 10\31`. For a ratio: `9 simpler ratios near 729/512`,
+  `1 simpler ratio near 45/32`.
+- Below it, 13 px, the settings in use: `±15¢, primes 2–13, up to 128`. Primes that are not a full run from 2 are
+  listed: `primes 3, 5, 7`.
 - At the right, **Search settings** opens and closes the settings panel between the header and the list
-  (`aria-expanded`). Its state is not kept between launches.
+  (`aria-expanded`). It is closed when the tab opens.
 
 ## Search settings
 
@@ -49,19 +53,31 @@ Changes apply at once. A wrong value shows its error under the field, and the se
 
 ## Candidates
 
+- For a ratio as input, only simpler ones are listed: their numerator × denominator is smaller than that of the reduced
+  input. So the input itself is never listed.
 - Each is a [row](ratio-component.md#row) with its error. The list shows 50, then a button **Show 50 more**.
 - An open row shows Prime factors and Names as in [From Ratio](from-ratio.md), then **Copy** and **Send to…**, which
-  opens the read-only ratio menu. Copy changes to `Copied` for 1.5 s.
+  opens the read-only ratio menu. Copy changes to `Copied` for 1.5 s. If the system refuses,
+  `The ratio could not be copied.` appears under the buttons until the next try.
 - One row is open at a time. A new search closes it.
 
 ## Empty states
 
 | When | Header | Text |
 | ---- | ------ | ---- |
-| Nothing found | `No ratio near 38.7¢` | `Allow a larger tolerance, more primes or a higher maximum.` |
+| Nothing found | `No ratio near 1\31` | `Allow a larger tolerance, more primes or a higher maximum.` |
+| Nothing simpler than a ratio | `No simpler ratio near 5/4` | `A larger tolerance, more primes or a higher maximum may find one.` For `1/1`: `1/1 is the simplest ratio.` |
 | Invalid input | None | `Enter a size to see the ratios near it.` |
 
 ## Accessibility
 
-The results header is a polite live region, updated 500 ms after the last change. The segmented controls are radio
-groups; the primes are toggle buttons with `aria-pressed`.
+| Element | Role and label |
+| ------- | -------------- |
+| Kind of input | `radiogroup`, `Input`: `Cents`, `EDO steps`, `Ratio` |
+| Boxes | `Cents`; `Steps` and `EDO` |
+| Settings | `Tolerance ±¢`, `Maximum number`, `radiogroup` `Sort` |
+| Primes | `group`, `Primes allowed as factors`: toggle buttons with `aria-pressed` |
+| Buttons of an open row | `Copy 5/4`, `Send 5/4 to…` |
+
+The results header is a polite live region, updated 500 ms after the last change. A copy that worked or failed is
+announced.

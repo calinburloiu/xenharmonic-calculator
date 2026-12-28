@@ -5,16 +5,18 @@ Covers `FROM-1` to `FROM-4`, `NAME-1` to `NAME-4`.
 Tags: `xc-from-tab`, `xc-factorization`, `xc-interval-names`, `xc-name-search-sheet`.
 
 Sketches: [`from-ratio`](sketches/from-ratio.html) (working prototype),
-[`from-ratio-edo`](sketches/from-ratio-edo.html), [`from-ratio-error`](sketches/from-ratio-error.html),
-[`from-ratio-unnamed`](sketches/from-ratio-unnamed.html), [`from-ratio-octave`](sketches/from-ratio-octave.html),
-[`name-search`](sketches/name-search.html), [`name-search-none`](sketches/name-search-none.html).
+[`from-ratio-typing`](sketches/from-ratio-typing.html), [`from-ratio-edo`](sketches/from-ratio-edo.html),
+[`from-ratio-error`](sketches/from-ratio-error.html), [`from-ratio-unnamed`](sketches/from-ratio-unnamed.html),
+[`from-ratio-octave`](sketches/from-ratio-octave.html), [`name-search`](sketches/name-search.html),
+[`name-search-none`](sketches/name-search-none.html).
 
 ## Layout
 
 From the top: an editable [ratio component](ratio-component.md), the button **Find an interval by name**, **Prime
-factors**, **Names**. On desktop, the ratio and the button are in the left column. On first launch the ratio is `3/2`.
+factors**, **Names**. With two columns, the ratio and the button are in the left one. On first launch the ratio is
+`3/2`.
 
-The ratio comes first so that its size stays visible above the keyboard.
+The ratio comes first so that its size stays visible above the keyboard, also with the phone on its side.
 
 ## Prime factors
 
@@ -26,8 +28,6 @@ One line for the numerator and one for the denominator, of the ratio as typed (`
 | Prime | `7 is prime` |
 | 1 | `1 has no prime factors` |
 | Too hard to finish | `… = 2³ · 7 · 1 000 … 003 (not factored)`: the found factors, then the rest |
-
-For screen readers, a power reads as "3 to the power of 2".
 
 ## Names
 
@@ -59,12 +59,22 @@ If the names file could not be loaded, the section says
 
 The button opens a sheet as tall as the screen allows, titled **Find an interval by name**.
 
-- The field has the focus and the placeholder `For example: third`. The keyboard covers the lower half of the list,
-  which scrolls.
+- The field has the focus and the placeholder `For example: third`. While the keyboard is open, the sheet ends above it
+  and the list scrolls. For a phone on its side, see [On-screen keyboard](README.md#on-screen-keyboard).
 - Results update on every key: intervals with a name that contains the text, ignoring case, by ascending size. While the
   field is empty, all named intervals are listed.
 - Above the list: `67 intervals`, `1 interval`, or `No interval is named “wolff”. Try a shorter word.`
   (`role="status"`).
 - A row has the fraction, its names separated by commas with the match bold and underlined, and the size in the chosen
-  unit. A name that matches comes before one that doesn't.
-- Tapping a row puts the ratio in the tab and closes the sheet. The search text is kept until the app closes.
+  unit. The fraction has a column of 60 px (it grows with the text size), so that `262144/177147` fits. A name that
+  matches comes before one that doesn't.
+- Tapping a row puts the ratio in the tab and closes the sheet. The search text is kept, also between launches.
+
+## Accessibility
+
+| Element | Role and label |
+| ------- | -------------- |
+| Search field | `Interval name` |
+| Row of the search | A button: `28/27, septimal third-tone, subminor second, septimal minor second, 63.0 cents` |
+| Number of results | `role="status"` |
+| Power in the prime factors | `3 to the power of 2` |

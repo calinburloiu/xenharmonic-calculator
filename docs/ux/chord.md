@@ -5,13 +5,16 @@ Covers `CHD-1` to `CHD-6`.
 Tags: `xc-chord-tab`, `xc-ratio-row`, `xc-chord-ratio` (pane).
 
 Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.html),
-[`chord-below`](sketches/chord-below.html), [`chord-error`](sketches/chord-error.html),
-[`chord-empty`](sketches/chord-empty.html).
+[`chord-long`](sketches/chord-long.html), [`chord-below`](sketches/chord-below.html),
+[`chord-error`](sketches/chord-error.html), [`chord-empty`](sketches/chord-empty.html).
 
 ## Layout
 
-- The list scrolls. The chord ratio pane stays below it, above the tabs. On desktop the pane is on the right.
-- **Add ratio** is the last item of the list and sticks to its bottom edge, so it is always in reach.
+- Only the list scrolls. **Add ratio** is right under it, outside the scroller, so it is always in reach and never
+  covers a focused box.
+- The chord ratio pane is at the bottom, above the tabs. With two columns it is on the right.
+- **While the keyboard is open**, one line replaces both. It is pinned to the bottom of the visible area and has the
+  chord ratio, ▶ and `+`. So a chord can be built and heard without closing the keyboard.
 
 ## List
 
@@ -19,21 +22,26 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 - Each ratio is a [row](ratio-component.md#row). The list keeps the user's order.
 - Tapping a row opens an editable [ratio component](ratio-component.md) under its line. One row is open at a time. The
   bin button at the lower left, `Remove from chord`, removes the ratio.
-- **Add ratio** appends `1/1`, opens it and focuses its numerator. `1/1` is valid and in the chord already, so the chord
-  doesn't change until the user types.
-- With 32 ratios, **Add ratio** is disabled and reads `32 ratios is the most`.
-- **Remove** puts a row in the ratio's place: `Removed 7/4` and **Undo**. It goes away after 8 s, or at the next change
-  to the list. While it has the focus, it stays.
+- **Add ratio** and `+` append `1/1`, open it, scroll it into view and focus its numerator. This happens within the tap,
+  so that the keyboard opens, or stays open. `1/1` is valid and in the chord already, so the chord doesn't change until
+  the user types.
+- With 32 ratios, **Add ratio** is unavailable and reads `32 ratios is the most`. So is `+`, with that text as its
+  label.
+- **Remove** puts a row in the ratio's place: `Removed 7/4` and **Undo**. It stays until the next change to the list or
+  until the user leaves the tab.
 - An unfinished ratio shows `?` for what is missing, `3/?`, and no ruler or size in its line.
 
 ## Chord ratio pane
 
-- Heading **Chord ratio**, a copy button (`Copy chord ratio`, its icon turns into a check mark for 1.5 s), the chord
-  ratio, and the buttons ▶ **Together** and ▶ **One at a time**.
+- Heading **Chord ratio**, a copy button, the chord ratio, and the buttons ▶ **Together** and ▶ **One at a time**.
 - Under the number that stands for `1/1` there is a small `1/1` in the needle's colour. It is not always the first:
   `5/6`, `5/4`, `3/2` give `10:12:15:18`, where 12 is `1/1`.
 - 32 px, or 24 px from 18 characters on. It wraps after a `:`. Over three lines, it scrolls inside the pane.
-- The copied text is `4:5:6`.
+- When a number has more than 12 digits: 20 px with a `font-stretch` of 75%, and the number wraps between its groups.
+  Over 60 digits it is shortened like a [read-only number](ratio-component.md#numbers). Chord ratios can get much longer
+  than the ratios in them.
+- **Copy** gives `4:5:6`, always with every digit. Its icon turns into a check mark for 1.5 s. If the system refuses,
+  `The chord ratio could not be copied.` appears under the heading until the next try.
 - **Together** and **One at a time** play every note including `1/1`, from low to high. The one that plays is filled and
   has a square; tapping it again stops.
 
@@ -42,12 +50,19 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 | No ratios | `Only 1/1 so far.` Copy is hidden, playback is disabled. The list says `Add ratios to build a chord. For a major triad, add 5/4 and 3/2.` and Add ratio has the accent colour |
 | An invalid ratio | `Complete the ratio 3/? first.` in the error colour. Copy is hidden, playback is disabled |
 | A note is not audible | Playback is disabled. Under the buttons: `Some notes are too high to play.` or `Some notes are too low to play.` |
-| Keyboard open | One line with the chord ratio (24 px) and the copy button. Heading, playback, the text above the list and Add ratio are hidden |
+| Keyboard open | One line, 52 px high (44 px in low [landscape](README.md#on-screen-keyboard)): the chord ratio at 22 px, which scrolls sideways and fades out at the right, then ▶, which plays in the default mode, and `+`. Without ratios or with an invalid one, it has the texts above, and ▶ is disabled. Heading, Copy and the text above the list are hidden |
 
 On first launch the list is empty. An "enumerated chord" is the Xenharmonic Wiki's name for the chord ratio; the copy
 button's description may mention it.
 
 ## Accessibility
 
-The list is a `<ul>`. The chord ratio is a polite live region, updated 500 ms after the last change, and its label reads
-`4 to 5 to 6, 1/1 is 4`. After Remove, the focus goes to Undo; after Undo, to the restored row.
+| Element | Role and label |
+| ------- | -------------- |
+| List | `<ul>`, rows as in [the ratio component](ratio-component.md#accessibility) |
+| Pane, and the line that replaces it | `region`, `Chord ratio` |
+| Chord ratio | `group`, `4 to 5 to 6, 1/1 is 4`. Long numbers are read by their length. In the line it has `tabindex="0"`, so that the arrow keys can scroll it |
+| Buttons | `Copy chord ratio`, `Together`, `One at a time`, `Play chord` (▶ in the line), `Add ratio`, `Remove from chord`, `Undo` |
+
+The chord ratio is a polite live region, updated 500 ms after the last change. A copy that worked or failed is
+announced. After Remove, the focus goes to Undo; after Undo, to the restored row.
