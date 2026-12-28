@@ -1,0 +1,149 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import { describe, expect, it } from 'vitest';
+import {
+  formatCents,
+  formatEdoSize,
+  formatInteger,
+  formatShortInteger,
+  formatSignedCents,
+  speakCents,
+  speakEdoSize,
+  speakInteger,
+  speakSignedCents,
+} from './format.ts';
+import { centsOf, centsOfSteps } from './interval-size.ts';
+import { ratio } from './ratio.ts';
+
+const TINY_COMMA = centsOf(ratio(10n ** 60n - 1n, 10n ** 60n - 2n));
+
+/** Thin spaces, U+2009, are hard to tell from spaces, so the expected texts have `_` for them. */
+function thin(text: string): string {
+  return text.replaceAll('_', '\u2009');
+}
+
+describe('size in cents (RAT-5)', () => {
+  it.each([
+    [386.3137, '386.3¢', '386.3 cents'],
+    [-386.3137, '\u2212386.3¢', '\u2212386.3 cents'],
+    [1200, '1200.0¢', '1200.0 cents'],
+    [140390.96, '140391.0¢', '140391.0 cents'],
+    [0.05, '0.1¢', '0.1 cents'],
+  ])('has one decimal and no plus sign: %d', (cents, text, spoken) => {
+    expect(formatCents(cents)).toBe(text);
+    expect(speakCents(cents)).toBe(spoken);
+  });
+
+  it.each([0, -0])('has no sign if it is exactly zero: %d', (cents) => {
+    expect(formatCents(cents)).toBe('0.0¢');
+    expect(speakCents(cents)).toBe('0.0 cents');
+  });
+
+  it.each([
+    [0.04, '+0.0¢', '+0.0 cents'],
+    [-0.04, '\u22120.0¢', '\u22120.0 cents'],
+    [TINY_COMMA, '+0.0¢', '+0.0 cents'],
+    [-TINY_COMMA, '\u22120.0¢', '\u22120.0 cents'],
+  ])('has a sign if it only rounds to zero: %d', (cents, text, spoken) => {
+    expect(formatCents(cents)).toBe(text);
+    expect(speakCents(cents)).toBe(spoken);
+  });
+});
+
+describe('error or offset in cents', () => {
+  it.each([
+    [-13.6863, '\u221213.7¢', '\u221213.7 cents'],
+    [0.1, '+0.1¢', '+0.1 cents'],
+    [0.04, '+0.0¢', '+0.0 cents'],
+    [-0.04, '\u22120.0¢', '\u22120.0 cents'],
+  ])('is always signed: %d', (cents, text, spoken) => {
+    expect(formatSignedCents(cents)).toBe(text);
+    expect(speakSignedCents(cents)).toBe(spoken);
+  });
+
+  it.each([0, -0])('has no sign if it is exactly zero: %d', (cents) => {
+    expect(formatSignedCents(cents)).toBe('0.0¢');
+    expect(speakSignedCents(cents)).toBe('0.0 cents');
+  });
+});
+
+describe('size in an EDO (UNIT-2)', () => {
+  it.each([
+    [centsOf(ratio(3, 2)), 31, '18\\31 +5.2¢', '18 steps of 31-EDO, +5.2 cents'],
+    [centsOf(ratio(4, 5)), 31, '\u221210\\31 +0.8¢', '\u221210 steps of 31-EDO, +0.8 cents'],
+    [centsOf(ratio(5, 4)), 12, '4\\12 \u221213.7¢', '4 steps of 12-EDO, \u221213.7 cents'],
+    [1200, 12, '12\\12 0.0¢', '12 steps of 12-EDO, 0.0 cents'],
+    [centsOfSteps(27, 31), 31, '27\\31 0.0¢', '27 steps of 31-EDO, 0.0 cents'],
+    [0, 31, '0\\31 0.0¢', '0 steps of 31-EDO, 0.0 cents'],
+    [TINY_COMMA, 31, '0\\31 +0.0¢', '0 steps of 31-EDO, +0.0 cents'],
+    [-TINY_COMMA, 31, '0\\31 \u22120.0¢', '0 steps of 31-EDO, \u22120.0 cents'],
+  ])('has the steps and the signed offset: %d in %i-EDO', (cents, edo, text, spoken) => {
+    expect(formatEdoSize(cents, edo)).toBe(text);
+    expect(speakEdoSize(cents, edo)).toBe(spoken);
+  });
+
+  it.each([
+    [100, '1 step of 12-EDO, 0.0 cents'],
+    [-100, '\u22121 step of 12-EDO, 0.0 cents'],
+  ])('is read in the singular for one step: %d', (cents, spoken) => {
+    expect(speakEdoSize(cents, 12)).toBe(spoken);
+  });
+
+  it('groups the digits of the steps like every computed integer, but not those of the EDO', () => {
+    expect(formatEdoSize(12000, 9999)).toBe(thin('99_990\\9999 0.0¢'));
+    expect(formatEdoSize(-12000, 9999)).toBe(thin('\u221299_990\\9999 0.0¢'));
+    expect(speakEdoSize(12000, 9999)).toBe('99990 steps of 9999-EDO, 0.0 cents');
+  });
+});
+
+describe('formatInteger', () => {
+  it.each([
+    [1n, '1'],
+    [9999n, '9999'],
+    [10000n, '10_000'],
+    [531441n, '531_441'],
+    [1000000n, '1_000_000'],
+    [147808829414345923316083210206383297601n, '147_808_829_414_345_923_316_083_210_206_383_297_601'],
+  ])('separates groups of three with thin spaces from 5 digits on: %d', (n, text) => {
+    expect(formatInteger(n)).toBe(thin(text));
+  });
+});
+
+describe('formatShortInteger', () => {
+  it.each([
+    [9999n, '9999'],
+    [531441n, '531_441'],
+    [999999999n, '999_999_999'],
+    [2147483648n, '2_147…648'],
+    [3486784401n, '3_486…401'],
+    [147808829414345923316083210206383297601n, '147_808…601'],
+  ])('keeps the first two groups and the last one over 9 digits: %d', (n, text) => {
+    expect(formatShortInteger(n)).toBe(thin(text));
+  });
+});
+
+describe('speakInteger', () => {
+  it.each([
+    [15n, '15'],
+    [531441n, '531441'],
+    [999999999999n, '999999999999'],
+    [1000000000000n, '13-digit number'],
+    [147808829414345923316083210206383297601n, '39-digit number'],
+  ])('gives the length of a number over 12 digits: %d', (n, spoken) => {
+    expect(speakInteger(n)).toBe(spoken);
+  });
+});
