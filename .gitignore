@@ -6,6 +6,7 @@ dist/
 *.tsbuildinfo
 
 # Test output
+.vitest/
 coverage/
 playwright-report/
 test-results/

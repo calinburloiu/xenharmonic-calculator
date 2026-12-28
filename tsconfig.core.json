@@ -1,0 +1,10 @@
+// Checks that `core` compiles without the DOM. Its tests are left out, because Vitest brings the types of Node.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/core"],
+  "exclude": ["**/*.test.ts"]
+}

@@ -12,8 +12,8 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `@playwright/test`, `@axe-core/playwright` | 1.66, 4.14 | |
 | `vite-plugin-pwa` | 2.0 | `npm audit` reports a moderate denial of service in its build-time dependency `minimatch`. It isn't shipped |
 | `@types/node` | 24 | For `scripts/` and the configuration files |
-| `eslint`, `typescript-eslint`, `eslint-plugin-lit`, `eslint-plugin-wc`, `eslint-plugin-license-header` | 10.17, 8.77, 2.4, 3.1, 0.9 | |
-| `prettier` | 3.10 | 120 columns, single quotes. Markdown is excluded: Prettier would pad the tables |
+| `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-lit`, `eslint-plugin-wc`, `eslint-plugin-license-header` | 10.17, 10.0, 8.77, 2.4, 3.1, 0.9 | |
+| `prettier` | 3.10 | 120 columns, single quotes. Markdown is excluded, because Prettier would pad the tables; so are `data/` and `docs/` |
 | `fast-check` | 5.0 | Import with `import * as fc` |
 | `@capacitor/core`, `cli`, `ios`, `preferences` | 9.2, 9.2, 9.2, 9.0 | |
 | `@fontsource-variable/archivo` | 6.0 | |
@@ -41,9 +41,10 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 - Lit decorators need `experimentalDecorators: true` and `useDefineForClassFields: false`.
 - Relative imports end in `.ts`, with `allowImportingTsExtensions` and `noEmit`: Node runs `scripts/` directly, and it
   doesn't find `ratio.ts` for `ratio.js`.
-- `include` has `src`, `scripts`, `tests` and `dev`. In a folder that isn't included, Vite compiles Lit's decorators in
-  the wrong way, and the page fails to load.
-- `tsconfig.core.json` checks `src/core` with `lib: ["ES2023"]` and `types: []`.
+- `include` has `src`, `scripts`, `tests`, `dev` and the configuration files. In a folder that isn't included, Vite
+  compiles Lit's decorators in the wrong way, and the page fails to load.
+- `tsconfig.core.json` checks `src/core` with `lib: ["ES2023"]` and `types: []`. It leaves out the tests, because Vitest
+  brings the types of Node.
 
 ## Lint
 
@@ -56,9 +57,9 @@ Layer boundaries use ESLint's own `no-restricted-imports` with one regular expre
 | `ui` | `^@capacitor/`, `/(app\|dev\|tests)/`, `/platform/(?!ports\.ts$)` |
 | `app` | `/(dev\|tests)/` |
 
-Test files are exempt. The rule ignores `import()`, so `no-restricted-syntax` forbids `ImportExpression` in `core`,
-`platform` and `ui`; only `app` needs it. Don't replace this with `eslint-plugin-boundaries`: when it can't resolve a
-specifier, it silently reports nothing.
+Test files are exempt. The rule ignores `import()`, so `no-restricted-syntax` forbids it in `core`, `platform` and `ui`,
+also as a type (`import('./x.ts').X`). Only `app` needs it, with a literal specifier that isn't in `dev/` or `tests/`.
+Don't replace this with `eslint-plugin-boundaries`: when it can't resolve a specifier, it silently reports nothing.
 
 Every TypeScript file in `src/`, `scripts/`, `tests/` and `dev/` starts with this header, which ESLint checks and can
 add. ESLint ignores `data/`, because the interval names have another license: see
