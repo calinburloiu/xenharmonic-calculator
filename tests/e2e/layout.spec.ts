@@ -91,6 +91,55 @@ test.describe('the layout holds (PLT-5)', () => {
   }
 });
 
+/** Without the limits, the text would be 27 px and 16.2 px at 320 px, and the names of the tabs wouldn't fit. */
+for (const [width, textSize, headingSize, tabSize] of [
+  [320, '200%', 19.52, 12.48],
+  [1280, '100%', 20, 15],
+  [1280, '200%', 27, 20.25],
+] as const) {
+  test(`${width} px wide, text at ${textSize}: the text has the size that the user has set, up to a limit`, async ({
+    page,
+  }) => {
+    const fontSizeOf = (locator: Locator) =>
+      locator.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    await open(page, width, 800, textSize);
+
+    expect(await fontSizeOf(page.getByRole('heading', { name: 'Operations' }))).toBeCloseTo(headingSize, 1);
+    expect(await fontSizeOf(page.getByRole('link', { name: 'Operations' }))).toBeCloseTo(tabSize, 1);
+  });
+}
+
+for (const [width, height] of [
+  [320, 640],
+  [844, 390],
+  [1280, 800],
+] as const) {
+  test(`${width}×${height}: each tab scrolls to its end, and the bars stay`, async ({ page }) => {
+    await open(page, width, height, '100%');
+    const tabs = page.getByRole('navigation', { name: 'Tabs' });
+    const before = await boxOf(tabs);
+
+    for (const name of TABS) {
+      await page.getByRole('link', { name }).evaluate((link: HTMLElement) => link.click());
+      await expect(page.getByRole('heading', { name })).toBeAttached();
+      await page.locator('.scroller').evaluate((scroller) => {
+        const content = document.createElement('div');
+        content.style.height = '3000px';
+        const end = document.createElement('p');
+        end.textContent = 'The end';
+        scroller.append(content, end);
+        scroller.scrollTop = scroller.scrollHeight;
+      });
+
+      const main = await boxOf(page.getByRole('main'));
+      const end = await boxOf(page.getByText('The end'));
+      expect(end.y).toBeGreaterThanOrEqual(main.y);
+      expect(end.y + end.height).toBeLessThanOrEqual(main.y + main.height);
+      expect(await boxOf(tabs)).toEqual(before);
+    }
+  });
+}
+
 test('the page has the colour of the app around it, in both themes (GEN-2)', async ({ page }) => {
   const backgroundOf = (selector: string) =>
     page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
