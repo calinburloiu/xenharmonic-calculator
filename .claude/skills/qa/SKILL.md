@@ -72,5 +72,15 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   twice: the second one confirms.
 - Before a screenshot with the keyboard, use `waitForAnimationToEnd`. Screenshots of a phone on its side are stored turned.
 - `launchApp` with `clearState` installs the app again under a new path, so change installed files only after it.
-- To test zoom in Safari without a pinch, serve a copy of the build with `initial-scale=2` in its viewport tag. A hardware
-  keyboard can't be connected in the simulator: leave it to the owner.
+- To test zoom in Safari without a pinch, serve a copy of the build with `initial-scale=2` in its viewport tag.
+- If `xc-qa` shows only a low bar instead of the on-screen keyboard, it acts as if a hardware keyboard were connected. Set
+  `AutomaticMinimizationEnabled` in `com.apple.keyboard.preferences` to false inside `xc-qa` and restart it. Read the value
+  before keyboard tests: it can be on again after Maestro runs.
+- Maestro's `scrollUntilVisible` counts a row behind the keyboard as visible, and `tapOn` then presses a key. Swipe inside
+  the sheet instead.
+- On the web, a smaller window doesn't act like a keyboard. Override `visualViewport.height`, as `openKeyboard` in
+  `tests/e2e/fixtures.ts` does.
+- For 500 ms after a sheet opens, it ignores clicks where its opener is, against double clicks. Wait before tapping there.
+- `vite preview` refuses a second server for the project. Serve a copy of the build with `python3 -I -m http.server`, in a
+  folder named `xenharmonic-calculator/`.
+- `forcedColors` in Playwright changes the colors only in Chromium, although WebKit matches the media query.
