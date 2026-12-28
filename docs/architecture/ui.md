@@ -67,7 +67,8 @@ Rules:
 - A control that can become unavailable while it has the focus (`−` at 1, Add ratio, the last selected prime) gets
   `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops the focus to `<body>`.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
-  captured by the button that it touches: without `releasePointerCapture`, `pointerleave` comes only when it is lifted.
+  captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
+  a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
 - Play buttons and steppers prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
   the box, and the keyboard closes.
 

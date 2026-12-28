@@ -215,6 +215,15 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
     expect(focusedElement()).toBe(decrease());
   });
 
+  it('are touched themselves and not their icon, which would capture the finger', async () => {
+    const { field } = await show({ value: '5' });
+
+    for (const stepper of [decrease(), increase()]) {
+      const { x, y, width, height } = stepper.getBoundingClientRect();
+      expect(field.shadowRoot!.elementFromPoint(x + width / 2, y + height / 2)).toBe(stepper);
+    }
+  });
+
   it('leave the focus in the box, so that the on-screen keyboard stays open', async () => {
     await show({ value: '5' });
 
@@ -236,8 +245,8 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
   describe('while held', () => {
     beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
 
-    const point = (type: string, target: Element, button = 0) =>
-      target.dispatchEvent(new PointerEvent(type, { button, pointerId: 1 }));
+    const point = (type: string, target: Element, init: PointerEventInit = {}) =>
+      target.dispatchEvent(new PointerEvent(type, { button: 0, pointerId: 1, ...init }));
 
     it('repeat after 400 ms, every 100 ms, and every 30 ms after 2 s more', async () => {
       const { values } = await show({ value: '1' });
@@ -291,6 +300,43 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
       expect(values).toEqual(['6', '7', '8']);
     });
 
+    it('release the finger that they have captured, or pointerleave comes only when it is lifted', async () => {
+      await show({ value: '5' });
+      const stepper = increase();
+      vi.spyOn(stepper, 'hasPointerCapture').mockImplementation((id) => id === 7);
+      const release = vi.spyOn(stepper, 'releasePointerCapture').mockReturnValue();
+
+      point('pointerdown', stepper, { pointerId: 7 });
+
+      expect(release).toHaveBeenCalledExactlyOnceWith(7);
+    });
+
+    it('stop after two fingers on both of them are lifted', async () => {
+      const { values } = await show({ value: '50' });
+      point('pointerdown', increase(), { pointerId: 1 });
+      point('pointerdown', decrease(), { pointerId: 2 });
+
+      point('pointerup', increase(), { pointerId: 1 });
+      point('pointerup', decrease(), { pointerId: 2 });
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(values).toEqual([]);
+    });
+
+    it('follow the finger that came last, also when the one before is lifted', async () => {
+      const { values } = await show({ value: '50' });
+      point('pointerdown', increase(), { pointerId: 1 });
+      point('pointerdown', decrease(), { pointerId: 2 });
+
+      point('pointerup', increase(), { pointerId: 1 });
+      await vi.advanceTimersByTimeAsync(500);
+      expect(values).toEqual(['49', '48']);
+
+      point('pointerup', decrease(), { pointerId: 2 });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(values).toEqual(['49', '48']);
+    });
+
     it('stop at 1', async () => {
       const { values } = await show({ value: '3' });
 
@@ -314,7 +360,7 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
     it('do nothing with the other buttons of the mouse', async () => {
       const { values } = await show({ value: '5' });
 
-      point('pointerdown', increase(), 2);
+      point('pointerdown', increase(), { button: 2 });
       await vi.advanceTimersByTimeAsync(5000);
 
       expect(values).toEqual([]);

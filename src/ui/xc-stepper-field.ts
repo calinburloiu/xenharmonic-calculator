@@ -124,6 +124,11 @@ export class XcStepperField extends LitElement {
         user-select: none;
       }
 
+      /* Or the icon captures the finger, and not the button */
+      button xc-icon {
+        pointer-events: none;
+      }
+
       button[aria-disabled] {
         opacity: 0.4;
       }
@@ -215,6 +220,7 @@ export class XcStepperField extends LitElement {
   @query('input') private readonly _input!: HTMLInputElement;
 
   #holdTimer: ReturnType<typeof setTimeout> | undefined;
+  #holdPointer: number | undefined;
   #hasSteppedWhileHeld = false;
   #hadFocus = false;
   #isErrorNew = false;
@@ -248,11 +254,12 @@ export class XcStepperField extends LitElement {
     if (event.button !== 0) {
       return;
     }
-    // A finger is captured by what it touches, and then pointerleave comes only when it is lifted
+    // A finger is captured by the element that it touches, and then pointerleave comes only when it is lifted
     const button = event.currentTarget as HTMLElement;
     if (button.hasPointerCapture(event.pointerId)) {
       button.releasePointerCapture(event.pointerId);
     }
+    this.#holdPointer = event.pointerId;
     this.#waitForStep(by, 0);
   };
 
@@ -265,7 +272,16 @@ export class XcStepperField extends LitElement {
     }, holdDelay(steps));
   }
 
-  readonly #stopHold = (): void => clearTimeout(this.#holdTimer);
+  #stopHold(): void {
+    clearTimeout(this.#holdTimer);
+  }
+
+  /** Another finger, which was on a stepper before, doesn't stop the hold. */
+  readonly #onPointerEnd = (event: PointerEvent): void => {
+    if (event.pointerId === this.#holdPointer) {
+      this.#stopHold();
+    }
+  };
 
   /** A tap steps when it ends, so that scrolling with a finger on a stepper changes nothing. */
   readonly #onStepperClick = (event: MouseEvent, by: Direction): void => {
@@ -337,9 +353,9 @@ export class XcStepperField extends LitElement {
         @mousedown=${this.#keepFocus}
         @contextmenu=${this.#keepFocus}
         @pointerdown=${(event: PointerEvent) => this.#onPointerDown(event, by)}
-        @pointerup=${this.#stopHold}
-        @pointerleave=${this.#stopHold}
-        @pointercancel=${this.#stopHold}
+        @pointerup=${this.#onPointerEnd}
+        @pointerleave=${this.#onPointerEnd}
+        @pointercancel=${this.#onPointerEnd}
         @click=${(event: MouseEvent) => this.#onStepperClick(event, by)}
       >
         <xc-icon name=${by === 1 ? 'plus' : 'minus'}></xc-icon>
