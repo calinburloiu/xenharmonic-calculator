@@ -18,7 +18,7 @@ import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { emit } from './emit.ts';
-import { showBox } from './show-box.ts';
+import { showBox, showNewError } from './show-box.ts';
 import { baseStyles } from './styles.ts';
 
 export type XcTextFieldChange = CustomEvent<{ readonly value: string }>;
@@ -91,7 +91,7 @@ export class XcTextField extends LitElement {
   /** The error comes below the box, which may be the end of what is visible. */
   override updated(changed: PropertyValues<this>): void {
     if (changed.has('error') && changed.get('error') === undefined) {
-      showBox(this._input);
+      showNewError(this._input);
     }
   }
 

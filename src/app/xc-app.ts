@@ -19,7 +19,7 @@ import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import type { Settings, TabId } from '../core/state/app-state.ts';
 import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
-import { showLastBox } from '../ui/show-box.ts';
+import { showFocusedBox, showLastBox } from '../ui/show-box.ts';
 import { baseStyles, VERY_LOW, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
@@ -145,9 +145,8 @@ export class XcApp extends LitElement {
   readonly #onVisibleAreaChange = ({ height, isKeyboardOpen }: VisibleArea): void => {
     this.style.setProperty('--xc-visible-height', `${height}px`);
     this.toggleAttribute('data-keyboard', isKeyboardOpen);
-    if (isKeyboardOpen || this._isKeyboardOpen) {
-      requestAnimationFrame(showLastBox); // the components have followed by then
-    }
+    const isByKeyboard = isKeyboardOpen || this._isKeyboardOpen;
+    requestAnimationFrame(isByKeyboard ? showLastBox : showFocusedBox); // the components have followed by then
     this._isKeyboardOpen = isKeyboardOpen;
   };
 

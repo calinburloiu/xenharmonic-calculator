@@ -191,23 +191,66 @@ describe('xc-app with the on-screen keyboard (PLT-5)', () => {
     await expect.poll(() => values).toEqual([false, true, false]);
   });
 
-  it('scrolls the focused box into view when the keyboard opens and when it grows', async () => {
+  /** A box in the middle of a long tab. */
+  async function startWithBox() {
     const viewport = fakeViewport();
     const { app } = await start('from');
     const tab = app.shadowRoot!.querySelector('xc-from-tab')!;
     const field = Object.assign(document.createElement('xc-text-field'), { label: 'Numerator' });
     const [before, after] = [document.createElement('div'), document.createElement('div')];
-    before.style.height = '400px';
+    before.style.height = '2000px';
     after.style.height = '2000px';
-    tab.shadowRoot!.querySelector('.scroller')!.append(before, field, after);
+    const scroller = tab.shadowRoot!.querySelector('.scroller')!;
+    scroller.append(before, field, after);
     await field.updateComplete;
     const box = page.getByRole('textbox', { name: 'Numerator' }).element() as HTMLElement;
     box.focus();
+    return { viewport, scroller, box };
+  }
+
+  it('scrolls the focused box into view when the keyboard opens and when it grows', async () => {
+    const { viewport, box } = await startWithBox();
 
     for (const height of [400, 200]) {
       viewport.resize(height);
       await expect.poll(() => box.getBoundingClientRect().bottom).toBeLessThanOrEqual(height);
     }
+  });
+
+  it('scrolls the focused box into view above a low bar, which is no keyboard: the tabs stay', async () => {
+    const { viewport, scroller, box } = await startWithBox();
+    const end = () => scroller.getBoundingClientRect().bottom;
+    scroller.scrollTop += box.getBoundingClientRect().bottom - end(); // the box is the last that can be seen
+
+    viewport.resize(document.documentElement.clientHeight - 60);
+
+    await expect.poll(() => box.getBoundingClientRect().bottom).toBeLessThanOrEqual(end());
+    await expect.element(tabs()).toBeVisible();
+  });
+
+  it("doesn't scroll to a box that has lost the focus when no keyboard opens or closes", async () => {
+    const { viewport, scroller, box } = await startWithBox();
+    box.blur();
+    scroller.scrollTop = 1000;
+
+    viewport.resize(document.documentElement.clientHeight - 60);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    expect(scroller.scrollTop).toBe(1000);
+  });
+
+  it('leaves no room for the bottom edge of the screen while the keyboard covers it', async () => {
+    const viewport = fakeViewport();
+    const style = document.createElement('style');
+    style.textContent = 'xc-app { --xc-safe-bottom: 34px; }'; // as on an iPhone; it is 0 in these browsers
+    document.body.append(style);
+    const { app } = await start('from');
+    const safeBottom = () => getComputedStyle(app).getPropertyValue('--xc-safe-bottom');
+    expect(safeBottom()).toBe('34px');
+
+    viewport.resize(100);
+
+    expect(safeBottom()).toBe('0px');
   });
 
   it('stops following the visible area when it is removed', async () => {

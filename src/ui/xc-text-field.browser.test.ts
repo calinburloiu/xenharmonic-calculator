@@ -16,6 +16,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { showLastBox } from './show-box.ts';
 import type { XcTextField, XcTextFieldChange } from './xc-text-field.ts';
 import './xc-text-field.ts';
 
@@ -120,5 +121,40 @@ describe('xc-text-field', () => {
 
     await expect.element(page.getByRole('alert')).toBeInTheDocument();
     expect(isVisibleIn(scroller, box().element())).toBe(true);
+  });
+
+  describe('with another field', () => {
+    async function showTwo() {
+      const field = await show({});
+      const other = await show({ label: 'EDO' });
+      const scroller = scrollerWith(field, 120);
+      scroller.append(other);
+      const otherBox = page.getByRole('textbox', { name: 'EDO' }).element() as HTMLElement;
+      otherBox.focus();
+      return { field, scroller, otherBox };
+    }
+
+    it('keeps the other one visible when it gets an error while that one has the focus', async () => {
+      const { field, scroller, otherBox } = await showTwo();
+
+      field.error = 'Enter 200 to 1000 Hz.';
+
+      await expect.element(page.getByRole('alert')).toBeInTheDocument();
+      expect(isVisibleIn(scroller, otherBox)).toBe(true);
+    });
+
+    it('scrolls to its error when no box has the focus, but the last box is still the other one', async () => {
+      const { field, scroller, otherBox } = await showTwo();
+      otherBox.blur();
+
+      field.error = 'Enter 200 to 1000 Hz.';
+
+      await expect.element(page.getByRole('alert')).toBeInTheDocument();
+      expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(true);
+      expect(isVisibleIn(scroller, otherBox)).toBe(false);
+
+      showLastBox();
+      expect(isVisibleIn(scroller, otherBox)).toBe(true);
+    });
   });
 });

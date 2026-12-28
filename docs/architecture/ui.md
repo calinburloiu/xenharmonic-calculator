@@ -236,6 +236,8 @@ browser's top layer, so they work inside any component.
   It scrolls to the box, together with its error if there is room for both. WebKit leaves a box partly cut off when the
   focus comes with the Tab key. A listener further up isn't enough: `focusin` doesn't leave a shadow root when the focus
   moves within it.
+- A box that gets an error calls `showNewError`, which scrolls to it. If another box has the focus, it scrolls to that
+  one instead, because the line of the error may have pushed it out of view.
 - All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.
 
 ## On-screen keyboard
@@ -254,6 +256,8 @@ browser's top layer, so they work inside any component.
 - When the keyboard opens, closes or changes its height, `xc-app` calls `showLastBox`, which shows the last box that had
   the focus. The browser scrolls before the height changes, so without this the box can end up hidden. The focused
   element isn't enough: when the keyboard closes, the box has already lost the focus.
+- When something else changes the visible height, such as the low bar that iOS shows with a hardware keyboard, `xc-app`
+  calls `showFocusedBox`: a box that has the focus stays visible, and otherwise nothing scrolls.
 - While the keyboard is open, `--xc-safe-bottom` is 0, because the keyboard covers that edge of the screen.
 - Where the UX hides the toolbar, hide it only from the eye, as with the heading, and not with `display: none`. A sheet
   that closes while the keyboard is open returns the focus to a button there. The same goes for other openers.
@@ -292,8 +296,9 @@ Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `tabStyles` (the scroller of a tab), and `WIDE` and `LOW`, the conditions of the [layouts](../ux/README.md#layout) for
-  `@container app`.
+  `tabStyles` (the scroller of a tab), and `WIDE`, `LOW` and `VERY_LOW`, the conditions of the
+  [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the open keyboard, but alone it also matches
+  a low desktop window: combine it with `keyboardContext`, or in `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

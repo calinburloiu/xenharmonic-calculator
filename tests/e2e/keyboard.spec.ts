@@ -80,6 +80,25 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
     });
   }
 
+  // With a hardware keyboard, iOS shows only a low bar at the bottom. It isn't an on-screen keyboard
+  for (const [width, height, visible] of [
+    [844, 390, 335],
+    [568, 320, 265],
+    [844, 326, 281],
+    [1180, 400, 330],
+  ] as const) {
+    test(`a low bar over ${width}×${height}: the field stays visible, and the toolbar too`, async ({ page, press }) => {
+      await page.setViewportSize({ width, height });
+      await openSheet(page, press);
+      await box(page).focus();
+
+      await openKeyboard(page, visible);
+
+      await expectAbove(box(page), visible);
+      await expect(page.getByRole('main')).toHaveJSProperty('offsetTop', 48);
+    });
+  }
+
   test('on its side, the focus returns to the unit button after an EDO is typed, and the bar comes back', async ({
     page,
     press,

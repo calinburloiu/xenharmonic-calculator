@@ -19,9 +19,16 @@ let last: Element | undefined;
 /** Scrolls a box into view, together with its error where there is room for both. Boxes call it on focus. */
 export function showBox(box: Element): void {
   last = box;
-  const error = (box.getRootNode() as Document | ShadowRoot).getElementById(box.getAttribute('aria-describedby') ?? '');
-  error?.scrollIntoView({ block: 'nearest' });
-  box.scrollIntoView({ block: 'nearest' }); // last, so that it wins
+  scrollTo(box);
+}
+
+/** For a box that has got an error. If another one has the focus, that one is shown: the error may have moved it. */
+export function showNewError(box: Element): void {
+  if (isLastFocused()) {
+    showLastBox();
+  } else {
+    scrollTo(box);
+  }
 }
 
 /**
@@ -30,6 +37,28 @@ export function showBox(box: Element): void {
  */
 export function showLastBox(): void {
   if (last?.isConnected) {
-    showBox(last);
+    scrollTo(last);
   }
+}
+
+/** For the box that has the focus, when something else has changed what is visible. */
+export function showFocusedBox(): void {
+  if (isLastFocused()) {
+    showLastBox();
+  }
+}
+
+function isLastFocused(): boolean {
+  return last !== undefined && rootOf(last).activeElement === last;
+}
+
+function scrollTo(box: Element): void {
+  const error = rootOf(box).getElementById(box.getAttribute('aria-describedby') ?? '');
+  error?.scrollIntoView({ block: 'nearest' });
+  box.scrollIntoView({ block: 'nearest' }); // last, so that it wins
+}
+
+/** Of a connected element. */
+function rootOf(element: Element): Document | ShadowRoot {
+  return element.getRootNode() as Document | ShadowRoot;
 }
