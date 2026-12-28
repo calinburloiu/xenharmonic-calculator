@@ -176,7 +176,9 @@ browser's top layer, so they work inside any component.
 Checked on an iPhone 17e simulator (390×844, iOS 27.3): 474 px stay visible in the app and 395 px in Safari.
 
 So little is left in Safari that a result which must stay visible (the chord ratio, the result in Operations) can't be
-part of the scrolling content while the keyboard is open. Pin it to the bottom of the visible area.
+part of the scrolling content while the keyboard is open. Put it below the scroller, at the bottom of the visible area.
+Don't use `position: sticky` inside the scroller for it: `scrollIntoView` then leaves the focused box behind it, unless
+`scroll-padding-bottom` is set to its height.
 
 ## Input on iOS
 
