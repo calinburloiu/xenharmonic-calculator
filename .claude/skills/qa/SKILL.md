@@ -73,9 +73,9 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - Before a screenshot with the keyboard, use `waitForAnimationToEnd`. Screenshots of a phone on its side are stored turned.
 - `launchApp` with `clearState` installs the app again under a new path, so change installed files only after it.
 - To test zoom in Safari without a pinch, serve a copy of the build with `initial-scale=2` in its viewport tag.
-- If `xc-qa` shows only a low bar instead of the on-screen keyboard, it acts as if a hardware keyboard were connected. Set
-  `AutomaticMinimizationEnabled` in `com.apple.keyboard.preferences` to false inside `xc-qa` and restart it. Read the value
-  before keyboard tests: it can be on again after Maestro runs.
+- If `xc-qa` shows only a low bar instead of the on-screen keyboard, it thinks that a hardware keyboard is attached, and
+  `AutomaticMinimizationEnabled` in `com.apple.keyboard.preferences` is true. Set it to false inside `xc-qa` and restart
+  it. Typing with Maestro shows the low bar for about half a second: wait, or tap the box again.
 - Maestro's `scrollUntilVisible` counts a row behind the keyboard as visible, and `tapOn` then presses a key. Swipe inside
   the sheet instead.
 - On the web, a smaller window doesn't act like a keyboard. Override `visualViewport.height`, as `openKeyboard` in
