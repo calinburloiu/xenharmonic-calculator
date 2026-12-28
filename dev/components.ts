@@ -18,10 +18,12 @@ import { html, render } from 'lit';
 import { provideContexts } from '../tests/support/contexts.ts';
 import type { ComponentState } from './component-state.ts';
 import { fractionStates } from './xc-fraction.ts';
+import { ratioStates } from './xc-ratio.ts';
 import { rulerStates } from './xc-ruler.ts';
 import { stepperFieldStates } from './xc-stepper-field.ts';
 
 const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
+  'xc-ratio': ratioStates,
   'xc-stepper-field': stepperFieldStates,
   'xc-ruler': rulerStates,
   'xc-fraction': fractionStates,
@@ -50,7 +52,7 @@ function show(): void {
 }
 
 /** Each state has its own contexts. */
-function createState({ title, width, template, unit, lowHeight }: ComponentState): HTMLElement {
+function createState({ title, width, template, unit, lowHeight, isOnGround = false }: ComponentState): HTMLElement {
   const figure = document.createElement('figure');
   const contexts = provideContexts(figure);
   if (unit !== undefined) {
@@ -59,12 +61,12 @@ function createState({ title, width, template, unit, lowHeight }: ComponentState
   let style = `width: ${width}px`;
   if (lowHeight !== undefined) {
     contexts.openKeyboard();
-    style += `; height: ${lowHeight}px; container: app / size`;
+    style += `; height: ${lowHeight}px; display: flex; flex-direction: column; container: app / size`;
   }
   render(
     html`
       <figcaption>${title}</figcaption>
-      <div class="stage" style=${style}>${template}</div>
+      <div class=${isOnGround ? 'stage ground' : 'stage'} style=${style}>${template}</div>
     `,
     figure,
   );

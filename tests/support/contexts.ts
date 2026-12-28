@@ -15,15 +15,24 @@
  */
 
 import { ContextProvider } from '@lit/context';
-import { INITIAL_STATE, type SizeUnit } from '../../src/core/state/app-state.ts';
-import { keyboardContext, settingsContext } from '../../src/ui/contexts.ts';
+import { INITIAL_STATE, type Settings, type SizeUnit } from '../../src/core/state/app-state.ts';
+import { keyboardContext, servicesContext, settingsContext } from '../../src/ui/contexts.ts';
+import { FakePlayer } from './fake-player.ts';
 
-/** Gives the components in `element` what `xc-app` does: at first the settings of the first launch, and no keyboard. */
+/**
+ * Gives the components in `element` what `xc-app` does: at first the settings of the first launch, no keyboard and no
+ * sound.
+ */
 export function provideContexts(element: HTMLElement) {
+  const player = new FakePlayer();
+  new ContextProvider(element, { context: servicesContext, initialValue: { player } });
   const settings = new ContextProvider(element, { context: settingsContext, initialValue: INITIAL_STATE.settings });
   const keyboard = new ContextProvider(element, { context: keyboardContext, initialValue: false });
+  const change = (changed: Partial<Settings>): void => settings.setValue({ ...settings.value, ...changed });
   return {
-    chooseUnit: (unit: SizeUnit): void => settings.setValue({ ...INITIAL_STATE.settings, unit }),
+    player,
+    change,
+    chooseUnit: (unit: SizeUnit): void => change({ unit }),
     openKeyboard: (): void => keyboard.setValue(true),
   };
 }

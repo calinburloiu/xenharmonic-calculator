@@ -103,6 +103,16 @@ describe('the box of xc-stepper-field (RAT-2, RAT-4)', () => {
 
   const selected = () => input().value.slice(input().selectionStart!, input().selectionEnd!);
 
+  it('gives the focus to its box, and looks for no error if it has none', async () => {
+    const { field } = await show({ value: '5' });
+    const lookUp = vi.spyOn(field.shadowRoot!, 'getElementById');
+
+    field.focus();
+
+    expect(focusedElement()).toBe(input());
+    expect(lookUp).not.toHaveBeenCalled(); // Firefox warns about an empty ID
+  });
+
   it('selects its content when it gets the focus', async () => {
     await show({ value: '531441' });
 

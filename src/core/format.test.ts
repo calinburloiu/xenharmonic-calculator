@@ -25,6 +25,7 @@ import {
   speakCents,
   speakEdoSize,
   speakInteger,
+  speakRatio,
   speakSignedCents,
   speakSize,
   unitName,
@@ -148,6 +149,15 @@ describe('speakInteger', () => {
     [147808829414345923316083210206383297601n, '39-digit number'],
   ])('gives the length of a number over 12 digits: %d', (n, spoken) => {
     expect(speakInteger(n)).toBe(spoken);
+  });
+});
+
+describe('speakRatio', () => {
+  it.each([
+    [ratio(6, 4), '6/4'],
+    [ratio(10n ** 38n, 3n), '39-digit number/3'],
+  ])('%o', (r, spoken) => {
+    expect(speakRatio(r)).toBe(spoken);
   });
 });
 

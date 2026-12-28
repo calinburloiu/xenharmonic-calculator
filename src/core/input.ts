@@ -28,11 +28,13 @@ export interface RatioText {
   readonly denominator: string;
 }
 
-export type IntegerError = 'empty' | 'zero' | 'notDigits' | 'tooLong' | 'outOfRange';
+/** What can be wrong with a number of a ratio. */
+export type NumberError = 'empty' | 'zero' | 'notDigits' | 'tooLong';
+export type IntegerError = NumberError | 'outOfRange';
 export type Parsed<T, E> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
 
 /** A positive integer of at most 60 digits. */
-export function parseInteger(text: string): Parsed<bigint, IntegerError> {
+export function parseInteger(text: string): Parsed<bigint, NumberError> {
   const digits = text.trim();
   if (digits === '') {
     return failure('empty');
@@ -60,7 +62,7 @@ export function parseDecimalInRange(text: string, min: number, max: number): Par
 /** Doesn't reduce. If both numbers are wrong, the error is about the numerator. */
 export function parseRatioText(
   t: RatioText,
-): Parsed<Ratio, { readonly field: 'numerator' | 'denominator'; readonly error: IntegerError }> {
+): Parsed<Ratio, { readonly field: 'numerator' | 'denominator'; readonly error: NumberError }> {
   const numerator = parseInteger(t.numerator);
   if (!numerator.ok) {
     return failure({ field: 'numerator', error: numerator.error });

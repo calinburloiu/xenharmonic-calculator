@@ -55,8 +55,10 @@ function isLastFocused(): boolean {
 /** What is scrolled to later wins if there isn't room for all: the box over its error, and the error over the label. */
 function scrollTo(box: HTMLInputElement): void {
   box.labels?.[0]?.scrollIntoView({ block: 'nearest' });
-  const error = rootOf(box).getElementById(box.getAttribute('aria-describedby') ?? '');
-  error?.scrollIntoView({ block: 'nearest' });
+  const errorId = box.getAttribute('aria-describedby');
+  if (errorId !== null) {
+    rootOf(box).getElementById(errorId)?.scrollIntoView({ block: 'nearest' });
+  }
   box.scrollIntoView({ block: 'nearest' });
 }
 

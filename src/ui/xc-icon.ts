@@ -18,9 +18,10 @@ import { css, html, LitElement, svg, type SVGTemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { TabId } from '../core/state/app-state.ts';
 
-export type IconName = TabId | 'check' | 'chevron' | 'close' | 'minus' | 'plus';
+type SolidIconName = 'play' | 'stop';
+export type IconName = TabId | SolidIconName | 'check' | 'chevron' | 'close' | 'minus' | 'plus' | 'warning';
 
-/** Drawn on 28×24, the others on 24×24. */
+/** Drawn on 28×24. */
 const TAB_ICONS: Record<TabId, SVGTemplateResult> = {
   from: svg`
     <rect x="3.5" y="2.5" width="5" height="5" rx="1" />
@@ -43,16 +44,28 @@ const TAB_ICONS: Record<TabId, SVGTemplateResult> = {
     <path d="M16.4 2v18" />`,
 };
 
-const ICONS: Record<Exclude<IconName, TabId>, SVGTemplateResult> = {
+/** Drawn on 12×14. */
+const SOLID_ICONS: Record<SolidIconName, SVGTemplateResult> = {
+  play: svg`<path d="M1 1l11 6-11 6z" />`,
+  stop: svg`<rect x="1" y="2" width="10" height="10" />`,
+};
+
+/** Drawn on 24×24. */
+const ICONS: Record<Exclude<IconName, TabId | SolidIconName>, SVGTemplateResult> = {
   check: svg`<path d="M4 12.5l5 5L20 6.5" />`,
   chevron: svg`<path d="M6 9l6 6 6-6" />`,
   close: svg`<path d="M6 6l12 12M18 6L6 18" />`,
   minus: svg`<path d="M5 12h14" />`,
   plus: svg`<path d="M5 12h14M12 5v14" />`,
+  warning: svg`<path d="M12 3.5L22 20H2z" /><path d="M12 10v4.5M12 17.2h.01" />`,
 };
 
 function isTabIcon(name: IconName): name is TabId {
   return name in TAB_ICONS;
+}
+
+function isSolidIcon(name: IconName): name is SolidIconName {
+  return name in SOLID_ICONS;
 }
 
 /** An icon in the colour of the text. Whoever uses it can set another `stroke-width`. */
@@ -72,14 +85,27 @@ export class XcIcon extends LitElement {
       stroke-linecap: round;
       stroke-linejoin: round;
     }
+
+    .solid {
+      fill: currentColor;
+      stroke: none;
+    }
   `;
 
   @property() name!: IconName;
 
   override render() {
-    return isTabIcon(this.name)
-      ? html`<svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">${TAB_ICONS[this.name]}</svg>`
-      : html`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${ICONS[this.name]}</svg>`;
+    const { name } = this;
+    if (isTabIcon(name)) {
+      return html`<svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">${TAB_ICONS[name]}</svg>`;
+    }
+    if (isSolidIcon(name)) {
+      return html`<svg class="solid" width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
+        ${SOLID_ICONS[name]}
+      </svg>`;
+    }
+    const size = name === 'warning' ? 18 : 20;
+    return html`<svg width=${size} height=${size} viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
   }
 }
 

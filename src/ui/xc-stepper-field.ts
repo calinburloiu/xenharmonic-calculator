@@ -234,6 +234,11 @@ export class XcStepperField extends LitElement {
     this.#stopHold();
   }
 
+  /** The focus goes to the box, and not to the first stepper. */
+  override focus(options?: FocusOptions): void {
+    this._input.focus(options);
+  }
+
   #next(by: Direction): string | undefined {
     return stepInteger(this.value, by, this.min, this.max);
   }

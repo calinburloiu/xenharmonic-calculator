@@ -14,16 +14,81 @@
  *    limitations under the License.
  */
 
-import { html, LitElement } from 'lit';
-import { customElement } from 'lit/decorators.js';
-import { baseStyles, tabStyles } from './styles.ts';
+import { consume } from '@lit/context';
+import { css, html, LitElement } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
+import type { AppState } from '../core/state/app-state.ts';
+import { keyboardContext } from './contexts.ts';
+import { emit } from './emit.ts';
+import { baseStyles, tabStyles, VERY_LOW, WIDE } from './styles.ts';
+import './xc-ratio.ts';
+import type { XcRatioChange } from './xc-ratio.ts';
+
+export type XcFromTabChange = CustomEvent<{ readonly value: AppState['from'] }>;
 
 @customElement('xc-from-tab')
 export class XcFromTab extends LitElement {
-  static override styles = [baseStyles, tabStyles];
+  static override styles = [
+    baseStyles,
+    tabStyles,
+    css`
+      .columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      @container app ${WIDE} {
+        .columns {
+          grid-template-columns: minmax(264px, 420fr) minmax(0, 572fr);
+          column-gap: clamp(24px, 4.6cqi, 48px);
+          max-width: 1040px;
+          margin-inline: auto;
+        }
+
+        /* The column of the ratio is as high as the visible area, so the line with its size stays */
+        @container app ${VERY_LOW} {
+          .keyboard {
+            overflow: hidden;
+            padding-block: 0;
+          }
+
+          .keyboard .columns {
+            grid-template-rows: minmax(0, 1fr);
+            height: 100%;
+          }
+
+          .keyboard .input {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+          }
+        }
+      }
+    `,
+  ];
+
+  @property({ attribute: false }) value!: AppState['from'];
+
+  @consume({ context: keyboardContext, subscribe: true })
+  @state()
+  private _isKeyboardOpen = false;
+
+  readonly #onRatioChange = (event: XcRatioChange): void => {
+    event.stopPropagation(); // the change of this tab is another one
+    emit(this, 'xc-change', { value: { ...this.value, ratio: event.detail.value } });
+  };
 
   override render() {
-    return html`<div class="scroller"></div>`;
+    return html`
+      <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })}>
+        <div class="columns">
+          <div class="input">
+            <xc-ratio .value=${this.value.ratio} @xc-change=${this.#onRatioChange}></xc-ratio>
+          </div>
+        </div>
+      </div>
+    `;
   }
 }
 
