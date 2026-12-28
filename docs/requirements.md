@@ -111,8 +111,8 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
 
 ## Sound (`SND`)
 
-- **SND-1** Any ratio, candidate or chord whose notes are audible can be played. The timbre has at least 8 harmonics, so
-  that beating can be heard. The owner judges by ear whether it sounds good.
+- **SND-1** Any ratio, candidate or chord whose notes are audible can be played. The timbre has at least 8 harmonics,
+  except those too high to hear, so that beating can be heard. The owner judges by ear whether it sounds good.
 - **SND-2** Notes play together or one at a time (arpeggio).
 - **SND-3** The base note, which sounds as `1/1`, is configurable as a note name with an A4 reference frequency, or as a
   frequency in Hz. The default is C4 with A4 = 440 Hz.

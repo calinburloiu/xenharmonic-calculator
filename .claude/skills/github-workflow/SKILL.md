@@ -42,3 +42,4 @@ with the reason not to change the code. The agent who opened a thread resolves i
 
 Only the Manager merges, by squash, once all of these hold for the latest commit: CI is green, the Reviewer approved,
 no thread is unresolved, and QA passed or the Manager's comment says that no QA is needed.
+The Manager's PRs that only add lessons to the `qa` skill need just green CI, and close no issue.

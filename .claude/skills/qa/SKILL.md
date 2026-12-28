@@ -38,13 +38,14 @@ Follow "Testing the iPhone app" in [`docs/architecture/tooling.md`](../../../doc
 - The keyboard open: is the result still visible?
 - Reload or restart: is everything still there?
 - Keyboard only: can everything be reached, and is the focus visible?
+- Playwright's `ariaSnapshot()`: do roles, names and live regions match the Accessibility section of the UX document?
 - The console: no errors or warnings.
 
 Check numbers against a calculation of your own, not against the app.
 
 ## Can't be tested by an agent
 
-How it sounds, the mute switch, phone calls, speed on a real phone. List them in the report for the owner if the PR
+A real screen reader, how it sounds, the mute switch, phone calls, speed on a real phone. List them in the report for the owner if the PR
 affects them; they don't affect the verdict.
 
 ## Lessons learned
