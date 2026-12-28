@@ -28,7 +28,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run lint`, `npm run format` | ESLint; Prettier (writes) |
 | `npm run typecheck` | `tsc` for everything, then for `core` without DOM types |
 | `npm test` | Vitest: `core` project in Node, `browser` project in Chromium, WebKit and Firefox |
-| `npm run build`, `npm run e2e` | Web build; Playwright against `vite preview` |
+| `npm run build`, `npm run e2e` | Web build; Playwright against `vite preview`, which serves the last build, so run `build` first |
 | `npm run names` | Regenerates `interval-names.json` |
 | `npm run icons` | Regenerates the [icons](#icons) |
 | `npm run ios:sync` | Native build and `cap sync ios` |
