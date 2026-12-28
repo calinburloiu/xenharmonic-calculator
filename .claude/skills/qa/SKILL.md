@@ -62,3 +62,6 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - To test a larger text size of the browser, use the CDP call `Page.setFontSizes` in Chromium.
 - To compare with a sketch, take screenshots of the app and the sketch at the same size, put them side by side in one
   page, and look at that one image.
+- In a Maestro flow, press Home before `killApp` or `stopApp`. The app saves 300 ms after a change and at once when it is
+  hidden, so otherwise the last change is lost, which looks like a bug.
+- Run one Maestro command at a time on `xc-qa`. Of two at once, one hangs.
