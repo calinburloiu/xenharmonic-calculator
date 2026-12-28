@@ -18,8 +18,9 @@ import { provide } from '@lit/context';
 import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import type { Settings, TabId } from '../core/state/app-state.ts';
-import { servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
-import { baseStyles, WIDE } from '../ui/styles.ts';
+import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
+import { showFocusedBox, showLastBox } from '../ui/show-box.ts';
+import { baseStyles, VERY_LOW, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
 import '../ui/xc-from-tab.ts';
@@ -33,6 +34,7 @@ import '../ui/xc-unit-sheet.ts';
 import type { XcUnitSheet, XcUnitSheetChange } from '../ui/xc-unit-sheet.ts';
 import { Navigation } from './navigation.ts';
 import type { Store } from './store.ts';
+import { watchVisibleArea, type VisibleArea } from './visible-area.ts';
 
 /** The shell of the app. Set `store` and `services` before adding it to the page. */
 @customElement('xc-app')
@@ -42,7 +44,8 @@ export class XcApp extends LitElement {
     css`
       :host {
         position: fixed;
-        inset: 0;
+        inset: 0 0 auto;
+        height: var(--xc-visible-height);
         overflow: hidden;
         background: var(--xc-ground);
         color: var(--xc-ink);
@@ -82,6 +85,25 @@ export class XcApp extends LitElement {
           display: none;
         }
       }
+
+      :host([data-keyboard]) main + xc-tab-bar {
+        display: none;
+      }
+
+      /* Hidden only from the eye: a sheet that is closed while the keyboard is open returns the focus to its button */
+      @container app ${VERY_LOW} {
+        :host([data-keyboard]) xc-toolbar {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+
+        :host([data-keyboard]) main {
+          padding-top: var(--xc-safe-top);
+        }
+      }
     `,
   ];
 
@@ -95,6 +117,10 @@ export class XcApp extends LitElement {
   @state()
   private _settings!: Settings;
 
+  @provide({ context: keyboardContext })
+  @state()
+  private _isKeyboardOpen = false;
+
   @query('xc-unit-sheet') private readonly _unitSheet!: XcUnitSheet;
   @query('xc-toolbar') private readonly _toolbar!: XcToolbar;
 
@@ -107,6 +133,7 @@ export class XcApp extends LitElement {
     this.#disconnect = [
       this.store.subscribe(() => this.requestUpdate()),
       this.#navigation.start(() => void this.#focusHeading()),
+      watchVisibleArea(this.#onVisibleAreaChange),
     ];
   }
 
@@ -114,6 +141,14 @@ export class XcApp extends LitElement {
     super.disconnectedCallback();
     this.#disconnect.forEach((disconnect) => disconnect());
   }
+
+  readonly #onVisibleAreaChange = ({ height, isKeyboardOpen }: VisibleArea): void => {
+    this.style.setProperty('--xc-visible-height', `${height}px`);
+    this.toggleAttribute('data-keyboard', isKeyboardOpen);
+    const isByKeyboard = isKeyboardOpen || this._isKeyboardOpen;
+    requestAnimationFrame(isByKeyboard ? showLastBox : showFocusedBox); // the components have followed by then
+    this._isKeyboardOpen = isKeyboardOpen;
+  };
 
   /** Otherwise the focus is lost with the old tab. */
   async #focusHeading(): Promise<void> {

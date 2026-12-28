@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-import { test as base, type Locator } from '@playwright/test';
+import { test as base, type Locator, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
@@ -24,3 +24,18 @@ export const test = base.extend<{ press: (locator: Locator) => Promise<void> }>(
     await use((locator) => (hasTouch ? locator.tap() : locator.click()));
   },
 });
+
+/** Leaves only `height` px of the page visible, as the on-screen keyboard does. Browsers on a computer have none. */
+export async function openKeyboard(page: Page, height: number): Promise<void> {
+  await page.evaluate((height) => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: height });
+    visualViewport!.dispatchEvent(new Event('resize'));
+  }, height);
+}
+
+export async function closeKeyboard(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Reflect.deleteProperty(visualViewport!, 'height');
+    visualViewport!.dispatchEvent(new Event('resize'));
+  });
+}

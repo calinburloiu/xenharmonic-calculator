@@ -14,12 +14,15 @@
  *    limitations under the License.
  */
 
+import { consume } from '@lit/context';
 import { css, html, LitElement } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
+import { keyboardContext } from './contexts.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
 import { isKeyboardInUse } from './last-input.ts';
-import { baseStyles, LOW, WIDE } from './styles.ts';
+import { baseStyles, LOW, VERY_LOW, WIDE } from './styles.ts';
 import './xc-icon.ts';
 
 /** In milliseconds, as long as systems usually allow between the two clicks. */
@@ -49,7 +52,7 @@ export class XcSheet extends LitElement {
 
       dialog[open] {
         display: grid;
-        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        grid-template: var(--xc-visible-height, 100%) / minmax(0, 1fr); /* above the on-screen keyboard */
         align-items: end;
       }
 
@@ -132,10 +135,42 @@ export class XcSheet extends LitElement {
           max-height: calc(100% - 16px);
         }
       }
+
+      /* Close is beside the content, and the heading is only for screen readers */
+      @container app ${VERY_LOW} {
+        .keyboard {
+          grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
+          gap: 8px;
+          max-height: calc(100% - var(--xc-safe-top));
+          padding-block: 6px; /* as far as the scroller reaches over the content */
+        }
+
+        .keyboard header {
+          grid-area: 1 / 2;
+          align-self: start;
+          min-height: 0;
+        }
+
+        .keyboard h2 {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+
+        .keyboard .content {
+          grid-area: 1 / 1;
+        }
+      }
     `,
   ];
 
   @property() heading = '';
+
+  @consume({ context: keyboardContext, subscribe: true })
+  @state()
+  private _isKeyboardOpen = false;
 
   @query('header button') private readonly _closeButton!: HTMLButtonElement;
   @query('dialog') private readonly _dialog!: HTMLDialogElement;
@@ -214,7 +249,7 @@ export class XcSheet extends LitElement {
         @pointerdown=${this.#onPointerDown}
         @click=${this.#onClick}
       >
-        <section>
+        <section class=${classMap({ keyboard: this._isKeyboardOpen })}>
           <header>
             <h2 id="heading">${this.heading}</h2>
             <button type="button" aria-label="Close" @click=${() => this.close()}>

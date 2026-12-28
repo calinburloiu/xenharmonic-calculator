@@ -16,6 +16,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { showLastBox } from './show-box.ts';
 import type { XcTextField, XcTextFieldChange } from './xc-text-field.ts';
 import './xc-text-field.ts';
 
@@ -72,32 +73,88 @@ describe('xc-text-field', () => {
     await expect.element(box()).toHaveAccessibleDescription('Enter 200 to 1000 Hz.');
   });
 
-  it('scrolls to its error when it gets one', async () => {
-    const field = await show({});
+  /** Puts the field at the end of a scroller. */
+  function scrollerWith(field: XcTextField, height: number): HTMLElement {
     const scroller = document.createElement('div');
-    scroller.style.cssText = 'height: 100px; overflow: auto';
-    document.body.append(scroller);
-    scroller.append(field);
-    scroller.style.height = `${field.offsetHeight}px`; // what is there without the error fits exactly
-
-    field.error = 'Enter 200 to 1000 Hz.';
-
-    await expect.element(page.getByRole('alert')).toBeInTheDocument();
-    const error = page.getByRole('alert').element().getBoundingClientRect();
-    expect(error.bottom).toBeLessThanOrEqual(scroller.getBoundingClientRect().bottom + 1);
-  });
-
-  it('scrolls into view when it gets the focus', async () => {
-    const field = await show({});
-    const scroller = document.createElement('div');
-    scroller.style.cssText = 'height: 100px; overflow: auto';
+    scroller.style.cssText = `height: ${height}px; overflow: auto`;
     const space = document.createElement('div');
     space.style.height = '500px';
     document.body.append(scroller);
     scroller.append(space, field);
+    return scroller;
+  }
+
+  const isVisibleIn = (scroller: HTMLElement, element: Element): boolean => {
+    const [outer, inner] = [scroller, element].map((it) => it.getBoundingClientRect());
+    return inner!.top >= outer!.top - 1 && inner!.bottom <= outer!.bottom + 1;
+  };
+
+  it('scrolls to its error when it gets one', async () => {
+    const field = await show({});
+    const scroller = scrollerWith(field, 100);
+    scroller.scrollTop = 1000; // to the end
+
+    field.error = 'Enter 200 to 1000 Hz.';
+
+    await expect.element(page.getByRole('alert')).toBeInTheDocument();
+    expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(true);
+  });
+
+  it.each([
+    [90, true],
+    [40, false],
+  ])('scrolls into view when it gets the focus, with its error if there is room: %i px', async (height, hasRoom) => {
+    const field = await show({ error: 'Enter 200 to 1000 Hz.' });
+    const scroller = scrollerWith(field, height);
 
     (box().element() as HTMLElement).focus({ preventScroll: true });
 
-    expect(scroller.scrollTop).toBeGreaterThan(400);
+    expect(isVisibleIn(scroller, box().element())).toBe(true);
+    expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(hasRoom);
+  });
+
+  it('keeps the box visible when an error comes for which there is no room', async () => {
+    const field = await show({});
+    const scroller = scrollerWith(field, 40);
+
+    field.error = 'Enter 200 to 1000 Hz.';
+
+    await expect.element(page.getByRole('alert')).toBeInTheDocument();
+    expect(isVisibleIn(scroller, box().element())).toBe(true);
+  });
+
+  describe('with another field', () => {
+    async function showTwo() {
+      const field = await show({});
+      const other = await show({ label: 'EDO' });
+      const scroller = scrollerWith(field, 120);
+      scroller.append(other);
+      const otherBox = page.getByRole('textbox', { name: 'EDO' }).element() as HTMLElement;
+      otherBox.focus();
+      return { field, scroller, otherBox };
+    }
+
+    it('keeps the other one visible when it gets an error while that one has the focus', async () => {
+      const { field, scroller, otherBox } = await showTwo();
+
+      field.error = 'Enter 200 to 1000 Hz.';
+
+      await expect.element(page.getByRole('alert')).toBeInTheDocument();
+      expect(isVisibleIn(scroller, otherBox)).toBe(true);
+    });
+
+    it('scrolls to its error when no box has the focus, but the last box is still the other one', async () => {
+      const { field, scroller, otherBox } = await showTwo();
+      otherBox.blur();
+
+      field.error = 'Enter 200 to 1000 Hz.';
+
+      await expect.element(page.getByRole('alert')).toBeInTheDocument();
+      expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(true);
+      expect(isVisibleIn(scroller, otherBox)).toBe(false);
+
+      showLastBox();
+      expect(isVisibleIn(scroller, otherBox)).toBe(true);
+    });
   });
 });
