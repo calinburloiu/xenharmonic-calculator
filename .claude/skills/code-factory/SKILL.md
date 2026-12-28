@@ -21,9 +21,10 @@ The owner often follows from a phone and sees only your session.
   plan, what happened, what is next. E.g. "Issue 12 (13 of 27): review approved after 2 rounds, QA is starting." Leave out
   duplicates and idle notices.
 - **Task list**: at the start of a session, add one task for each open issue in the plan, in order, titled
-  `#<issue> <title>`, and assign them all to yourself. Teammates claim unassigned tasks on their own. Set a task to in
-  progress when you spawn its builder and to completed when its PR is merged. Only you change the list. GitHub stays the
-  source of truth.
+  `#<issue> <title>`, each blocked by the one before it. Teammates claim unassigned tasks on their own, but not blocked
+  ones. When you spawn an issue's builder, assign its task to yourself and set it to in progress; set it to completed when
+  its PR is merged. Don't assign the others in advance: each assignment sends a message. Only you change the list. GitHub
+  stays the source of truth.
 - `.claude/settings.json` turns the task tools on, because they are off by default on newer models. If you don't have
   them, tell the owner once and go on without the list.
 
