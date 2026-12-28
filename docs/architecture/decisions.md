@@ -92,6 +92,8 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
 - The timbre never exceeds the peak of 1, from 30 Hz to 12 kHz and with 33 notes, in Chromium, WebKit and Firefox.
 - A page in `dev/` works on the dev server in the three browsers and leaves no trace in the production build. The app
   builds with the deployment target 16.4.
+- In the simulator with iOS 27.3, the shell of the app follows the system's text size from the smallest to the largest
+  setting, and respects the safe areas, upright and on both sides.
 
 ## Not verified yet
 

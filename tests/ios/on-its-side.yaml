@@ -1,0 +1,15 @@
+# The tabs can be used with the phone on its side, too (GEN-1, PLT-3)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: LANDSCAPE_LEFT
+- tapOn: "Operations"
+- assertVisible: { text: "Operations", childOf: { text: "Tabs, navigation" } }
+- takeScreenshot: left
+- setOrientation: LANDSCAPE_RIGHT
+- tapOn: "Chord"
+- takeScreenshot: right
+- setOrientation: PORTRAIT
+- assertVisible: { text: "Chord", childOf: { text: "Tabs, navigation" } }
+- takeScreenshot: upright

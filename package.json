@@ -16,13 +16,20 @@
     "typecheck": "tsc && tsc -p tsconfig.core.json",
     "test": "vitest run",
     "build": "vite build",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "ios:sync": "vite build --mode native && cap sync ios",
+    "ios:run": "npm run ios:sync && scripts/ios.sh run",
+    "ios:test": "scripts/ios.sh test"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3",
     "@fontsource-variable/archivo": "^6.0.1",
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",

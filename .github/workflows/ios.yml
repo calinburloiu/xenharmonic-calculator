@@ -1,0 +1,33 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ios.yml
+      - capacitor.config.ts
+      - ios/**
+      - package-lock.json
+      - src/platform/**
+      - vite.config.ts
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:sync
+      - run: >-
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO

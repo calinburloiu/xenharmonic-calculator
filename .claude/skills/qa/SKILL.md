@@ -12,7 +12,7 @@ Automated tests already check the logic. QA looks for what they miss: layout, fl
 | The PR changes | Test |
 | -------------- | ---- |
 | Anything visible | Web, at 390×844, 320×640, 844×390 (a phone on its side) and 1280×800, light and dark |
-| Keyboard, clipboard, storage, sound, safe areas, sheets, `ios/`, `src/platform/` | Also the iPhone app, once `ios/` exists |
+| Keyboard, clipboard, storage, sound, safe areas, sheets, `ios/`, `src/platform/` | Also the iPhone app |
 | Only `src/core/`, documents or CI | Nothing by hand |
 
 Test the web with Chromium and WebKit: iPhones use WebKit.
