@@ -22,6 +22,21 @@ const unitButton = (page: Page, unit: string) =>
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Show interval sizes in' });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 1 });
 
+/**
+ * Closes the sheet, and waits until its history entry is left. That comes a moment later, and a reload or Back that is
+ * faster than any user would get in its way.
+ */
+async function closeWith(page: Page, close: () => Promise<unknown>): Promise<void> {
+  const html = page.locator('html');
+  await html.evaluate((element) => {
+    delete element.dataset.history;
+    window.addEventListener('popstate', () => (element.dataset.history = 'moved'), { once: true });
+  });
+  await close();
+  await expect(sheet(page)).toBeHidden();
+  await expect(html).toHaveAttribute('data-history', 'moved');
+}
+
 interface Context {
   readonly page: Page;
   readonly press: (locator: Locator) => Promise<void>;
@@ -42,18 +57,12 @@ test.describe('the unit sheet closes and the focus returns to its button (GEN-1)
       await expect(sheet(page)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
 
-      await page.evaluate(() =>
-        addEventListener('popstate', () => (document.documentElement.dataset.history = 'moved')),
-      );
-      await close({ page, press, hasTouch: hasTouch ?? false });
+      await closeWith(page, () => close({ page, press, hasTouch: hasTouch ?? false }));
 
-      await expect(sheet(page)).toBeHidden();
       await expect(unitButton(page, 'Cents')).toBeFocused();
       await expect(heading(page, 'Chord')).toBeAttached();
 
-      // No entry of the sheet is left
-      await expect(page.locator('html')).toHaveAttribute('data-history', 'moved');
-      await page.goBack();
+      await page.goBack(); // no entry of the sheet is left
       await expect(heading(page, 'From Ratio')).toBeAttached();
     });
   }
@@ -64,8 +73,7 @@ test('Back closes the sheet each time it is opened', async ({ page, press }) => 
   for (let round = 0; round < 2; round++) {
     await press(unitButton(page, 'Cents'));
     await expect(sheet(page)).toBeVisible();
-    await page.goBack();
-    await expect(sheet(page)).toBeHidden();
+    await closeWith(page, () => page.goBack());
   }
   await expect(heading(page, 'From Ratio')).toBeAttached();
 });
@@ -79,7 +87,7 @@ test('the focus shows when the keyboard is used, and not after a tap', async ({ 
     await press(unitButton(page, 'Cents'));
     await expect(close).toBeFocused();
     expect(await isRingShown(close)).toBe(false);
-    await leave();
+    await closeWith(page, leave);
     await expect(unitButton(page, 'Cents')).toBeFocused();
     expect(await isRingShown(unitButton(page, 'Cents'))).toBe(false);
   }
@@ -122,9 +130,7 @@ test('every unit can be reached and chosen with the keyboard (UNIT-1, GEN-1)', a
 
   await page.keyboard.press(`Shift+${tab}`);
   await page.keyboard.type('53');
-  await page.keyboard.press('Enter');
-
-  await expect(sheet(page)).toBeHidden();
+  await closeWith(page, () => page.keyboard.press('Enter'));
   await expect(unitButton(page, '53-EDO')).toBeFocused();
 
   for (const [key, name, unit] of [
@@ -134,9 +140,7 @@ test('every unit can be reached and chosen with the keyboard (UNIT-1, GEN-1)', a
     await page.keyboard.press('Enter');
     await expect(sheet(page)).toBeVisible();
     await page.getByRole('button', { name }).focus();
-    await page.keyboard.press(key);
-
-    await expect(sheet(page)).toBeHidden();
+    await closeWith(page, () => page.keyboard.press(key));
     await expect(unitButton(page, unit)).toBeFocused();
   }
 });
@@ -152,8 +156,7 @@ test('a sixth EDO replaces the least recently used one, also after a reload (UNI
     await press(unitButton(page, unit));
     await page.getByRole('textbox', { name: 'Another EDO' }).fill(`${edo}`);
     unit = `${edo}-EDO`;
-    await press(page.getByRole('button', { name: `Use ${unit}` }));
-    await expect(sheet(page)).toBeHidden();
+    await closeWith(page, () => press(page.getByRole('button', { name: `Use ${unit}` })));
   }
 
   await page.reload();
