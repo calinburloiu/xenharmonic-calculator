@@ -1,0 +1,5 @@
+# Prettier would pad the tables
+*.md
+
+data/
+docs/
