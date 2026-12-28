@@ -57,4 +57,9 @@ with the reason not to change the code. The agent who opened a thread resolves i
 
 Only the Manager merges, by squash, once all of these hold for the latest commit: CI is green, the Reviewer approved,
 no thread is unresolved, and QA passed or the Manager's comment says that no QA is needed.
+
+Rounds are limited (see `code-factory`). After an approval with only nits left, or once a limit is reached, the Manager
+checks the last commits itself, resolves the threads that are left, and says in a `[Manager]` comment what it checked and
+which findings became issues. That comment takes the place of the missing verdict.
+
 The Manager's PRs that only add lessons to the `qa` skill need just green CI, and close no issue.

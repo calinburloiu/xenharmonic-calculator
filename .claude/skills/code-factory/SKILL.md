@@ -35,7 +35,7 @@ the next one when the previous one has reported.
 
 1. **Build.** Spawn a fresh `builder` with the issue number. It opens a PR with green CI. Then close it.
 2. **Review.** Spawn a fresh `reviewer` with the PR number. If it requests changes, spawn a fresh `developer`, and let the
-   two take turns until the Reviewer approves.
+   two take turns until the Reviewer approves or the limit below is reached.
 3. **QA.** Spawn a fresh `qa` with the PR number. The `developer` fixes what it finds, the Reviewer looks at the new
    commits, and QA checks again. An issue without anything to see or hear, such as pure `core` code, needs no QA: say so
    in a `[Manager]` comment.
@@ -43,6 +43,24 @@ the next one when the previous one has reported.
 5. **Close.** Check that `main` is green and deployed, that the issue is closed, and any "After the merge" point. Close
    the agents of this issue. If QA reported a lesson, add it to the `qa` skill in a small PR of its own, which needs no
    review.
+
+## Limits on rounds
+
+A round is one verdict. The limits are:
+
+- 3 rounds of review and 3 of QA per PR. A look at the commits that fix QA's findings is part of the QA round.
+- 2 rounds of review for a design or a plan.
+
+An approval that only has nits left starts no new round: check the fixes yourself.
+
+When the last round still asks for changes, start no other. Read the open findings and, for each, choose one:
+
+- The `developer` fixes it, and you check the fix yourself.
+- It becomes a new issue, if everything in "Done when" holds without it and nothing that worked before breaks.
+- Split the issue, once. If a part reaches a limit again, stop and ask the owner.
+
+Never merge a known bug that loses data, breaks "Done when" or breaks what worked before; ask the owner instead. Tell
+the owner whenever a limit is reached, and what you chose.
 
 ## After the last issue
 
@@ -52,7 +70,6 @@ goes through the same steps. Then report to the owner.
 ## Rules
 
 - Give each agent only the issue or PR number and what it can't find on GitHub or in the documents.
-- After 3 rounds of review, or 3 of QA, without a positive verdict, read the discussion and decide, or split the issue.
 - When the plan asks for a check on the owner's phone, tell the owner what to try, and go on with the next issue.
 - Stop and ask the owner when something costs money, or when only the owner can unblock an issue.
 - Corrections to `docs/architecture/` that follow from the code are part of the PR. A changed decision is reviewed by a
