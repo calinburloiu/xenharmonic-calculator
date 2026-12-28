@@ -19,7 +19,7 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { emit } from './emit.ts';
 import { showBox, showNewError } from './show-box.ts';
-import { baseStyles } from './styles.ts';
+import { baseStyles, LOWEST } from './styles.ts';
 
 export type XcTextFieldChange = CustomEvent<{ readonly value: string }>;
 
@@ -72,6 +72,25 @@ export class XcTextField extends LitElement {
         font-weight: 600;
         scroll-margin: 6px;
       }
+
+      /* The error takes the place of the label, which is only for screen readers */
+      @container app ${LOWEST} {
+        :host {
+          position: relative;
+        }
+
+        label {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+
+        p {
+          order: -1;
+        }
+      }
     `,
   ];
 
@@ -88,7 +107,7 @@ export class XcTextField extends LitElement {
   /** WebKit leaves the box partly cut off when the focus comes with the Tab key. */
   readonly #onFocus = (): void => showBox(this._input);
 
-  /** The error comes below the box, which may be the end of what is visible. */
+  /** The error may come outside of what is visible. */
   override updated(changed: PropertyValues<this>): void {
     if (changed.has('error') && changed.get('error') === undefined) {
       showNewError(this._input);

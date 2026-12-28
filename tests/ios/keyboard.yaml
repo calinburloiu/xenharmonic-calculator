@@ -30,6 +30,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - takeScreenshot: keyboard-turned-back
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd
+- takeScreenshot: keyboard-on-its-side-error
 - eraseText: 5
 - inputText: "53"
 - takeScreenshot: keyboard-on-its-side

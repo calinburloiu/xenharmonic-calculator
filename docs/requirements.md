@@ -63,7 +63,8 @@ The ratio component is reusable and appears in every tab.
 - **UNIT-1** A toolbar option sets globally how interval sizes are shown: in cents, or in steps of an EDO.
 - **UNIT-2** In an EDO, the size is the nearest whole number of steps and the offset from it in cents. `3/2` in 31-EDO is
   `18\31 +5.2¢`.
-- **UNIT-3** The user can enter any EDO from 1 to 9999. The toolbar remembers the 5 most recently used, initially 12, 31 and 72.
+- **UNIT-3** The user can enter any EDO from 1 to 9999. The toolbar remembers the 10 most recently used, initially 12, 31
+  and 72.
 
 ## From Ratio tab (`FROM`)
 

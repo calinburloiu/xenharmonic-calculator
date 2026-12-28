@@ -21,10 +21,10 @@ const unitButton = (page: Page) => page.getByRole('button', { name: /^Interval s
 const box = (page: Page) => page.getByRole('textbox', { name: 'Another EDO' });
 const close = (page: Page) => page.getByRole('button', { name: 'Close' });
 
-/** With five recent EDOs, which make the sheet as high as it gets. */
+/** With ten recent EDOs, which make the sheet as high as it gets. */
 async function openSheet(page: Page, press: (locator: Locator) => Promise<void>): Promise<void> {
   await page.addInitScript(() => {
-    const settings = { unit: { kind: 'cents' }, recentEdos: [12, 19, 31, 53, 72] };
+    const settings = { unit: { kind: 'cents' }, recentEdos: [5, 7, 12, 17, 19, 22, 31, 41, 53, 72] };
     localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
   });
   await page.goto('./');
@@ -47,8 +47,8 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
     ['app', 390, 844, 474, true],
     ['Safari', 390, 699, 395, true],
     ['app, on its side', 844, 390, 151, true],
-    ['Safari, on its side', 844, 326, 91, true],
-    ['Safari, on its side, the least', 844, 326, 55, false],
+    ['Safari, on its side', 844, 326, 87, true],
+    ['Safari, turned while typing', 844, 326, 41, false],
     ['Safari, on its side, with several tabs', 844, 280, 9, false],
     ['small phone on its side', 568, 320, 120, true],
   ] as const) {
@@ -75,6 +75,7 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
       await box(page).blur(); // as "Done" does, and a tap on the button in Safari
       await closeKeyboard(page);
       await expect(page.getByRole('heading', { name: 'Show interval sizes in' })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText('Another EDO')).toBeInViewport({ ratio: 1 });
       await expect(box(page)).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
     });

@@ -14,14 +14,15 @@ the tab's name, and from 960 px the app's name is before them.
 The button shows the unit, `Cents` or `31-EDO`, with a chevron. Its label is `Interval size unit: 31-EDO`. It opens a
 sheet titled **Show interval sizes in**.
 
+- **Another EDO**: a numeric field with the placeholder `1 to 9999`, and a button that names the outcome, **Use 53-EDO**
+  (**Use EDO** while the field is empty). Enter does the same. Error, on use: `Enter a whole number from 1 to 9999.` It
+  is above the list, so that it is visible without scrolling, also on a phone on its side.
 - A list of buttons: **Cents**, then the recent EDOs. Each row shows how `3/2` looks in it: `3/2 is 18\31 +5.2¢`. The
   chosen one has a check mark.
-- Up to 5 recent EDOs, initially 12, 31 and 72, in ascending order, so that they don't move when chosen. A sixth
-  replaces the one that was used least recently.
+- Up to 10 recent EDOs, initially 12, 31 and 72, in ascending order, so that they don't move when chosen. An
+  eleventh replaces the one that was used least recently.
 - Choosing one applies it everywhere and closes the sheet. That's why they aren't a radio group: there the arrow keys
   choose at once.
-- **Another EDO**: a numeric field with the placeholder `1 to 9999`, and a button that names the outcome, **Use 53-EDO**
-  (**Use EDO** while the field is empty). Enter does the same. Error, on use: `Enter a whole number from 1 to 9999.`
 
 ## Settings
 
