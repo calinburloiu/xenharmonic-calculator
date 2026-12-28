@@ -14,6 +14,7 @@
  *    limitations under the License.
  */
 
+import '@fontsource-variable/archivo/standard.css';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
