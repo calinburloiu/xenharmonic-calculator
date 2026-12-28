@@ -69,12 +69,16 @@ export function centsOfSteps(steps: number, edo: number): number;
 | EDO | 1 to 9999 | |
 | Size typed in To Ratio | 0 to 12000¢, or 0 to 10 × EDO steps | Ten octaves |
 | Ratios in a chord | 32 | Loudness, polyphony |
+| Recent EDOs | 5 | |
+| Tolerance of a search | 0.1 to 100¢ | |
+| Maximum of a search | 2 to 10000 | Keeps it immediate |
+| Octave, A4, frequency of the base note | 0 to 8, 200 to 1000 Hz, 20 to 5000 Hz | |
 | Trial division | Primes under 1,000,000 | See below |
 
-The limits a user meets are in the requirements: `UNIT-3`, `TO-1`, `OPS-2`, `CHD-1` and `RAT-10`. Results have no limit
-of their own: with these inputs they are always exact (`RAT-10`). WebKit and Firefox throw above 2^20 bits, so raising
-the first two limits needs a new check of their product. A result with more than 60 digits can't be sent to a tab; use
-`canBeInput(r: Ratio): boolean`.
+The limits a user meets are in the requirements: `UNIT-3`, `TO-1`, `OPS-2`, `CHD-1` and `RAT-10`. Those of the search
+settings and the base note are in the UX documents. Results have no limit of their own: with these inputs they are always
+exact (`RAT-10`). WebKit and Firefox throw above 2^20 bits, so raising the first two limits needs a new check of their
+product. A result with more than 60 digits can't be sent to a tab; use `canBeInput(r: Ratio): boolean`.
 
 ## Text input: `input.ts`
 
@@ -192,7 +196,8 @@ no final reduction.
 ## Notes: `notes.ts`
 
 ```ts
-export type NoteName = 'C' | 'C♯' | 'D' | 'E♭' | 'E' | 'F' | 'F♯' | 'G' | 'A♭' | 'A' | 'B♭' | 'B';
+export const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'] as const;
+export type NoteName = (typeof NOTE_NAMES)[number];
 export interface BaseNote {
   readonly kind: 'note' | 'frequency'; // which of the two below is in use
   readonly note: NoteName;

@@ -42,9 +42,9 @@ scripts/              Node scripts in TypeScript, run directly with `node`: name
 src/
   core/               ratio.ts, interval-size.ts, ... with *.test.ts next to each file
     state/            app-state.ts, parse-state.ts
-  platform/           ports.ts, web-clipboard.ts, web-audio-player.ts, ...
+  platform/           ports.ts, local-storage-state.ts, web-clipboard.ts, web-audio-player.ts, ...
   ui/                 one file per component, xc-ratio.ts, with *.browser.test.ts; tokens.css
-  app/                main.ts, page.css, xc-app.ts, store.ts, navigation.ts, visible-area.ts
+  app/                main.ts, page.css, xc-app.ts, store.ts, save-changes.ts, navigation.ts, visible-area.ts
 tests/
   e2e/                Playwright, against the built web app
   ios/                Maestro flows, against the app in a simulator

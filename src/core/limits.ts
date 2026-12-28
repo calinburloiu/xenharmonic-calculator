@@ -30,6 +30,24 @@ export const MAX_SIZE_OCTAVES = 10;
 
 export const MAX_CHORD_RATIOS = 32;
 
+/** How many EDOs the toolbar remembers. */
+export const MAX_RECENT_EDOS = 5;
+
+/** Both ends are allowed. */
+export interface Range {
+  readonly min: number;
+  readonly max: number;
+}
+
+/** The search settings of To Ratio: the tolerance in cents, and the largest numerator or denominator. */
+export const TOLERANCE_RANGE: Range = { min: 0.1, max: 100 };
+export const SEARCH_MAXIMUM_RANGE: Range = { min: 2, max: 10000 };
+
+/** The base note: its octave, and in Hz the reference A4 and the frequency. */
+export const OCTAVE_RANGE: Range = { min: 0, max: 8 };
+export const A4_RANGE: Range = { min: 200, max: 1000 };
+export const BASE_FREQUENCY_RANGE: Range = { min: 20, max: 5000 };
+
 const TOO_LARGE = 10n ** BigInt(MAX_INPUT_DIGITS);
 
 /** Whether both numbers are short enough to be sent to a tab. Results can be longer. */

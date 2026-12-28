@@ -88,7 +88,7 @@ export type SizeUnit = { readonly kind: 'cents' } | { readonly kind: 'edo'; read
 
 export interface Settings {
   readonly unit: SizeUnit;
-  readonly recentEdos: readonly number[]; // most recent first, at most 5; shown in ascending order
+  readonly recentEdos: readonly number[]; // at most 5, latest first, an EDO unit included; shown ascending
   readonly baseNote: BaseNote;
   readonly playMode: 'together' | 'oneAtATime';
 }
@@ -114,7 +114,8 @@ export interface AppState {
   readonly chord: { readonly ratios: readonly RatioText[] };
 }
 export const INITIAL_STATE: AppState; // the first-launch values of the UX documents
-export function sendTo(state: AppState, target: TabId, ratio: Ratio): AppState; // also switches the tab
+/** Also switches the tab. Throws RangeError if canBeInput(ratio) is false, or if the chord is full. */
+export function sendTo(state: AppState, target: TabId, ratio: Ratio): AppState;
 export function useEdo(settings: Settings, edo: number): Settings; // unit and recentEdos
 ```
 
@@ -133,9 +134,11 @@ export class Store {
 
 - One JSON string, through [`StatePort`](platform.md#ports). It is the whole `AppState`. It has no `bigint`: ratios are
   text.
-- Saved 300 ms after the last change, and at once when the page is hidden (`visibilitychange`, `pagehide`).
+- `src/app/save-changes.ts` saves 300 ms after the last change, and at once when the page is hidden (`visibilitychange`,
+  `pagehide`).
 - `parseState(json: string | null): AppState` in `core/state/parse-state.ts` never throws. It checks every field; a
-  missing or wrong one gets its initial value, and the others are kept.
+  missing or wrong one gets its initial value, and the others are kept. In a list, only the wrong items are left out; if
+  no recent EDO or no prime remains, the list gets its initial value.
 - **Changing the shape**: adding a field needs nothing else, because it gets its initial value. When a field changes its
   meaning or name, increase `version` and add a function from the old version to the next one, with a test that has a
   stored example of the old version. Data of a version newer than the app's is ignored.

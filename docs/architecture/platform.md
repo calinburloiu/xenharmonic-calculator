@@ -18,8 +18,8 @@ export interface ClipboardPort {
 }
 
 export interface StatePort {
-  load(): Promise<string | null>;
-  save(json: string): Promise<void>;
+  load(): Promise<string | null>; // null if nothing was saved, or if it can't be read
+  save(json: string): Promise<void>; // neither method rejects: if storage is refused, nothing is kept
 }
 
 export interface PlayRequest {

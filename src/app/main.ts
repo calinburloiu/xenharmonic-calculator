@@ -14,6 +14,14 @@
  *    limitations under the License.
  */
 
+import { parseState } from '../core/state/parse-state.ts';
+import { LocalStorageState } from '../platform/local-storage-state.ts';
+import { saveChanges } from './save-changes.ts';
+import { Store } from './store.ts';
 import './xc-app.ts';
+
+const statePort = new LocalStorageState();
+const store = new Store(parseState(await statePort.load()));
+saveChanges(store, statePort);
 
 document.body.append(document.createElement('xc-app'));
