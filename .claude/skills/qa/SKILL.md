@@ -65,3 +65,5 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - In a Maestro flow, press Home before `killApp` or `stopApp`. The app saves 300 ms after a change and at once when it is
   hidden, so otherwise the last change is lost, which looks like a bug.
 - Run one Maestro command at a time on `xc-qa`. Of two at once, one hangs.
+- In mobile Safari on its side, the button that closes a browser tab is also named Close, so Maestro's `tapOn: Close` can
+  hit it instead of the sheet's. Tap the sheet's Close by point.
