@@ -18,7 +18,7 @@ import { css, html, LitElement, svg, type SVGTemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { TabId } from '../core/state/app-state.ts';
 
-export type IconName = TabId | 'check' | 'chevron' | 'close';
+export type IconName = TabId | 'check' | 'chevron' | 'close' | 'minus' | 'plus';
 
 /** Drawn on 28×24, the others on 24×24. */
 const TAB_ICONS: Record<TabId, SVGTemplateResult> = {
@@ -47,6 +47,8 @@ const ICONS: Record<Exclude<IconName, TabId>, SVGTemplateResult> = {
   check: svg`<path d="M4 12.5l5 5L20 6.5" />`,
   chevron: svg`<path d="M6 9l6 6 6-6" />`,
   close: svg`<path d="M6 6l12 12M18 6L6 18" />`,
+  minus: svg`<path d="M5 12h14" />`,
+  plus: svg`<path d="M5 12h14M12 5v14" />`,
 };
 
 function isTabIcon(name: IconName): name is TabId {

@@ -17,6 +17,11 @@
 import { MAX_INPUT_DIGITS } from './limits.ts';
 import { ratio, type Ratio } from './ratio.ts';
 
+const MINUS = '\u2212';
+const MINUS_SIGN = /^[-\u2212]/;
+/** The smallest number with as many digits as are allowed. */
+const SMALLEST_LONGEST = 10n ** BigInt(MAX_INPUT_DIGITS - 1);
+
 /** What the user has typed in the two boxes, which may be wrong. */
 export interface RatioText {
   readonly numerator: string;
@@ -81,10 +86,30 @@ export function parsePastedRatio(text: string): Parsed<RatioText, 'notARatio' | 
   return success(pasted);
 }
 
+/**
+ * The integer after (1) or before (-1) the one that is typed, or `undefined` if there is none. An empty box and a 0 that
+ * isn't allowed become 1. Without a maximum, only numbers under 60 digits have a next one.
+ */
+export function stepInteger(text: string, by: 1 | -1, min: number, max?: number): string | undefined {
+  const parsed = max === undefined ? parseInteger(text) : parseIntegerInRange(text, min, max);
+  if (!parsed.ok) {
+    return by === 1 && (parsed.error === 'empty' || parsed.error === 'zero') ? '1' : undefined;
+  }
+  const value = BigInt(parsed.value);
+  const hasNext = by === -1 ? value > min : value < (max ?? SMALLEST_LONGEST);
+  return hasNext ? `${value + BigInt(by)}`.replace('-', MINUS) : undefined;
+}
+
+/** Adds or removes the minus sign, also of a number that isn't typed yet. */
+export function changeSign(text: string): string {
+  const trimmed = text.trim();
+  return MINUS_SIGN.test(trimmed) ? trimmed.slice(1) : `${MINUS}${trimmed}`;
+}
+
 /** The pattern is for a number without a sign. It also accepts one without digits, which counts as empty. */
 function parseInRange(text: string, pattern: RegExp, min: number, max: number): Parsed<number, IntegerError> {
   const trimmed = text.trim();
-  const isNegative = min < 0 && /^[-\u2212]/.test(trimmed);
+  const isNegative = min < 0 && MINUS_SIGN.test(trimmed);
   const unsigned = isNegative ? trimmed.slice(1) : trimmed;
   if (!pattern.test(unsigned)) {
     return failure('notDigits');

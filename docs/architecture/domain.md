@@ -100,6 +100,9 @@ export function parseRatioText(
 ): Parsed<Ratio, { readonly field: 'numerator' | 'denominator'; readonly error: IntegerError }>;
 /** For pasted text: "5/4", " 5 : 4 ". Doesn't reduce. */
 export function parsePastedRatio(text: string): Parsed<RatioText, 'notARatio' | 'tooLong'>;
+/** What `+` (1) and `−` (-1) turn the text into, or undefined if they can't be used. */
+export function stepInteger(text: string, by: 1 | -1, min: number, max?: number): string | undefined;
+export function changeSign(text: string): string; // for `±`; also of an empty text, so that "-" can come first
 ```
 
 Parsers trim spaces and accept both `-` and `−` (U+2212) where negative numbers are allowed. A decimal may start or end

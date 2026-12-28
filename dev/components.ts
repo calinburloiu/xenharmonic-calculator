@@ -1,0 +1,79 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import { html, render } from 'lit';
+import { provideContexts } from '../tests/support/contexts.ts';
+import type { ComponentState } from './component-state.ts';
+import { fractionStates } from './xc-fraction.ts';
+import { rulerStates } from './xc-ruler.ts';
+import { stepperFieldStates } from './xc-stepper-field.ts';
+
+const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
+  'xc-stepper-field': stepperFieldStates,
+  'xc-ruler': rulerStates,
+  'xc-fraction': fractionStates,
+};
+
+const app = document.querySelector('xc-app')!;
+
+/** All components, or the one in the hash. */
+function show(): void {
+  const chosen = location.hash.slice(1);
+  const tags = Object.keys(COMPONENTS);
+  render(
+    html`
+      <nav><a href="#">All</a>${tags.map((tag) => html`<a href="#${tag}">${tag}</a>`)}</nav>
+      ${tags
+        .filter((tag) => chosen === '' || chosen === tag)
+        .map(
+          (tag) => html`
+            <h2>${tag}</h2>
+            <div class="states">${COMPONENTS[tag]!.map(createState)}</div>
+          `,
+        )}
+    `,
+    app,
+  );
+}
+
+/** Each state has its own contexts. */
+function createState({ title, width, template, unit, lowHeight }: ComponentState): HTMLElement {
+  const figure = document.createElement('figure');
+  const contexts = provideContexts(figure);
+  if (unit !== undefined) {
+    contexts.chooseUnit(unit);
+  }
+  let style = `width: ${width}px`;
+  if (lowHeight !== undefined) {
+    contexts.openKeyboard();
+    style += `; height: ${lowHeight}px; container: app / size`;
+  }
+  render(
+    html`
+      <figcaption>${title}</figcaption>
+      <div class="stage" style=${style}>${template}</div>
+    `,
+    figure,
+  );
+  return figure;
+}
+
+/** Components ask for a change of their value, and here they always get it. */
+app.addEventListener('xc-change', (event) => {
+  Object.assign(event.composedPath()[0]!, { value: (event as CustomEvent<{ readonly value: unknown }>).detail.value });
+});
+window.addEventListener('hashchange', show);
+show();

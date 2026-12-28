@@ -116,13 +116,17 @@ exist in Safari 16.4.
 `dev/components.html` shows components in every state of their sketch, before a tab uses them. QA compares it with
 `docs/ux/sketches/`.
 
-- One file per component, `dev/xc-ratio.ts`, with a list of states: a title, a width and a Lit template. The widths are
-  those where the layout changes, e.g. 114, 260 and 390 px, because components follow their own width and not the
-  window's. `#xc-ratio` in the address shows one component, no hash shows all.
+- One file per component, `dev/xc-ratio.ts`, with a list of states: a title, a width and a Lit template, and where it
+  matters the unit or an open keyboard. The widths are those where the layout changes, e.g. 114, 260 and 390 px, because
+  components follow their own width and not the window's. `#xc-ratio` in the address shows one component, no hash shows
+  all.
 - It uses the fake services of the component tests, in `tests/support/`. The theme follows the system, as in the app.
+- Its fields can be typed into and stepped: the page gives each component the value that it asks for. The other
+  properties of a state, such as its error, stay.
 - **It is not in the production build.** Vite builds only what `index.html` reaches, and nothing links from there to
   `dev/`. ESLint forbids importing `dev/` or `tests/` from `src/`. The dev server serves the page without configuration.
-- `tsc`, ESLint and Prettier cover `dev/`. It has no tests of its own.
+- `tsc`, ESLint and Prettier cover `dev/`. It has no tests of its own, but an end-to-end test
+  checks that the build leaves it out.
 - An issue that adds a component adds its states in the same PR.
 
 ## PWA
