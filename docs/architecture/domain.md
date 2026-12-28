@@ -99,9 +99,11 @@ export function parsePastedRatio(text: string): Parsed<RatioText, 'notARatio' | 
 ```
 
 Parsers trim spaces and accept both `-` and `−` (U+2212) where negative numbers are allowed. A decimal may start or end
-with its separator: `15.` is 15 and `.5` is 0.5. A pasted ratio is `tooLong` if it has the form of a ratio but a number
-of more than 60 digits. If both numbers of a ratio are wrong, the error is about the numerator. The UI turns error codes
-into the texts of the UX documents.
+with its separator: `15.` is 15 and `.5` is 0.5. The two parsers with a range report only `empty`, `notDigits` and
+`outOfRange`: a 0 below the range and a number of any length are `outOfRange`, and a sign or separator that has no
+digits yet is `empty`. A pasted ratio is `tooLong` if it has the form of a ratio but a number of more than 60 digits. If
+both numbers of a ratio are wrong, the error is about the numerator. The UI turns error codes into the texts of the UX
+documents.
 
 ## Factorization: `factorization.ts`
 
