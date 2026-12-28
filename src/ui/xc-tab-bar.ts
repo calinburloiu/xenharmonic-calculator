@@ -17,7 +17,7 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { TabId } from '../core/state/app-state.ts';
-import { baseStyles, LOW, WIDE } from './styles.ts';
+import { baseStyles, WIDE } from './styles.ts';
 import { TABS } from './tabs.ts';
 import './xc-icon.ts';
 
@@ -50,7 +50,7 @@ export class XcTabBar extends LitElement {
         touch-action: manipulation;
       }
 
-      /* Inside the link, because the window would cut the ring off */
+      /* Inside the link: outside, the window would cut the ring off, or it would run over the selected tab */
       a:focus-visible {
         outline-offset: -3px;
       }
@@ -79,7 +79,7 @@ export class XcTabBar extends LitElement {
         }
 
         a:focus-visible {
-          outline-offset: 2px;
+          outline-offset: -5px;
         }
 
         a[aria-current] {
@@ -87,18 +87,12 @@ export class XcTabBar extends LitElement {
           color: var(--xc-on-accent);
         }
 
-        xc-icon {
-          display: none;
-        }
-      }
-
-      @container app (${WIDE} and ${LOW}) {
-        a:focus-visible {
-          outline-offset: -5px;
-        }
-
         a[aria-current]:focus-visible {
           outline-color: var(--xc-on-accent);
+        }
+
+        xc-icon {
+          display: none;
         }
       }
     `,

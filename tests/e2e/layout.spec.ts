@@ -32,6 +32,20 @@ async function boxOf(locator: Locator) {
   return box!;
 }
 
+/** The contrast ratio of WCAG between two opaque colours, written as `rgb(…)`. */
+function contrast(one: string, other: string): number {
+  const [darker, lighter] = [one, other]
+    .map((colour) => {
+      const [red, green, blue] = colour.match(/[\d.]+/g)!.map((channel) => {
+        const value = Number(channel) / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+    })
+    .sort((a, b) => a - b);
+  return (lighter! + 0.05) / (darker! + 0.05);
+}
+
 /** Each tab's link is a big enough target, inside the window, beside the one before, and shows all its text. */
 async function expectLinksToFit(page: Page): Promise<void> {
   const { width, height } = page.viewportSize()!;
@@ -139,29 +153,36 @@ for (const [width, height] of [
     }
   });
 
-  test(`${width}×${height}: the focus ring of each tab's link is whole and stands out`, async ({ page }) => {
-    await open(page, width, height, '100%');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`${width}×${height}, ${colorScheme}: the focus ring is inside each tab's link and stands out`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await open(page, width, height, '100%');
 
-    for (const name of TABS) {
-      const link = page.getByRole('link', { name });
-      await link.focus();
-      const ring = await link.evaluate((element) => {
-        const { outlineStyle, outlineWidth, outlineOffset, outlineColor, backgroundColor } = getComputedStyle(element);
-        const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
-        const { left, top, right, bottom } = element.getBoundingClientRect();
-        return {
-          style: outlineStyle,
-          room: Math.min(left, top, innerWidth - right, innerHeight - bottom) - reach,
-          isInside: reach <= 0,
-          hasColorOfLink: outlineColor === backgroundColor,
-        };
-      });
+      for (const name of TABS) {
+        const link = page.getByRole('link', { name });
+        await link.focus();
+        const ring = await link.evaluate((element) => {
+          const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(element);
+          let behind: Element | null = element;
+          while (behind !== null && getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') {
+            behind = behind.assignedSlot ?? behind.parentElement ?? (behind.getRootNode() as ShadowRoot).host ?? null;
+          }
+          return {
+            style: outlineStyle,
+            reach: parseFloat(outlineWidth) + parseFloat(outlineOffset),
+            colour: outlineColor,
+            background: getComputedStyle(behind).backgroundColor,
+          };
+        });
 
-      expect(ring.style).toBe('solid');
-      expect(ring.room).toBeGreaterThanOrEqual(0);
-      expect(ring.isInside && ring.hasColorOfLink).toBe(false);
-    }
-  });
+        expect(ring.style).toBe('solid');
+        expect(ring.reach).toBeLessThanOrEqual(0);
+        expect(contrast(ring.colour, ring.background)).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
 }
 
 test('the page has the colour of the app around it, in both themes (GEN-2)', async ({ page }) => {
