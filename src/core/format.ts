@@ -20,6 +20,7 @@
  */
 
 import { edoSizeOf } from './interval-size.ts';
+import type { SizeUnit } from './state/app-state.ts';
 
 const MINUS = '\u2212';
 const THIN_SPACE = '\u2009';
@@ -57,6 +58,20 @@ export function speakEdoSize(cents: number, edo: number): string {
   const { steps, offset } = edoSizeOf(cents, edo);
   const count = Math.abs(steps);
   return `${minusOf(steps)}${count} ${count === 1 ? 'step' : 'steps'} of ${edo}-EDO, ${speakSignedCents(offset)}`;
+}
+
+/** "Cents" or "31-EDO" */
+export function unitName(unit: SizeUnit): string {
+  return unit.kind === 'cents' ? 'Cents' : `${unit.edo}-EDO`;
+}
+
+/** A size in the unit that the user has chosen. */
+export function formatSize(cents: number, unit: SizeUnit): string {
+  return unit.kind === 'cents' ? formatCents(cents) : formatEdoSize(cents, unit.edo);
+}
+
+export function speakSize(cents: number, unit: SizeUnit): string {
+  return unit.kind === 'cents' ? speakCents(cents) : speakEdoSize(cents, unit.edo);
 }
 
 /** A computed integer, in groups of three from 5 digits on: "531 441". */

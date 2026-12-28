@@ -18,9 +18,16 @@ import type { TabId } from '../core/state/app-state.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import type { Store } from './store.ts';
 
-/** Keeps the tab in the state and the one in the address the same. */
+/** What `xc-sheet` offers. */
+interface Sheet {
+  close(): void;
+}
+
+/** Keeps the tab in the state and the one in the address the same, and lets Back close a sheet. */
 export class Navigation {
   readonly #store: Store;
+  /** The one that is open, as long as its history entry is there. */
+  #sheet: Sheet | undefined;
 
   constructor(store: Store) {
     this.#store = store;
@@ -36,15 +43,38 @@ export class Navigation {
         onTabChange();
       }
     };
+    const onPopState = (): void => {
+      const sheet = this.#sheet;
+      this.#sheet = undefined; // before closing, so that `sheetClosed` doesn't go back once more
+      sheet?.close();
+    };
     this.#followAddress();
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onPopState);
+    };
   }
 
   /** Opens the tab in a new history entry. */
   open(tab: TabId): void {
     if (this.#setTab(tab)) {
       history.pushState(null, '', tabById(tab).href);
+    }
+  }
+
+  /** Adds a history entry with the same address, so that Back closes the sheet. Only one sheet is open at a time. */
+  sheetOpened(sheet: Sheet): void {
+    this.#sheet = sheet;
+    history.pushState(null, '');
+  }
+
+  /** Call it however the sheet was closed. */
+  sheetClosed(): void {
+    if (this.#sheet !== undefined) {
+      this.#sheet = undefined;
+      history.back();
     }
   }
 

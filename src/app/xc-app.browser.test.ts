@@ -15,11 +15,11 @@
  */
 
 import { ContextEvent } from '@lit/context';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { INITIAL_STATE, type TabId } from '../core/state/app-state.ts';
+import { INITIAL_STATE, type SizeUnit, type TabId } from '../core/state/app-state.ts';
 import { WebAudioPlayer } from '../platform/web-audio-player.ts';
-import { servicesContext, type Services } from '../ui/contexts.ts';
+import { servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
 import '../ui/tokens.css';
 import { Store } from './store.ts';
@@ -36,6 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.replaceChildren();
   history.replaceState(null, '', address);
 });
@@ -118,6 +119,27 @@ describe('xc-app', () => {
     element.dispatchEvent(new ContextEvent(servicesContext, element, (value) => (services = value)));
 
     expect(services).toBe(SERVICES);
+  });
+
+  it('changes the unit in the state and in what the components get (UNIT-1)', async () => {
+    const back = vi.spyOn(history, 'back').mockReturnValue(); // see docs/architecture/tooling.md#tests
+    const { store } = await start('from');
+    const element = heading('From Ratio').element();
+    const units: SizeUnit[] = [];
+    element.dispatchEvent(new ContextEvent(settingsContext, element, ({ unit }) => units.push(unit), true));
+
+    (page.getByRole('button', { name: 'Interval size unit: Cents' }).element() as HTMLElement).click();
+    await expect.element(page.getByRole('dialog', { name: 'Show interval sizes in' })).toBeVisible();
+    (page.getByRole('button', { name: /^31-EDO/ }).element() as HTMLElement).click();
+
+    await expect.element(page.getByRole('button', { name: 'Interval size unit: 31-EDO' })).toBeVisible();
+    expect(store.state.settings).toEqual({
+      ...INITIAL_STATE.settings,
+      unit: { kind: 'edo', edo: 31 },
+      recentEdos: [31, 12, 72],
+    });
+    expect(units).toEqual([{ kind: 'cents' }, { kind: 'edo', edo: 31 }]);
+    await expect.poll(() => back).toHaveBeenCalledTimes(1); // leaves the history entry of the sheet
   });
 
   it('stops following the address when it is removed', async () => {

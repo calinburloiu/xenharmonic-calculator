@@ -89,6 +89,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 - **WebKit's mouse can miss.** On a Mac, Playwright 1.66.1 sent every click in WebKit to a wrong place, also on a page
   with only a link. Touch works. So end-to-end tests use `press` from `tests/e2e/fixtures.ts`, which taps on the phone
   projects and clicks on the others, and component tests call `click()` of the element, not of the locator.
+- What is in the slot of `xc-sheet` isn't inside its dialog for a chained locator such as
+  `getByRole('dialog').getByRole('button')`. Look for it on the page.
 - `toHaveFocus` of Vitest stops at the outermost shadow root; use `focusedElement()` from `tests/support/focus.ts`.
   Don't call `history.back()` in a component test: if the entry is missing, it closes the page of the test runner.
 - Headless WebKit always refuses the clipboard, so successful copy and paste is tested in Chromium and Firefox, and the

@@ -1,0 +1,117 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import { css, html, LitElement, nothing } from 'lit';
+import { customElement, property, query } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
+import { emit } from './emit.ts';
+import { baseStyles } from './styles.ts';
+
+export type XcTextFieldChange = CustomEvent<{ readonly value: string }>;
+
+/** A box with its label and its error. Its slot is for what stands beside the box, such as a button. */
+@customElement('xc-text-field')
+export class XcTextField extends LitElement {
+  static override styles = [
+    baseStyles,
+    css`
+      :host {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      label {
+        font-weight: 600;
+      }
+
+      div {
+        display: flex;
+        gap: 8px;
+      }
+
+      input {
+        flex: 1;
+        min-width: 0;
+        min-height: var(--xc-touch);
+        margin: 0;
+        padding: 0 12px;
+        border: 1px solid var(--xc-line);
+        border-radius: var(--xc-r-control);
+        background: var(--xc-surface);
+        font-size: var(--xc-text-l);
+        scroll-margin: 6px; /* the focus ring */
+      }
+
+      input[aria-invalid='true'] {
+        border-color: var(--xc-error);
+      }
+
+      input::placeholder {
+        color: var(--xc-ink-2);
+        opacity: 1;
+      }
+
+      p {
+        margin: 0;
+        color: var(--xc-error);
+        font-weight: 600;
+      }
+    `,
+  ];
+
+  @property() value = '';
+  @property() label = '';
+  @property() mode: 'numeric' | 'decimal' | 'text' = 'text';
+  @property() placeholder = '';
+  @property() error: string | undefined;
+
+  @query('input') private readonly _input!: HTMLInputElement;
+
+  readonly #onInput = (): void => emit(this, 'xc-change', { value: this._input.value });
+
+  /** WebKit leaves the box partly cut off when the focus comes with the Tab key. */
+  readonly #onFocus = (): void => this._input.scrollIntoView({ block: 'nearest' });
+
+  override render() {
+    const isWrong = this.error !== undefined;
+    return html`
+      <label for="input">${this.label}</label>
+      <div>
+        <input
+          id="input"
+          type="text"
+          inputmode=${this.mode}
+          autocomplete="off"
+          placeholder=${this.placeholder || nothing}
+          aria-invalid=${isWrong}
+          aria-describedby=${isWrong ? 'error' : nothing}
+          .value=${live(this.value)}
+          @input=${this.#onInput}
+          @focus=${this.#onFocus}
+        />
+        <slot></slot>
+      </div>
+      ${isWrong ? html`<p id="error" role="alert">${this.error}</p>` : nothing}
+    `;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'xc-text-field': XcTextField;
+  }
+}

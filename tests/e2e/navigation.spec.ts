@@ -49,7 +49,7 @@ test('the links work with the keyboard', async ({ page, browserName }) => {
   await page.goto('./');
   await expectTab(page, 'From Ratio', '#/from');
 
-  await page.keyboard.press('Tab');
+  await link(page, 'From Ratio').focus();
   await page.keyboard.press('Tab');
   await expect(link(page, 'To Ratio')).toBeFocused();
   await page.keyboard.press('Enter');

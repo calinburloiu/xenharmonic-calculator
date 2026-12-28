@@ -14,9 +14,15 @@
  *    limitations under the License.
  */
 
+import { consume } from '@lit/context';
 import { css, html, LitElement } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import { unitName } from '../core/format.ts';
+import type { Settings } from '../core/state/app-state.ts';
+import { settingsContext } from './contexts.ts';
+import { emit } from './emit.ts';
 import { baseStyles, LOW, WIDE } from './styles.ts';
+import './xc-icon.ts';
 
 /** The bar at the top. Its slot is for the tabs, which take the place of the heading where the app is wide. */
 @customElement('xc-toolbar')
@@ -45,6 +51,18 @@ export class XcToolbar extends LitElement {
 
       strong {
         display: none;
+      }
+
+      button {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        min-height: var(--xc-touch);
+        margin-left: auto;
+        padding: 0 10px;
+        font-weight: 600;
+        white-space: nowrap;
       }
 
       @container app ${WIDE} {
@@ -83,6 +101,10 @@ export class XcToolbar extends LitElement {
 
   @property() heading = '';
 
+  @consume({ context: settingsContext, subscribe: true })
+  @state()
+  private _settings!: Settings;
+
   @query('h1') private readonly _heading!: HTMLElement;
 
   /** Waits for a new `heading` first, so that a screen reader doesn't read the old one. */
@@ -91,12 +113,19 @@ export class XcToolbar extends LitElement {
     this._heading.focus();
   }
 
+  /** Comes from the button itself, because the focus returns there when the sheet closes. */
+  readonly #openUnit = (event: Event): void => emit(event.currentTarget!, 'xc-open-unit');
+
   override render() {
+    const unit = unitName(this._settings.unit);
     return html`
       <header>
         <strong>Xenharmonic Calculator</strong>
         <slot></slot>
         <h1 tabindex="-1">${this.heading}</h1>
+        <button type="button" aria-label="Interval size unit: ${unit}" aria-haspopup="dialog" @click=${this.#openUnit}>
+          ${unit}<xc-icon name="chevron"></xc-icon>
+        </button>
       </header>
     `;
   }

@@ -124,3 +124,56 @@ describe('a change by the browser', () => {
     expect(store.state.tab).toBe('from');
   });
 });
+
+describe('a sheet', () => {
+  /** Like `history.back()`, which these tests can't call, on the entry of a sheet. */
+  const goBack = () => window.dispatchEvent(new PopStateEvent('popstate'));
+
+  function openSheet() {
+    const back = vi.spyOn(history, 'back').mockReturnValue();
+    const started = start('#/from', 'from');
+    // Closing reports it, however it was closed
+    const sheet = { close: vi.fn(() => started.navigation.sheetClosed()) };
+    started.navigation.sheetOpened(sheet);
+    return { ...started, sheet, back };
+  }
+
+  it('is a history entry with the same address', () => {
+    const pushState = vi.spyOn(history, 'pushState');
+
+    const { store, onTabChange } = openSheet();
+
+    expect(pushState).toHaveBeenCalledTimes(1);
+    expect(location.hash).toBe('#/from');
+    expect(store.state.tab).toBe('from');
+    expect(onTabChange).not.toHaveBeenCalled();
+  });
+
+  it('is closed by Back, which has already left its entry', () => {
+    const { sheet, back } = openSheet();
+
+    goBack();
+
+    expect(sheet.close).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('leaves no entry when it is closed in another way', () => {
+    const { sheet, back } = openSheet();
+
+    sheet.close();
+    goBack(); // what `history.back()` causes
+
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(sheet.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('is forgotten after stopping', () => {
+    const { sheet } = openSheet();
+    stop?.();
+
+    goBack();
+
+    expect(sheet.close).not.toHaveBeenCalled();
+  });
+});

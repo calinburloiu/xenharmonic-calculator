@@ -16,18 +16,21 @@
 
 import { provide } from '@lit/context';
 import { css, html, LitElement, type TemplateResult } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
-import type { TabId } from '../core/state/app-state.ts';
-import { servicesContext, type Services } from '../ui/contexts.ts';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import type { Settings, TabId } from '../core/state/app-state.ts';
+import { servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
 import { baseStyles, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
 import '../ui/xc-from-tab.ts';
 import '../ui/xc-operations-tab.ts';
+import type { XcSheet } from '../ui/xc-sheet.ts';
 import '../ui/xc-tab-bar.ts';
 import '../ui/xc-to-tab.ts';
 import '../ui/xc-toolbar.ts';
 import type { XcToolbar } from '../ui/xc-toolbar.ts';
+import '../ui/xc-unit-sheet.ts';
+import type { XcUnitSheet, XcUnitSheetChange } from '../ui/xc-unit-sheet.ts';
 import { Navigation } from './navigation.ts';
 import type { Store } from './store.ts';
 
@@ -88,6 +91,11 @@ export class XcApp extends LitElement {
   @property({ attribute: false })
   services!: Services;
 
+  @provide({ context: settingsContext })
+  @state()
+  private _settings!: Settings;
+
+  @query('xc-unit-sheet') private readonly _unitSheet!: XcUnitSheet;
   @query('xc-toolbar') private readonly _toolbar!: XcToolbar;
 
   #navigation!: Navigation;
@@ -126,6 +134,20 @@ export class XcApp extends LitElement {
     }
   };
 
+  readonly #onSheetOpen = (event: Event): void => {
+    this.#navigation.sheetOpened(event.composedPath()[0] as XcSheet);
+  };
+
+  readonly #onSheetClose = (): void => this.#navigation.sheetClosed();
+
+  readonly #onOpenUnit = (event: Event): void => {
+    this._unitSheet.show(event.composedPath()[0] as HTMLElement);
+  };
+
+  readonly #onSettingsChange = (event: XcUnitSheetChange): void => {
+    this.store.update((state) => ({ ...state, settings: event.detail.value }));
+  };
+
   #renderTab(tab: TabId): TemplateResult {
     switch (tab) {
       case 'from':
@@ -139,14 +161,19 @@ export class XcApp extends LitElement {
     }
   }
 
+  override willUpdate(): void {
+    this._settings = this.store.state.settings;
+  }
+
   override render() {
-    const { tab } = this.store.state;
+    const { tab, settings } = this.store.state;
     const tabBar = html`<xc-tab-bar current=${tab} @click=${this.#onTabBarClick}></xc-tab-bar>`;
     return html`
-      <div class="app">
-        <xc-toolbar heading=${tabById(tab).name}>${tabBar}</xc-toolbar>
+      <div class="app" @xc-sheet-open=${this.#onSheetOpen} @xc-sheet-close=${this.#onSheetClose}>
+        <xc-toolbar heading=${tabById(tab).name} @xc-open-unit=${this.#onOpenUnit}>${tabBar}</xc-toolbar>
         <main>${this.#renderTab(tab)}</main>
         ${tabBar}
+        <xc-unit-sheet .settings=${settings} @xc-change=${this.#onSettingsChange}></xc-unit-sheet>
       </div>
     `;
   }

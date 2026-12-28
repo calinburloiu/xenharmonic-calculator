@@ -28,6 +28,22 @@ export const baseStyles = css`
     outline: 3px solid var(--xc-accent);
     outline-offset: 2px;
   }
+
+  button,
+  input {
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--xc-r-control);
+    background: none;
+    touch-action: manipulation;
+  }
 `;
 
 /** Sizes of the app, for `@container app`: see "Layout" in docs/ux/README.md. */
