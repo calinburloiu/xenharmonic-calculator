@@ -17,6 +17,7 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { emit } from './emit.ts';
+import { isKeyboardInUse } from './last-input.ts';
 import { baseStyles, LOW, WIDE } from './styles.ts';
 import './xc-icon.ts';
 
@@ -137,23 +138,15 @@ export class XcSheet extends LitElement {
 
   #opener: HTMLElement | undefined;
   #isPressedOutside = false;
-  /** Whether the keyboard was used last, and not a tap or the mouse. */
-  #isFocusShown = false;
 
   /** The focus returns to `opener`. */
   show(opener: HTMLElement): void {
     this.#opener = opener;
-    // Whether the browser would show the focus now: after a key it does, after a tap it doesn't
-    opener.blur();
-    opener.focus();
-    this.#isFocusShown = opener.matches(':focus-visible');
     // WebKit always shows the focus that a dialog moves. So don't let it return the focus, and focus Close once more
     opener.blur();
     this._dialog.showModal();
-    if (!this.#isFocusShown) {
-      this._closeButton.blur();
-      this._closeButton.focus({ focusVisible: false });
-    }
+    this._closeButton.blur();
+    this._closeButton.focus({ focusVisible: isKeyboardInUse() });
     emit(this, 'xc-sheet-open');
   }
 
@@ -164,19 +157,13 @@ export class XcSheet extends LitElement {
 
   /** Comes after every way to close, Escape included. */
   readonly #onClose = (): void => {
-    this.#opener?.focus(this.#isFocusShown ? {} : { focusVisible: false }); // engines guess differently here
+    this.#opener?.focus({ focusVisible: isKeyboardInUse() });
     this.#opener = undefined;
     emit(this, 'xc-sheet-close');
   };
 
   readonly #onPointerDown = (event: Event): void => {
     this.#isPressedOutside = event.target === this._dialog;
-    this.#isFocusShown = false;
-  };
-
-  /** Also for `cancel`, which is Escape, because after a tap the key may go to the page instead of the dialog. */
-  readonly #onKeyDown = (): void => {
-    this.#isFocusShown = true;
   };
 
   /** Selecting text with the mouse may end outside, and then the target of the click is the dialog, too. */
@@ -191,8 +178,6 @@ export class XcSheet extends LitElement {
       <dialog
         aria-labelledby="heading"
         @close=${this.#onClose}
-        @cancel=${this.#onKeyDown}
-        @keydown=${this.#onKeyDown}
         @pointerdown=${this.#onPointerDown}
         @click=${this.#onClick}
       >
