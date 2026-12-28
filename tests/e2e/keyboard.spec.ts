@@ -1,0 +1,111 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import type { Locator, Page } from '@playwright/test';
+import { closeKeyboard, expect, openKeyboard, test } from './fixtures.ts';
+
+const unitButton = (page: Page) => page.getByRole('button', { name: /^Interval size unit/ });
+const box = (page: Page) => page.getByRole('textbox', { name: 'Another EDO' });
+const close = (page: Page) => page.getByRole('button', { name: 'Close' });
+
+/** With five recent EDOs, which make the sheet as high as it gets. */
+async function openSheet(page: Page, press: (locator: Locator) => Promise<void>): Promise<void> {
+  await page.addInitScript(() => {
+    const settings = { unit: { kind: 'cents' }, recentEdos: [12, 19, 31, 53, 72] };
+    localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
+  });
+  await page.goto('./');
+  await press(unitButton(page));
+  await expect(page.getByRole('dialog')).toBeVisible();
+}
+
+async function expectAbove(locator: Locator, height: number): Promise<void> {
+  await expect
+    .poll(async () => {
+      const { y, height: own } = (await locator.boundingBox())!;
+      return y >= 0 && y + own <= height;
+    })
+    .toBe(true);
+}
+
+test.describe('the on-screen keyboard (PLT-5)', () => {
+  // The heights that were measured on an iPhone: docs/architecture/ui.md
+  for (const [where, width, height, reported, hasRoomForError] of [
+    ['app', 390, 844, 474, true],
+    ['Safari', 390, 699, 395, true],
+    ['app, on its side', 844, 390, 151, true],
+    ['Safari, on its side', 844, 326, 91, true],
+    ['Safari, on its side, the least', 844, 326, 55, false],
+    ['Safari, on its side, with several tabs', 844, 280, 9, false],
+    ['small phone on its side', 568, 320, 120, true],
+  ] as const) {
+    test(`${where}: the field of the unit sheet, its button and its error stay visible`, async ({ page, press }) => {
+      const visible = Math.max(reported, 51); // what can be seen when Safari reports only 9 px
+      await page.setViewportSize({ width, height });
+      await openSheet(page, press);
+
+      await box(page).focus();
+      await openKeyboard(page, reported);
+
+      await expectAbove(box(page), visible);
+      await expectAbove(page.getByRole('button', { name: 'Use EDO' }), visible);
+      await expectAbove(close(page), visible);
+
+      await box(page).fill('10000');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expectAbove(box(page), visible);
+      if (hasRoomForError) {
+        await expectAbove(page.getByRole('alert'), visible);
+      }
+
+      await box(page).blur(); // as "Done" does, and a tap on the button in Safari
+      await closeKeyboard(page);
+      await expect(page.getByRole('heading', { name: 'Show interval sizes in' })).toBeInViewport({ ratio: 1 });
+      await expect(box(page)).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('on its side, the focus returns to the unit button after an EDO is typed, and the bar comes back', async ({
+    page,
+    press,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openSheet(page, press);
+    await box(page).focus();
+    await openKeyboard(page, 155);
+    await expect(page.getByRole('main')).toHaveJSProperty('offsetTop', 0); // no bar
+
+    await box(page).fill('53');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(unitButton(page)).toBeFocused();
+    await closeKeyboard(page);
+    await expect(unitButton(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('main')).toHaveJSProperty('offsetTop', 48);
+  });
+
+  test("a low window isn't taken for a keyboard", async ({ page, press }) => {
+    await page.setViewportSize({ width: 1280, height: 280 });
+
+    await openSheet(page, press);
+
+    await expect(page.getByRole('main')).toHaveJSProperty('offsetTop', 48);
+    await expect(page.getByRole('heading', { name: 'Show interval sizes in' })).toBeInViewport({ ratio: 1 });
+  });
+});

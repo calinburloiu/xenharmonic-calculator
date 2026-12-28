@@ -212,7 +212,8 @@ browser's top layer, so they work inside any component.
   button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`.
 - A sheet always opens at the top. Browsers bring back the old scroll position of a dialog, so `show` resets it, after
   `showModal()`: a closed dialog can't be scrolled.
-- Limit the height with `--xc-visible-height`, or the keyboard covers the sheet.
+- The dialog also covers the part of the window behind the keyboard. Only its grid row, in which the sheet stands, is
+  `--xc-visible-height` high, so the sheet ends above the keyboard.
 
 ## Layout and scrolling
 
@@ -231,16 +232,18 @@ browser's top layer, so they work inside any component.
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
-- `xc-stepper-field` and `xc-text-field` call `scrollIntoView({ block: 'nearest' })` on their box when it gets the
-  focus. WebKit leaves a box partly cut off when the focus comes with the Tab key. A listener further up isn't enough:
-  `focusin` doesn't leave a shadow root when the focus moves within it.
+- `xc-stepper-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when it gets the focus.
+  It scrolls to the box, together with its error if there is room for both. WebKit leaves a box partly cut off when the
+  focus comes with the Tab key. A listener further up isn't enough: `focusin` doesn't leave a shadow root when the focus
+  moves within it.
 - All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.
 
 ## On-screen keyboard
 
 `src/app/visible-area.ts` listens to `resize` and `scroll` of `visualViewport`, and to `resize` of the window:
 
-- `--xc-visible-height` on `xc-app` is `visualViewport.height × scale`. With the scale, pinch zoom doesn't change it.
+- `--xc-visible-height` on `xc-app` is `visualViewport.height × scale`. With the scale, pinch zoom doesn't change it. It
+  is at least 56 px, enough for one box: Safari can report 9 px where about 50 can be seen.
 - The keyboard is open if `document.documentElement.clientHeight` is more than 150 px larger than that. The keyboard
   covers the page without changing its layout height, while a lower browser window changes both. So this needs no
   history, and it holds after turning the phone.
@@ -248,9 +251,12 @@ browser's top layer, so they work inside any component.
   selectors in a nested shadow root can't see it, and `:host-context()` works only in Chromium.
 - If the browser has scrolled the window, scroll it back to 0, but only while `scale` is 1: when zoomed, `scrollY` moves
   with the part of the page that is seen.
-- After the keyboard opens, scroll the focused box into view with `block: 'nearest'`. The browser scrolls before the
-  height changes, so without this the box can end up hidden. `document.activeElement` stops at the first shadow root:
-  follow `shadowRoot.activeElement` down.
+- When the keyboard opens, closes or changes its height, `xc-app` calls `showLastBox`, which shows the last box that had
+  the focus. The browser scrolls before the height changes, so without this the box can end up hidden. The focused
+  element isn't enough: when the keyboard closes, the box has already lost the focus.
+- While the keyboard is open, `--xc-safe-bottom` is 0, because the keyboard covers that edge of the screen.
+- Where the UX hides the toolbar, hide it only from the eye, as with the heading, and not with `display: none`. A sheet
+  that closes while the keyboard is open returns the focus to a button there. The same goes for other openers.
 
 A tap can open the keyboard by focusing a box that it has just added (Add ratio), if nothing slower than Lit's
 `updateComplete` is awaited before `focus()`. If the keyboard is open already, it stays open.
@@ -261,6 +267,9 @@ Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
 | - | --- | ------ |
 | Portrait, 390×844 | 844, with the keyboard 474 | 699, with the keyboard 395 |
 | On its side, 844×390 | 390, with the keyboard 151 to 155 | 326, with the keyboard 55 to 91 |
+| On its side, several browser tabs open | | 280, with the keyboard 9 to 41 |
+
+55 and 9 are what Safari reports when the phone is turned while the keyboard is open.
 
 ## Input on iOS
 

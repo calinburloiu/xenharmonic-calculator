@@ -1,0 +1,40 @@
+# With the on-screen keyboard, the field of the unit sheet, its button and its error stay visible, also after the phone
+# is turned, and the tab bar comes back (PLT-5)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Interval size unit: Cents"
+- tapOn: "Another EDO"
+- inputText: "19"
+- waitForAnimationToEnd
+- takeScreenshot: keyboard
+- tapOn: "Use 19-EDO"
+- assertVisible: { text: "Chord", childOf: { text: "Tabs, navigation" } }
+- waitForAnimationToEnd
+- takeScreenshot: keyboard-closed
+- tapOn: "Interval size unit: 19-EDO"
+- tapOn: "Another EDO"
+- inputText: "10000"
+- tapOn: "Use EDO"
+- assertVisible: "Enter a whole number from 1 to 9999\\."
+- tapOn: "Another EDO" # the tap on the button has closed the keyboard
+- waitForAnimationToEnd
+- takeScreenshot: keyboard-error
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: keyboard-turned
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- takeScreenshot: keyboard-turned-back
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- eraseText: 5
+- inputText: "53"
+- takeScreenshot: keyboard-on-its-side
+- tapOn: "Use 53-EDO"
+- assertVisible: "Interval size unit: 53-EDO"
+- waitForAnimationToEnd
+- takeScreenshot: keyboard-on-its-side-closed
+- setOrientation: PORTRAIT

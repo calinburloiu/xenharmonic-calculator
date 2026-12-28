@@ -19,7 +19,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { INITIAL_STATE, type SizeUnit, type TabId } from '../core/state/app-state.ts';
 import { WebAudioPlayer } from '../platform/web-audio-player.ts';
-import { servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
+import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
+import { fakeViewport } from '../../tests/support/fake-viewport.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
 import '../ui/tokens.css';
 import { Store } from './store.ts';
@@ -48,6 +49,7 @@ async function start(tab: TabId) {
   document.body.append(app);
   await app.updateComplete;
   return {
+    app,
     store: app.store,
     openTabs: () => TAB_TAGS.filter((tag) => app.shadowRoot?.querySelector(tag)),
   };
@@ -151,5 +153,70 @@ describe('xc-app', () => {
     await changed;
 
     expect(store.state.tab).toBe('from');
+  });
+});
+
+describe('xc-app with the on-screen keyboard (PLT-5)', () => {
+  const tabs = () => page.getByRole('navigation', { name: 'Tabs' });
+
+  it('is as high as the visible area, and hides the tabs at the bottom while the keyboard is open', async () => {
+    const viewport = fakeViewport();
+    const { app } = await start('from');
+    const pageHeight = document.documentElement.clientHeight;
+    expect(app.offsetHeight).toBe(pageHeight);
+    await expect.element(tabs()).toBeVisible();
+
+    viewport.resize(pageHeight - 370);
+
+    expect(app.offsetHeight).toBe(pageHeight - 370);
+    await expect.element(tabs()).not.toBeInTheDocument();
+
+    viewport.resize(pageHeight);
+
+    expect(app.offsetHeight).toBe(pageHeight);
+    await expect.element(tabs()).toBeVisible();
+  });
+
+  it('tells its components', async () => {
+    const viewport = fakeViewport();
+    await start('from');
+    const element = heading('From Ratio').element();
+    const values: boolean[] = [];
+    element.dispatchEvent(new ContextEvent(keyboardContext, element, (isOpen) => values.push(isOpen), true));
+
+    viewport.resize(100);
+    await expect.poll(() => values).toEqual([false, true]);
+
+    viewport.resize(document.documentElement.clientHeight);
+    await expect.poll(() => values).toEqual([false, true, false]);
+  });
+
+  it('scrolls the focused box into view when the keyboard opens and when it grows', async () => {
+    const viewport = fakeViewport();
+    const { app } = await start('from');
+    const tab = app.shadowRoot!.querySelector('xc-from-tab')!;
+    const field = Object.assign(document.createElement('xc-text-field'), { label: 'Numerator' });
+    const [before, after] = [document.createElement('div'), document.createElement('div')];
+    before.style.height = '400px';
+    after.style.height = '2000px';
+    tab.shadowRoot!.querySelector('.scroller')!.append(before, field, after);
+    await field.updateComplete;
+    const box = page.getByRole('textbox', { name: 'Numerator' }).element() as HTMLElement;
+    box.focus();
+
+    for (const height of [400, 200]) {
+      viewport.resize(height);
+      await expect.poll(() => box.getBoundingClientRect().bottom).toBeLessThanOrEqual(height);
+    }
+  });
+
+  it('stops following the visible area when it is removed', async () => {
+    const viewport = fakeViewport();
+    const { app } = await start('from');
+    document.body.replaceChildren();
+
+    viewport.resize(100);
+
+    expect(app.style.getPropertyValue('--xc-visible-height')).not.toBe('100px');
   });
 });

@@ -49,6 +49,8 @@ export const baseStyles = css`
 /** Sizes of the app, for `@container app`: see "Layout" in docs/ux/README.md. */
 export const WIDE = css`((width >= 840px) or ((width >= 640px) and (height < 440px)))`;
 export const LOW = css`(height < 440px)`;
+/** Only while the on-screen keyboard is open: a phone on its side. */
+export const VERY_LOW = css`(height < 300px)`;
 
 /** A tab fills its place and scrolls by itself. */
 export const tabStyles = css`
