@@ -228,7 +228,11 @@ describe('the layout of xc-ratio', () => {
   it.each([114, 149])(
     'has the steppers above and below the numbers at %d px, and nothing sticks out',
     async (width) => {
-      const { ratio, chooseUnit } = await show('531441/524288', { width });
+      const { parent, ratio, chooseUnit } = await show('531441/524288', { width });
+      // The font of the app: the text sizes are calculated for it
+      parent.style.fontFamily = "'Archivo Variable'";
+      parent.style.fontVariantNumeric = 'tabular-nums lining-nums';
+      expect(await document.fonts.load("600 15px 'Archivo Variable'")).not.toHaveLength(0);
       const isAbove = (one: string, other: ReturnType<typeof numerator>) =>
         button(one).element().getBoundingClientRect().bottom <= rectOf(other).top + 1;
 
