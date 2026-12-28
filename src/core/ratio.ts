@@ -100,6 +100,6 @@ function greatestCommonDivisor(a: bigint, b: bigint): bigint {
   return a;
 }
 
-function bitLength(n: bigint): number {
+export function bitLength(n: bigint): number {
   return n.toString(2).length;
 }

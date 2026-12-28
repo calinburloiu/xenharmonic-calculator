@@ -1,0 +1,106 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+/*
+ * The number formats of docs/ux/README.md. `format…` is for the screen, `speak…` for screen readers. Nothing here
+ * depends on the system's language.
+ */
+
+import { edoSizeOf } from './interval-size.ts';
+
+const MINUS = '\u2212';
+const THIN_SPACE = '\u2009';
+
+const MIN_GROUPED_DIGITS = 5;
+const MAX_SHORT_DIGITS = 9;
+const MAX_SPOKEN_DIGITS = 12;
+
+/** A size: "386.3¢". It has a plus sign only if it isn't zero but rounds to it: "+0.0¢". */
+export function formatCents(cents: number): string {
+  return `${sizeText(cents)}¢`;
+}
+
+export function speakCents(cents: number): string {
+  return `${sizeText(cents)} cents`;
+}
+
+/** An error or an offset: "+5.2¢". Only exactly zero has no sign: "0.0¢". */
+export function formatSignedCents(cents: number): string {
+  return `${signedText(cents)}¢`;
+}
+
+export function speakSignedCents(cents: number): string {
+  return `${signedText(cents)} cents`;
+}
+
+/** A size in an EDO: "18\31 +5.2¢". */
+export function formatEdoSize(cents: number, edo: number): string {
+  const { steps, offset } = edoSizeOf(cents, edo);
+  return `${minusOf(steps)}${formatInteger(BigInt(Math.abs(steps)))}\\${edo} ${formatSignedCents(offset)}`;
+}
+
+/** "18 steps of 31-EDO, +5.2 cents" */
+export function speakEdoSize(cents: number, edo: number): string {
+  const { steps, offset } = edoSizeOf(cents, edo);
+  const count = Math.abs(steps);
+  return `${minusOf(steps)}${count} ${count === 1 ? 'step' : 'steps'} of ${edo}-EDO, ${speakSignedCents(offset)}`;
+}
+
+/** A computed integer, in groups of three from 5 digits on: "531 441". */
+export function formatInteger(n: bigint): string {
+  return groupsOf(n).join(THIN_SPACE);
+}
+
+/** For small fractions. Over 9 digits, only the first two groups and the last one: "147 808…601". */
+export function formatShortInteger(n: bigint): string {
+  const groups = groupsOf(n);
+  if (n.toString().length <= MAX_SHORT_DIGITS) {
+    return groups.join(THIN_SPACE);
+  }
+  return `${groups.slice(0, 2).join(THIN_SPACE)}…${groups.at(-1)}`;
+}
+
+/** Over 12 digits, only the length: "39-digit number". */
+export function speakInteger(n: bigint): string {
+  const digits = n.toString();
+  return digits.length > MAX_SPOKEN_DIGITS ? `${digits.length}-digit number` : digits;
+}
+
+function sizeText(cents: number): string {
+  const text = signedText(cents);
+  return text === '+0.0' ? text : text.replace('+', '');
+}
+
+function signedText(cents: number): string {
+  const sign = cents > 0 ? '+' : minusOf(cents);
+  return sign + Math.abs(cents).toFixed(1);
+}
+
+function minusOf(n: number): string {
+  return n < 0 ? MINUS : '';
+}
+
+function groupsOf(n: bigint): string[] {
+  const digits = n.toString();
+  if (digits.length < MIN_GROUPED_DIGITS) {
+    return [digits];
+  }
+  const groups: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) {
+    groups.push(digits.slice(Math.max(0, end - 3), end));
+  }
+  return groups.reverse();
+}

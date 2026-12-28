@@ -25,6 +25,7 @@ export function power(r: Ratio, exponent: number): Ratio; // reduced; exponent i
 export function isSameInterval(a: Ratio, b: Ratio): boolean; // 6/4 and 3/2 are
 export function compareRatios(a: Ratio, b: Ratio): number; // by cross-multiplication, exact
 export function formatRatio(r: Ratio): string; // "5/4", for the clipboard
+export function bitLength(n: bigint): number; // also for the sizes below
 ```
 
 - `normalize` never uses logarithms. With `k = bitLength(n) − bitLength(d)`, shift `d` left by `k` (or `n` by `−k`),
@@ -35,7 +36,11 @@ export function formatRatio(r: Ratio): string; // "5/4", for the clipboard
 
 ```ts
 export function centsOf(r: Ratio): number;
-export function edoSizeOf(cents: number, edo: number): { readonly steps: number; readonly offset: number }; // cents
+export interface EdoSize {
+  readonly steps: number;
+  readonly offset: number; // cents
+}
+export function edoSizeOf(cents: number, edo: number): EdoSize;
 export function centsOfSteps(steps: number, edo: number): number;
 ```
 
@@ -201,14 +206,20 @@ export function audibility(frequencies: readonly number[]): 'audible' | 'tooLow'
 
 ## Text output: `format.ts`
 
-All number formats of [`../ux/README.md`](../ux/README.md#number-formats), in two forms: for the screen and for screen
-readers (`formatCents`, `speakCents`, and so on). For integers:
+All number formats of [`../ux/README.md`](../ux/README.md#number-formats), in two forms: `format…` for the screen and
+`speak…` for screen readers.
 
 ```ts
+export function formatCents(cents: number): string; // a size: "386.3¢"
+export function speakCents(cents: number): string; // "386.3 cents"
+export function formatSignedCents(cents: number): string; // an error or an offset: "+5.2¢"
+export function speakSignedCents(cents: number): string; // "+5.2 cents"
+export function formatEdoSize(cents: number, edo: number): string; // "18\31 +5.2¢"
+export function speakEdoSize(cents: number, edo: number): string; // "18 steps of 31-EDO, +5.2 cents"
 export function formatInteger(n: bigint): string; // "531 441"
 export function formatShortInteger(n: bigint): string; // over 9 digits "147 808…601", for small fractions
 export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
 ```
 
-Components never format numbers themselves. Superscripts are markup (`<sup>`), so a factorization is rendered from its
-data, not from a string.
+For the clipboard there are `formatRatio` and `formatChordRatio`. Components never format numbers themselves.
+Superscripts are markup (`<sup>`), so a factorization is rendered from its data, not from a string.
