@@ -79,4 +79,18 @@ describe('xc-toolbar', () => {
 
     expect(onOpenUnit).toHaveReturnedWith(button.element());
   });
+
+  it.each([
+    ['Enter', true, false],
+    ['Enter', false, true],
+    ['Tab', true, true],
+  ])('lets the unit button handle %s, with repeat %s: %s', async (key, repeat, isHandled) => {
+    show('From Ratio');
+    const button = page.getByRole('button', { name: 'Interval size unit: Cents' });
+    await expect.element(button).toBeVisible();
+
+    const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, composed: true, cancelable: true });
+
+    expect(button.element().dispatchEvent(event)).toBe(isHandled);
+  });
 });

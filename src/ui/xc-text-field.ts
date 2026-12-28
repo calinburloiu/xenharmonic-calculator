@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-import { css, html, LitElement, nothing } from 'lit';
+import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { emit } from './emit.ts';
@@ -80,11 +80,19 @@ export class XcTextField extends LitElement {
   @property() error: string | undefined;
 
   @query('input') private readonly _input!: HTMLInputElement;
+  @query('p') private readonly _error!: HTMLElement | null;
 
   readonly #onInput = (): void => emit(this, 'xc-change', { value: this._input.value });
 
   /** WebKit leaves the box partly cut off when the focus comes with the Tab key. */
   readonly #onFocus = (): void => this._input.scrollIntoView({ block: 'nearest' });
+
+  /** The error comes below the box, which may be the end of what is visible. */
+  override updated(changed: PropertyValues<this>): void {
+    if (changed.has('error') && changed.get('error') === undefined) {
+      this._error?.scrollIntoView({ block: 'nearest' });
+    }
+  }
 
   override render() {
     const isWrong = this.error !== undefined;

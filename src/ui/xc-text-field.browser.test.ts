@@ -72,6 +72,21 @@ describe('xc-text-field', () => {
     await expect.element(box()).toHaveAccessibleDescription('Enter 200 to 1000 Hz.');
   });
 
+  it('scrolls to its error when it gets one', async () => {
+    const field = await show({});
+    const scroller = document.createElement('div');
+    scroller.style.cssText = 'height: 100px; overflow: auto';
+    document.body.append(scroller);
+    scroller.append(field);
+    scroller.style.height = `${field.offsetHeight}px`; // what is there without the error fits exactly
+
+    field.error = 'Enter 200 to 1000 Hz.';
+
+    await expect.element(page.getByRole('alert')).toBeInTheDocument();
+    const error = page.getByRole('alert').element().getBoundingClientRect();
+    expect(error.bottom).toBeLessThanOrEqual(scroller.getBoundingClientRect().bottom + 1);
+  });
+
   it('scrolls into view when it gets the focus', async () => {
     const field = await show({});
     const scroller = document.createElement('div');

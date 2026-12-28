@@ -21,6 +21,7 @@ import { unitName } from '../core/format.ts';
 import type { Settings } from '../core/state/app-state.ts';
 import { settingsContext } from './contexts.ts';
 import { emit } from './emit.ts';
+import { ignoreHeldEnter } from './held-enter.ts';
 import { baseStyles, LOW, WIDE } from './styles.ts';
 import './xc-icon.ts';
 
@@ -123,7 +124,13 @@ export class XcToolbar extends LitElement {
         <strong>Xenharmonic Calculator</strong>
         <slot></slot>
         <h1 tabindex="-1">${this.heading}</h1>
-        <button type="button" aria-label="Interval size unit: ${unit}" aria-haspopup="dialog" @click=${this.#openUnit}>
+        <button
+          type="button"
+          aria-label="Interval size unit: ${unit}"
+          aria-haspopup="dialog"
+          @keydown=${ignoreHeldEnter}
+          @click=${this.#openUnit}
+        >
           ${unit}<xc-icon name="chevron"></xc-icon>
         </button>
       </header>

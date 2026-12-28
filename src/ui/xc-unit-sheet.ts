@@ -135,10 +135,9 @@ export class XcUnitSheet extends LitElement {
     this.#setEdoText(event.detail.value);
   };
 
-  /** Enter on the button is a click already. */
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
-      event.preventDefault(); // or it presses the button that gets the focus back, which opens the sheet again
+    if (event.key === 'Enter') {
+      event.preventDefault(); // or it also presses the button that gets the focus back, and the sheet opens again
       this.#useOther();
     }
   };

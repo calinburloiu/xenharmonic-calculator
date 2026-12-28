@@ -197,13 +197,19 @@ browser's top layer, so they work inside any component.
   `::backdrop` can't read our tokens in the older browsers of the build target.
 - So a tap outside has the dialog itself as its target. Check `pointerdown` as well as `click`: when text is selected
   with the mouse and the button is released outside, the target of the `click` is also the dialog.
+- The second click of a double click on `opener` lands where the sheet is now. So for 500 ms after opening, `xc-sheet`
+  ignores clicks in the place of `opener`, and only there: a tap outside works at once.
 - On closing, focus `opener`. The dialog's own return of the focus isn't enough: WebKit doesn't focus a button when it
   is tapped.
+- `close()` returns the focus and fires `xc-sheet-close` before it returns, and doesn't wait for the `close` event of the
+  dialog. That one may come after `hashchange`, and would take the focus away from the heading of the new tab.
 - WebKit shows the focus ring whenever a dialog moves the focus, also after a tap, and its other guesses differ between
   Linux and Safari. So `xc-sheet` moves the focus itself, with `focusVisible: isKeyboardInUse()` from
   `src/ui/last-input.ts`.
-- A `keydown` listener that closes the sheet prevents the default. Otherwise the same Enter presses `opener`, which has
-  the focus again, and the sheet reopens.
+- So a `keydown` listener that closes the sheet prevents the default. Otherwise the same Enter presses `opener`, which
+  has the focus again, and the sheet reopens.
+- While Enter is held, browsers press the focused button again and again. `xc-sheet` ignores the repeated keys, and every
+  button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`.
 - Limit the height with `--xc-visible-height`, or the keyboard covers the sheet.
 
 ## Layout and scrolling

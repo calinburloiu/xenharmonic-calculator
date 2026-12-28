@@ -100,6 +100,88 @@ test('the focus shows when the keyboard is used, and not after a tap', async ({ 
   expect(await isRingShown(unitButton(page, 'Cents'))).toBe(true);
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  for (const [width, height] of [
+    [390, 844],
+    [568, 320], // the sheet covers the button
+    [1280, 800],
+  ] as const) {
+    test(`${width}×${height}, motion ${reducedMotion}: a double click on the unit button opens the sheet`, async ({
+      page,
+      hasTouch,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion });
+      await page.goto('./');
+      const box = (await unitButton(page, 'Cents').boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      const click = () => (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+
+      await click();
+      await page.waitForTimeout(100);
+      await click();
+
+      await page.waitForTimeout(300); // long enough to close
+      await expect(sheet(page)).toBeVisible();
+    });
+  }
+}
+
+test('holding Enter opens or closes the sheet only once', async ({ page }) => {
+  const hold = async () => {
+    for (let count = 0; count < 4; count++) {
+      await page.keyboard.down('Enter'); // from the second time on, a repeated key
+      await page.waitForTimeout(50);
+    }
+    await page.keyboard.up('Enter');
+  };
+  await page.goto('./');
+  await unitButton(page, 'Cents').focus();
+
+  await hold();
+  await expect(sheet(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+
+  await page.getByRole('textbox', { name: 'Another EDO' }).fill('53');
+  await closeWith(page, hold);
+  await expect(unitButton(page, '53-EDO')).toBeFocused();
+});
+
+for (const [change, move] of [
+  ['typed', () => void (location.hash = '#/to')],
+  ['two steps back', () => history.go(-2)],
+] as const) {
+  test(`the focus goes to the heading when the address changes under the sheet: ${change}`, async ({ page, press }) => {
+    await page.goto('./');
+    await press(page.getByRole('link', { name: 'Chord' }));
+    await press(unitButton(page, 'Cents'));
+    await expect(sheet(page)).toBeVisible();
+
+    await page.evaluate(move);
+
+    const name = change === 'typed' ? 'To Ratio' : 'From Ratio';
+    await expect(sheet(page)).toBeHidden();
+    await expect(heading(page, name)).toBeFocused();
+    await page.waitForTimeout(100); // nothing takes it away later
+    await expect(heading(page, name)).toBeFocused();
+  });
+}
+
+test('the error of the EDO field can be seen on a phone on its side', async ({ page, press }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(() => {
+    const settings = { unit: { kind: 'cents' }, recentEdos: [12, 19, 31, 53, 72] };
+    localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
+  });
+  await page.goto('./');
+  await press(unitButton(page, 'Cents'));
+  await page.getByRole('textbox', { name: 'Another EDO' }).fill('10000');
+
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+});
+
 test('after a reload the sheet stays closed', async ({ page, press }) => {
   await page.goto('./');
   await press(unitButton(page, 'Cents'));

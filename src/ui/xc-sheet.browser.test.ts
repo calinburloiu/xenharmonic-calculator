@@ -19,7 +19,10 @@ import { page, userEvent } from 'vitest/browser';
 import { focusedElement } from '../../tests/support/focus.ts';
 import './xc-sheet.ts';
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
 
 async function openSheet() {
   const opener = document.createElement('button');
@@ -92,6 +95,56 @@ describe('xc-sheet (GEN-1)', () => {
     press(dialog, 'click'); // the browser fires it on what the two places have in common
 
     expect(dialog.open).toBe(true);
+  });
+
+  it('gives the focus back at once on close(), so that the caller can then move it', async () => {
+    const { sheet, opener, onClose } = await openSheet();
+
+    sheet.close();
+
+    expect(focusedElement()).toBe(opener);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('can be shown again right after close()', async () => {
+    const { sheet, opener, dialog } = await openSheet();
+    sheet.close();
+    const onSecondClose = vi.fn();
+    sheet.addEventListener('xc-sheet-close', onSecondClose);
+
+    sheet.show(opener);
+    await new Promise((resolve) => setTimeout(resolve, 50)); // the browser reports the first closing late
+
+    expect(dialog.open).toBe(true);
+    expect(onSecondClose).not.toHaveBeenCalled();
+    expect(focusedElement()).toBe(page.getByRole('button', { name: 'Close' }).element());
+  });
+
+  it.each([
+    ['ignores the second click of a double click on the opener', 300, 0, 1, true],
+    ['is closed by a tap elsewhere right after opening', 300, 200, 1, false],
+    ['is closed by a later tap over the opener', 600, 0, 1, false],
+    ['does not ignore a click by the keyboard, wherever that is', 300, 0, 0, false],
+  ])('%s', async (_, delay, distance, detail, isOpen) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { dialog, opener } = await openSheet();
+    const { left, top } = opener.getBoundingClientRect();
+    const place = { bubbles: true, composed: true, detail, clientX: left + 2 + distance, clientY: top + 2 + distance };
+
+    now.mockReturnValue(1000 + delay);
+    dialog.dispatchEvent(new MouseEvent('pointerdown', place));
+    dialog.dispatchEvent(new MouseEvent('click', place));
+
+    expect(dialog.open).toBe(isOpen);
+  });
+
+  it('is not closed by the Enter that opened it, while that is held', async () => {
+    await openSheet();
+    const enter = { key: 'Enter', bubbles: true, composed: true, cancelable: true };
+    const close = page.getByRole('button', { name: 'Close' }).element();
+
+    expect(close.dispatchEvent(new KeyboardEvent('keydown', { ...enter, repeat: true }))).toBe(false);
+    expect(close.dispatchEvent(new KeyboardEvent('keydown', enter))).toBe(true);
   });
 
   it('ignores close() while it is closed', async () => {
