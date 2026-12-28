@@ -1,0 +1,76 @@
+# Sound
+
+Covers `SND`, `RAT-9`, `TO-5`, `CHD-6`. `PlayerPort` is defined in [Platform](platform.md#ports), frequencies are
+computed in [`core/notes.ts`](domain.md#notes-notests).
+
+```text
+xc-size-button / xc-chord-ratio ──play(owner, request)──► WebAudioPlayer ──► schedule() ──► AudioContext
+```
+
+- `play` and `stop` are the whole interface. The owner is the component that plays, so each button knows whether it is
+  the one that sounds. Starting one stops the other.
+- The component calls `stop(this)` when its interval changes and when it is removed. Only the active tab is in the DOM,
+  so changing tab stops the sound.
+- The menu doesn't play by itself, because it closes. It lets the ratio's size button play: see
+  [Components](ui.md#components).
+- An interval plays `1/1` and the interval. A chord plays `1/1` and all its notes. Equal frequencies play once.
+- If `audibility(frequencies)` isn't `audible`, the button is disabled and says why.
+
+## Schedule
+
+`src/platform/schedule.ts` is a pure function, so timing is tested without audio:
+
+```ts
+export interface NoteEvent {
+  readonly frequency: number;
+  readonly start: number; // seconds from now
+  readonly duration: number; // up to the start of the release
+  readonly gain: number;
+}
+export function schedule(request: PlayRequest): readonly NoteEvent[];
+```
+
+| Mode | Start of note i | Duration | Gain of each of N notes |
+| ---- | --------------- | -------- | ----------------------- |
+| Together | 0 | 3 s | 0.8 / N |
+| One at a time | i × 0.6 s | 0.55 s | 0.4 |
+
+The gains can't clip, so there is no compressor: it would change the beating that the user listens for.
+
+## Timbre
+
+One `OscillatorNode` per note with a shared `PeriodicWave`: 24 sine partials with amplitudes `1 / k`, those above the
+8th faded further by `8 / k`. Strong low partials make beating audible; the fade keeps high notes soft. The browser
+leaves out partials above half the sample rate.
+
+Envelope with a `GainNode`: attack 10 ms, decay to 70% in 200 ms, release 150 ms. Stopping early uses a 30 ms release,
+or it clicks. Keep these numbers in one constant; they are a starting point to be tuned by ear.
+
+## Audio context
+
+- Create it on the first `play`, not at startup: browsers allow sound only after a tap.
+- Before every play, call `resume()` if the state isn't `running`. On iOS it is `interrupted` after a phone call or a
+  lock. If it doesn't become `running` within 500 ms, close it and create a new one.
+- Suspend it 1 s after the last note. A running context keeps the audio session active, which would keep other apps'
+  music paused and the system's audio indicator visible.
+
+## Mute switch on iPhone
+
+By default iOS treats Web Audio as ambient sound, which the mute switch silences. Before creating the context:
+
+```ts
+if ('audioSession' in navigator) navigator.audioSession.type = 'playback';
+```
+
+The API exists in WebKit only and has no TypeScript types yet: declare them in `src/platform/audio-session.d.ts`. It
+works in Safari and in the app, so no native code is needed. While sound plays, iPhones with a Dynamic Island show the
+audio indicator, and other apps' music pauses.
+
+## Tests
+
+| What | How |
+| ---- | --- |
+| `schedule`, `chordFrequencies`, `audibility` | Unit tests |
+| Player state, one sound at a time, resume, suspend | Browser tests with a fake context passed to the constructor |
+| Timbre: partials at multiples of the frequency, no sample above 1, no click at the end | Browser tests that render with `OfflineAudioContext` |
+| Whether it sounds good; mute switch, phone call, headphones | The owner, on a phone. No agent can check these |

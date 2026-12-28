@@ -1,0 +1,93 @@
+# Interval names
+
+Covers `NAME`, `FROM-3`, `FROM-4`. The source and its license are described in
+[`data/xen-wiki/README.md`](../../data/xen-wiki/README.md).
+
+```text
+gallery-of-just-intervals.tsv ──npm run names──► interval-names.json ──fetch at startup──► NameIndex
+          (by hand)                                  (committed)
+```
+
+## License boundary
+
+The names are under CC BY-NC-SA 4.0, the code under Apache 2.0. So the JSON stays in `data/xen-wiki/`, is shipped as a
+file of its own (`NAME-5`), and never becomes part of a JavaScript bundle:
+
+- `app/main.ts` does `import namesUrl from '../../data/xen-wiki/interval-names.json?url'` and fetches it. A normal
+  import of the JSON is a mistake.
+- Vite emits it with a hash in its name, in both builds. The service worker precaches it, and Capacitor copies it into
+  the app, so it works offline on every target.
+- It never gets the Apache header: the header rule covers only TypeScript files outside `data/`. The JSON carries its
+  source, revision, license and changes itself.
+- Test data in the code has a few entries at most, not a copy of the file.
+
+## Generated file
+
+`scripts/build-interval-names.ts`, run with `npm run names`. A unit test runs the conversion on the TSV and compares the
+result with the committed JSON, so they can't drift apart.
+
+```json
+{
+  "source": "https://en.xen.wiki/w/Gallery_of_just_intervals",
+  "revision": 237678,
+  "attribution": "Contributors of the Xenharmonic Wiki",
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "changes": "Only ratios and names were kept. Monzos and footnote marks were removed.",
+  "intervals": [["1/1", true, ["unity", "perfect prime", "Tonic", "unison"]]]
+}
+```
+
+The script holds these fields as constants; update `revision` together with the TSV. An interval is
+`[ratio, hasPage, names]`. Steps for a `names` cell:
+
+1. Remove a monzo at the end: `/\s*\(?\[[-\d,\s]+⟩\)?\s*$/`.
+2. Split at commas that are outside brackets, and trim.
+3. Keep everything else as it is, including `(purple 3rd)` and quotes. The order is the wiki's.
+
+The script fails if a ratio isn't reduced, is listed twice or is out of order, or if a name still contains `[` or `⟩`. A
+prototype on the current data gave 427 intervals, 635 names, 37 intervals without a page, 1 without names (`51/41`), and
+22 KB of JSON.
+
+## Lookup and search: `src/core/interval-names.ts`
+
+```ts
+export interface NamedInterval {
+  readonly ratio: Ratio; // reduced, >= 1/1
+  readonly names: readonly string[]; // may be empty
+  readonly pageUrl?: string; // https://en.xen.wiki/w/5/4
+}
+/** `ratio` is `interval` plus `octaves` octaves, then turned downward if `descending`. */
+export interface NameMatch {
+  readonly interval: NamedInterval;
+  readonly octaves: number; // 0 if the interval itself is listed
+  readonly descending: boolean;
+}
+export class NameIndex {
+  static parse(json: unknown): NameIndex; // throws if the shape is wrong
+  lookUp(ratio: Ratio): NameMatch | undefined;
+  search(query: string): readonly NamedInterval[]; // by ascending size; all named intervals for a blank query
+}
+```
+
+`lookUp` finds a ratio that isn't listed in another octave or direction (`NAME-6`), in this order:
+
+1. Reduce. Below `1/1`, invert and set `descending`.
+2. If that ratio is listed, return it with 0 octaves. The list goes up to `49/1`, and 114 of its intervals are an octave
+   or larger: `5/1` has names of its own.
+3. Otherwise normalize it and look again; `octaves` is the difference. This match must have at least one name.
+4. Otherwise there is no match.
+
+| Ratio | Match |
+| ----- | ----- |
+| `6/4` | `3/2`: just perfect fifth, … |
+| `5/1` | `5/1`: 5th harmonic, pentave |
+| `27/8` | `27/16` and 1 octave |
+| `4/5` | `5/4`, descending |
+| `8/27` | `27/16` and 1 octave, descending |
+
+A lookup is a `Map` keyed by `"n/d"`.
+
+`search` returns the intervals with a name that contains the query. Both sides are compared in lower case, with
+diacritics removed (`normalize('NFD')`), `’` turned into `'`, and runs of spaces turned into one. The UI finds the part
+to highlight with the same function, `findMatch(name, query): { start: number; end: number } | undefined`. A linear scan
+over 635 names on each key press is fast enough.

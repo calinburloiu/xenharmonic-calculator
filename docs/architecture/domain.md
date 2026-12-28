@@ -1,0 +1,214 @@
+# Domain core
+
+`src/core/`: pure functions on immutable data. Covers `RAT`, `UNIT`, `FROM-2`, `TO`, `OPS`, `CHD-3`, `CHD-4`.
+
+Functions that take a `Ratio` can't fail on user input: text is checked once, by the parsers in `input.ts`. A broken
+precondition, such as a zero denominator, throws `RangeError` and is a bug in the caller.
+
+## Ratios: `ratio.ts`
+
+```ts
+/** Two positive integers. Not necessarily reduced. */
+export interface Ratio {
+  readonly numerator: bigint;
+  readonly denominator: bigint;
+}
+
+export const UNISON: Ratio;
+export function ratio(numerator: bigint | number, denominator: bigint | number): Ratio; // checks that both are > 0
+export function reduce(r: Ratio): Ratio;
+export function normalize(r: Ratio): Ratio; // 1/1 <= result < 2/1, reduced
+export function invert(r: Ratio): Ratio; // swaps the two numbers, doesn't reduce: 6/4 -> 4/6
+export function multiply(a: Ratio, b: Ratio): Ratio; // reduced
+export function divide(a: Ratio, b: Ratio): Ratio; // reduced
+export function power(r: Ratio, exponent: number): Ratio; // reduced; exponent is an integer from -999 to 999
+export function isSameInterval(a: Ratio, b: Ratio): boolean; // 6/4 and 3/2 are
+export function compareRatios(a: Ratio, b: Ratio): number; // by cross-multiplication, exact
+export function formatRatio(r: Ratio): string; // "5/4", for the clipboard
+```
+
+- `normalize` never uses logarithms. With `k = bitLength(n) − bitLength(d)`, shift `d` left by `k` (or `n` by `−k`),
+  then double `n` if it is still less than `d`. Bit length is `x.toString(2).length`.
+- `power` reduces first. The powers of two coprime numbers are coprime, so the result needs no gcd.
+
+## Sizes: `interval-size.ts`
+
+```ts
+export function centsOf(r: Ratio): number;
+export function edoSizeOf(cents: number, edo: number): { readonly steps: number; readonly offset: number }; // cents
+export function centsOfSteps(steps: number, edo: number): number;
+```
+
+`centsOf` must work where `Number(r.numerator)` is `Infinity`:
+
+- With `e = bitLength(n) − bitLength(d)`, divide after scaling so that the quotient has about 64 bits, convert it to a
+  double, and add `e` to its log2. The error is under 1e-9¢, and powers of 2 are exact multiples of 1200.
+- If the result is 0 but `n ≠ d`, return `±Number.MIN_VALUE`: only `1/1` has the size 0, and the sign of a tiny comma is
+  right.
+- It doesn't reduce the ratio: for the largest power that takes 4.6 s. So `4/3` and `12/9` may differ in the last bit.
+
+`edoSizeOf` computes `s = cents × edo / 1200`, `steps = Math.round(s)`, `offset = (s − steps) × 1200 / edo`. Then:
+
+- With 0 steps, the offset is `cents` itself. Calculated, it would be 0 for the smallest commas, and they would lose
+  their sign.
+- With other steps, an offset under 1e-9¢ is set to 0. Otherwise `27\31` in 31-EDO would show `+0.0¢`, which means "not
+  zero".
+- `steps` is never `-0`, which `Intl.NumberFormat` prints as `-0`.
+
+## Limits: `limits.ts`
+
+| Limit | Value | Reason |
+| ----- | ----- | ------ |
+| Digits of an integer that is typed, pasted or sent to a tab | 60 | Covers the known commas; keeps every calculation immediate |
+| Exponent | −999 to 999 | Largest result: 59,940 digits, about 199,000 bits |
+| EDO | 1 to 9999 | |
+| Size typed in To Ratio | 0 to 12000¢, or 0 to 10 × EDO steps | Ten octaves |
+| Ratios in a chord | 32 | Loudness, polyphony |
+| Trial division | Primes under 1,000,000 | See below |
+
+The limits a user meets are in the requirements: `UNIT-3`, `TO-1`, `OPS-2`, `CHD-1` and `RAT-10`. Results have no limit
+of their own: with these inputs they are always exact (`RAT-10`). WebKit and Firefox throw above 2^20 bits, so raising
+the first two limits needs a new check of their product. A result with more than 60 digits can't be sent to a tab; use
+`canBeInput(r: Ratio): boolean`.
+
+## Text input: `input.ts`
+
+What the user types stays text in the state, because invalid input stays visible.
+
+```ts
+export interface RatioText {
+  readonly numerator: string;
+  readonly denominator: string;
+}
+export type IntegerError = 'empty' | 'zero' | 'notDigits' | 'tooLong' | 'outOfRange';
+export type Parsed<T, E> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
+
+export function parseInteger(text: string): Parsed<bigint, IntegerError>; // > 0, at most 60 digits
+export function parseIntegerInRange(text: string, min: number, max: number): Parsed<number, IntegerError>;
+export function parseDecimalInRange(text: string, min: number, max: number): Parsed<number, IntegerError>; // "." or ","
+export function parseRatioText(
+  t: RatioText,
+): Parsed<Ratio, { readonly field: 'numerator' | 'denominator'; readonly error: IntegerError }>;
+/** For pasted text: "5/4", " 5 : 4 ". Doesn't reduce. */
+export function parsePastedRatio(text: string): Parsed<RatioText, 'notARatio' | 'tooLong'>;
+```
+
+Parsers trim spaces and accept both `-` and `−` (U+2212) where negative numbers are allowed. A decimal may start or end
+with its separator: `15.` is 15 and `.5` is 0.5. A pasted ratio is `tooLong` if it has the form of a ratio but a number
+of more than 60 digits. If both numbers of a ratio are wrong, the error is about the numerator. The UI turns error codes
+into the texts of the UX documents.
+
+## Factorization: `factorization.ts`
+
+```ts
+export interface PrimePower {
+  readonly prime: bigint;
+  readonly exponent: number;
+}
+export interface Factorization {
+  readonly factors: readonly PrimePower[]; // ascending; empty for 1
+  readonly rest?: bigint; // a composite number whose prime factors are all above 1,000,000
+}
+export function factorize(n: bigint): Factorization;
+```
+
+Trial division by a sieve of the primes under 1,000,000, built on first use, stopping when `p² > n`. What remains is
+tested with Miller–Rabin using the first 24 primes as bases: a prime goes to `factors`, anything else to `rest`. The
+test is proven for numbers up to 3.3 × 10^24 and has a negligible chance of error above. There is no slower algorithm
+behind it: numbers in just intonation have small factors, and every number under 10^12 is always factored completely.
+
+## To Ratio search: `approximation.ts`
+
+```ts
+export interface SearchSettings {
+  readonly tolerance: number; // cents, 0.1 to 100
+  readonly primes: readonly number[]; // from SEARCH_PRIMES, at least one
+  readonly maximum: number; // 2 to 10000
+  readonly sort: 'simplest' | 'closest';
+}
+export interface Candidate {
+  readonly ratio: Ratio; // reduced
+  readonly cents: number;
+  readonly error: number; // candidate minus target, in cents
+}
+/** For a ratio, only simpler ones are returned: numerator × denominator smaller than that of the reduced target. */
+export type SearchTarget = { readonly cents: number } | { readonly ratio: Ratio };
+
+export const SEARCH_PRIMES: readonly number[]; // 2 to 31
+export const DEFAULT_SEARCH: SearchSettings; // 15, [2, 3, 5, 7, 11, 13], 128, 'simplest'
+export function findCandidates(target: SearchTarget, settings: SearchSettings): readonly Candidate[];
+```
+
+Algorithm, on plain numbers because the maximum is small:
+
+1. List all numbers up to the maximum whose prime factors are allowed (1 included), ascending, with their sizes in
+   cents.
+2. For each of them as the denominator, the matching numerators are a contiguous range of the same list. Both ends of
+   the range only move up as the denominator grows, so two indexes walk the list once.
+3. Keep the pairs with gcd 1, and for a target ratio those that are simpler than it (`TO-1`). The tolerance is
+   inclusive, with 1e-9¢ of slack.
+4. Sort. **Simplest**: ascending numerator × denominator (Tenney height). **Closest**: ascending absolute error, then
+   simplest. Numerator × denominator, then the numerator, break ties, so the order is always the same.
+
+With S numbers and C matches the cost is O(S + matches before the gcd test + C log C). S is 73 with the defaults and
+1778 in the worst case. All candidates are returned; the UI shows 50 at a time. A target ratio is never its own
+candidate, and `1/1` has none. For a target in cents, set an error below 1e-9¢ to 0.
+
+| Target | Candidates | Simplest first | Closest first |
+| ------ | ---------- | -------------- | ------------- |
+| 400¢ | 10 | `5/4` −13.7, `33/26` +12.7, `44/35` −3.8, `49/39` −4.8, `63/50` +0.1 | `63/50`, `121/96` +0.7, `125/99` +3.7 |
+| `7\31` (271.0¢) | 9 | `7/6` −4.1, `33/28` +13.5, `64/55` −8.6, `65/56` −13.0, `75/64` +3.6 | `117/100` +0.8, `90/77` −0.9, `75/64` |
+| `729/512` (611.7¢) | 9 | `10/7` +5.8, `56/39` +14.6, `63/44` +9.7, `64/45` −2.0, `77/54` +2.5 | `64/45`, `91/64` −2.4, `77/54` |
+| `45/32` (590.2¢) | 1 | `7/5` −7.7 | The same |
+| `531441/524288` (23.5¢) | 15 | `49/48` +12.2, `50/49` +11.5, `55/54` +8.3, `56/55` +7.7, `64/63` +3.8 | `78/77` −1.1, `81/80` −2.0, `66/65` +3.0 |
+
+Measured in WebKit and Chromium on an Apple silicon Mac: 1 ms with the defaults, at most 16 ms in the worst case (all 11
+primes, maximum 10000, ±100¢: up to 19,891 candidates). So it runs on every key press, on the main thread, without a
+Web Worker.
+
+## Chords: `chord.ts`
+
+```ts
+export interface ChordRatio {
+  readonly terms: readonly bigint[]; // ascending, no duplicates, gcd 1
+  readonly rootIndex: number; // the term that stands for 1/1
+}
+/** Adds 1/1. No ratios give { terms: [1n], rootIndex: 0 }. */
+export function chordRatioOf(ratios: readonly Ratio[]): ChordRatio;
+export function formatChordRatio(c: ChordRatio): string; // "4:5:6"
+```
+
+Reduce every ratio, add `1/1`, take the least common multiple L of the denominators; the terms are
+`L / denominator × numerator`. Their gcd is always 1 because the ratios are reduced and `1/1` is included, so there is
+no final reduction.
+
+## Notes: `notes.ts`
+
+```ts
+export type NoteName = 'C' | 'C♯' | 'D' | 'E♭' | 'E' | 'F' | 'F♯' | 'G' | 'A♭' | 'A' | 'B♭' | 'B';
+export interface BaseNote {
+  readonly kind: 'note' | 'frequency'; // which of the two below is in use
+  readonly note: NoteName;
+  readonly octave: number; // 0 to 8
+  readonly a4: number; // Hz
+  readonly frequency: number; // Hz
+}
+export function baseFrequencyOf(base: BaseNote): number; // 12-EDO from A4; C4 is 261.63 Hz by default
+/** Frequencies of 1/1 and the given sizes, ascending. Sizes closer than 1e-9 cents are one note. */
+export function chordFrequencies(baseFrequency: number, cents: readonly number[]): readonly number[];
+export function audibility(frequencies: readonly number[]): 'audible' | 'tooLow' | 'tooHigh'; // 20 Hz to 20 kHz
+```
+
+## Text output: `format.ts`
+
+All number formats of [`../ux/README.md`](../ux/README.md#number-formats), in two forms: for the screen and for screen
+readers (`formatCents`, `speakCents`, and so on). For integers:
+
+```ts
+export function formatInteger(n: bigint): string; // "531 441"
+export function formatShortInteger(n: bigint): string; // over 9 digits "147 808…601", for small fractions
+export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
+```
+
+Components never format numbers themselves. Superscripts are markup (`<sup>`), so a factorization is rendered from its
+data, not from a string.
