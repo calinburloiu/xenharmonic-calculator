@@ -12,8 +12,8 @@ Two notes a major third apart, on one stem. They are also its ratio, `5/4`: the 
 line between them is the bar of the fraction. The bar matters: a 5 above a 4 without it is a time signature.
 
 The colours are tokens: `--xc-accent` of the light theme for the background and the digits, `--xc-ground` of the light
-theme for the notes, and `--xc-needle` of the dark theme for the bar. Only in the icon is this colour not a needle. The
-digits are outlines of Archivo, so the drawing needs no font.
+theme for the notes, and `--xc-needle` of the dark theme for the bar. The digits are outlines of
+Archivo, so the drawing needs no font.
 
 | Use | Drawing | Export |
 | --- | ------- | ------ |

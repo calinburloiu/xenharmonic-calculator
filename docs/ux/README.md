@@ -113,7 +113,7 @@ CSS custom properties on `xc-app`. Both themes follow the system; there is no se
 | `--xc-ink-2` | `#3F5C53` | `#A9C4BA` | Secondary text |
 | `--xc-accent` | `#0A5B49` | `#86D9BC` | Selected state, focus ring, links, `−` `+` and play icons |
 | `--xc-on-accent` | `#FFFFFF` | `#0B241E` | Text on the accent |
-| `--xc-needle` | `#B9350C` | `#FF9B5E` | The needle and the `1/1` mark. Nothing else |
+| `--xc-needle` | `#B9350C` | `#FF9B5E` | The needle and the `1/1` mark, and the bar in the [app icon](app-icon.md). Nothing else |
 | `--xc-error` | `#A30F45` | `#FFA3BB` | Errors, always with a text |
 | `--xc-scrim` | `rgb(10 32 27 / .45)` | `rgb(0 0 0 / .6)` | Behind sheets |
 
