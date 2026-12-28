@@ -27,7 +27,7 @@ test.describe('the app starts whatever is stored (SET-1)', () => {
       await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [KEY, json] as const);
       await page.goto('./');
 
-      await expect(page.getByRole('heading', { name: 'Xenharmonic Calculator' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'From Ratio' })).toBeVisible();
     });
   }
 
@@ -42,7 +42,7 @@ test.describe('the app starts whatever is stored (SET-1)', () => {
     });
     await page.goto('./');
 
-    await expect(page.getByRole('heading', { name: 'Xenharmonic Calculator' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'From Ratio' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-storage', 'refused'); // the app did ask for it
   });
 });

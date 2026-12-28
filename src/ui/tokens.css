@@ -1,0 +1,60 @@
+/* The design tokens of docs/ux/README.md */
+xc-app {
+  --xc-ground: #dde9e3;
+  --xc-surface: #f6faf8;
+  --xc-control: #c9dad2;
+  --xc-line: #668277;
+  --xc-ink: #10302a;
+  --xc-ink-2: #3f5c53;
+  --xc-accent: #0a5b49;
+  --xc-on-accent: #ffffff;
+  --xc-needle: #b9350c;
+  --xc-error: #a30f45;
+  --xc-scrim: rgb(10 32 27 / 0.45);
+
+  --xc-u: calc(clamp(16px, 1rem, 21.6px) / 16);
+  --xc-text-xs: calc(12 * var(--xc-u));
+  --xc-text-s: calc(13 * var(--xc-u));
+  --xc-text-m: calc(15 * var(--xc-u));
+  --xc-text-l: calc(17 * var(--xc-u));
+  --xc-text-xl: calc(20 * var(--xc-u));
+
+  --xc-1: 4px;
+  --xc-2: 8px;
+  --xc-3: 12px;
+  --xc-4: 16px;
+  --xc-6: 24px;
+
+  --xc-r-control: 10px;
+  --xc-r-body: 14px;
+  --xc-r-sheet: 20px;
+  --xc-touch: 44px;
+
+  --xc-safe-top: env(safe-area-inset-top, 0px);
+  --xc-safe-right: env(safe-area-inset-right, 0px);
+  --xc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --xc-safe-left: env(safe-area-inset-left, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  xc-app {
+    --xc-ground: #0f2520;
+    --xc-surface: #1a362f;
+    --xc-control: #2a4c43;
+    --xc-line: #6e9185;
+    --xc-ink: #e6f2ed;
+    --xc-ink-2: #a9c4ba;
+    --xc-accent: #86d9bc;
+    --xc-on-accent: #0b241e;
+    --xc-needle: #ff9b5e;
+    --xc-error: #ffa3bb;
+    --xc-scrim: rgb(0 0 0 / 0.6);
+  }
+}
+
+/* iOS: `html` has the system's text size, 17px by default (page.css) */
+@supports (-webkit-touch-callout: none) {
+  xc-app {
+    --xc-u: calc(clamp(17px, 1rem, 23px) / 17);
+  }
+}

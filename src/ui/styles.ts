@@ -1,0 +1,63 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import { css } from 'lit';
+
+/** What every component starts with. */
+export const baseStyles = css`
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--xc-accent);
+    outline-offset: 2px;
+  }
+`;
+
+/** Sizes of the app, for `@container app`: see "Layout" in docs/ux/README.md. */
+export const WIDE = css`((width >= 840px) or ((width >= 640px) and (height < 440px)))`;
+export const LOW = css`(height < 440px)`;
+
+/** A tab fills its place and scrolls by itself. */
+export const tabStyles = css`
+  :host {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .scroller {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 4px max(16px, var(--xc-safe-right)) 16px max(16px, var(--xc-safe-left));
+  }
+
+  @container app ${WIDE} {
+    .scroller {
+      padding: 24px max(24px, var(--xc-safe-right)) 24px max(24px, var(--xc-safe-left));
+    }
+  }
+
+  @container app ${LOW} {
+    .scroller {
+      padding-block: 8px;
+    }
+  }
+`;
