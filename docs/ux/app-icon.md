@@ -69,6 +69,6 @@ All are `--xc-ground`, so the toolbar and what the system draws around it look l
 
 - The background of `html` is needed because Safari, since version 26, colours its bars with it and ignores
   `theme-color`. Set it in the stylesheet, not from a script, so that a dark page doesn't start white.
-- **The iOS launch screen** is this colour and nothing else: no logo, name or spinner. Remove Capacitor's splash picture
-  from the storyboard, and use a named colour with a dark variant.
+- **The iOS launch screen** is this colour and nothing else: no logo, name or spinner. How: see
+  [iOS project](../architecture/platform.md#ios-project).
 - Starting the app cold must not flash white or change colour, in either theme.

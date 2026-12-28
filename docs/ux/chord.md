@@ -50,7 +50,7 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 | No ratios | `Only 1/1 so far.` Copy is hidden, playback is disabled. The list says `Add ratios to build a chord. For a major triad, add 5/4 and 3/2.` and Add ratio has the accent colour |
 | An invalid ratio | `Complete the ratio 3/? first.` in the error colour. Copy is hidden, playback is disabled |
 | A note is not audible | Playback is disabled. Under the buttons: `Some notes are too high to play.` or `Some notes are too low to play.` |
-| Keyboard open | One line, 52 px high (44 px in low [landscape](README.md#on-screen-keyboard)): the chord ratio at 22 px, which scrolls sideways and fades out at the right, then ▶, which plays in the default mode, and `+`. Without ratios or with an invalid one, it has the texts above, and ▶ is disabled. Heading, Copy and the text above the list are hidden |
+| Keyboard open | One line, 52 px high (44 px in low [landscape](README.md#on-screen-keyboard)): the chord ratio at 22 px, which scrolls sideways and fades out at the right (after a change, the number of the changed ratio scrolls to the middle), then ▶, which plays in the default mode, and `+`. Without ratios or with an invalid one, it has the texts above, and ▶ is disabled. Heading, Copy and the text above the list are hidden |
 
 On first launch the list is empty. An "enumerated chord" is the Xenharmonic Wiki's name for the chord ratio; the copy
 button's description may mention it.

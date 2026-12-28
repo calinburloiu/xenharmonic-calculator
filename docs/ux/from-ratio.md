@@ -68,7 +68,8 @@ The button opens a sheet as tall as the screen allows, titled **Find an interval
 - A row has the fraction, its names separated by commas with the match bold and underlined, and the size in the chosen
   unit. The fraction has a column of 60 px (it grows with the text size), so that `262144/177147` fits. A name that
   matches comes before one that doesn't.
-- Tapping a row puts the ratio in the tab and closes the sheet. The search text is kept, also between launches.
+- Tapping a row puts the ratio in the tab and closes the sheet. The search text is kept, also between launches. It is
+  selected when the sheet opens, so typing replaces it.
 
 ## Accessibility
 

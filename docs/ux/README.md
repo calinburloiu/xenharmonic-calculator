@@ -164,7 +164,8 @@ to the page: steppers, Add ratio, the last selected prime.
 
 Minus is U+2212. In the text that goes to the clipboard, numbers have no spaces and the minus is `-`. For screen
 readers, "¢" reads as "cents", `18\31` as "18 steps of 31-EDO", and a number over 12 digits as its length, "39-digit
-number", through `aria-label`.
+number", through `aria-label`. Only such notation is spelled out, and symbols (`×`, `±`) are named by what they do. Any
+other visible text is in the accessible name as it is, in the same order (WCAG 2.5.3).
 
 ## Choices
 
