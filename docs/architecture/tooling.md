@@ -52,17 +52,17 @@ Layer boundaries use ESLint's own `no-restricted-imports` with one regular expre
 
 | Folder | Forbidden import specifiers |
 | ------ | --------------------------- |
-| `core` | `^[^.]` (packages) and `/(ui\|platform\|app\|dev\|tests)/` |
-| `platform` | `/(ui\|app\|dev\|tests)/` |
-| `ui` | `^@capacitor/`, `/(app\|dev\|tests)/`, `/platform/(?!ports\.ts$)` |
-| `app` | `/(dev\|tests)/` |
+| `core` | `^[^.]` (packages) and `/(ui\|platform\|app\|dev\|tests)(/\|$)` |
+| `platform` | `/(ui\|app\|dev\|tests)(/\|$)` |
+| `ui` | `^@capacitor/`, `/(app\|dev\|tests)(/\|$)`, `/platform(/(?!ports\.ts$)\|$)` |
+| `app` | `/(dev\|tests)(/\|$)` |
 
 Test files are exempt. The rule ignores `import()`, so `no-restricted-syntax` forbids it in `core`, `platform` and `ui`,
 also as a type (`import('./x.ts').X`). Only `app` needs it, with a literal specifier that isn't in `dev/` or `tests/`.
 Don't replace this with `eslint-plugin-boundaries`: when it can't resolve a specifier, it silently reports nothing.
 
 Every TypeScript file in `src/`, `scripts/`, `tests/` and `dev/` starts with this header, which ESLint checks and can
-add. ESLint ignores `data/`, because the interval names have another license: see
+add. ESLint ignores what `.gitignore` lists, and `data/`, because the interval names have another license: see
 [Interval names](interval-names.md#license-boundary).
 
 ```ts

@@ -1,5 +1,6 @@
+import { join } from 'node:path';
 import js from '@eslint/js';
-import { defineConfig, globalIgnores } from 'eslint/config';
+import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import licenseHeader from 'eslint-plugin-license-header';
 import { configs as litConfigs } from 'eslint-plugin-lit';
 import { configs as wcConfigs } from 'eslint-plugin-wc';
@@ -25,6 +26,7 @@ const LICENSE_HEADER = [
 
 /**
  * The layers of docs/architecture/README.md: which import specifiers are forbidden in each folder of `src/`.
+ * A folder name may also end the specifier, because `'../ui'` resolves to the `index.ts` in it.
  * `no-restricted-imports` doesn't see `import()`, neither as an expression nor as a type, so a second rule covers it.
  */
 function layer(folder, forbiddenImports, forbiddenSyntax) {
@@ -42,7 +44,8 @@ function layer(folder, forbiddenImports, forbiddenSyntax) {
 const ANY_DYNAMIC_IMPORT = ['ImportExpression', 'TSImportType'];
 
 export default defineConfig(
-  globalIgnores(['data/', 'dist/']),
+  includeIgnoreFile(join(import.meta.dirname, '.gitignore')),
+  globalIgnores(['data/']),
   js.configs.recommended,
   {
     files: ['**/*.ts'],
@@ -58,17 +61,17 @@ export default defineConfig(
     plugins: { 'license-header': licenseHeader },
     rules: { 'license-header/header': ['error', LICENSE_HEADER] },
   },
-  layer('core', ['^[^.]', '/(ui|platform|app|dev|tests)/'], ANY_DYNAMIC_IMPORT),
-  layer('platform', ['/(ui|app|dev|tests)/'], ANY_DYNAMIC_IMPORT),
-  layer('ui', ['^@capacitor/', '/(app|dev|tests)/', '/platform/(?!ports\\.ts$)'], ANY_DYNAMIC_IMPORT),
+  layer('core', ['^[^.]', '/(ui|platform|app|dev|tests)(/|$)'], ANY_DYNAMIC_IMPORT),
+  layer('platform', ['/(ui|app|dev|tests)(/|$)'], ANY_DYNAMIC_IMPORT),
+  layer('ui', ['^@capacitor/', '/(app|dev|tests)(/|$)', '/platform(/(?!ports\\.ts$)|$)'], ANY_DYNAMIC_IMPORT),
   // The only layer that may use `import()`, but not to reach what must stay out of the build
   layer(
     'app',
-    ['/(dev|tests)/'],
+    ['/(dev|tests)(/|$)'],
     [
       'ImportExpression:not([source.type="Literal"])',
-      'ImportExpression[source.value=/\\u002F(dev|tests)\\u002F/]',
-      'TSImportType[source.value=/\\u002F(dev|tests)\\u002F/]',
+      'ImportExpression[source.value=/\\u002F(dev|tests)(\\u002F|$)/]',
+      'TSImportType[source.value=/\\u002F(dev|tests)(\\u002F|$)/]',
     ],
   ),
 );
