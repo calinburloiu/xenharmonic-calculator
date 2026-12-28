@@ -11,7 +11,7 @@ Automated tests already check the logic. QA looks for what they miss: layout, fl
 
 | The PR changes | Test |
 | -------------- | ---- |
-| Anything visible | Web, at 390×844, 320×568 and 1280×800, light and dark |
+| Anything visible | Web, at 390×844, 320×640, 844×390 (a phone on its side) and 1280×800, light and dark |
 | Keyboard, clipboard, storage, sound, safe areas, sheets, `ios/`, `src/platform/` | Also the iPhone app, once `ios/` exists |
 | Only `src/core/`, documents or CI | Nothing by hand |
 
@@ -21,6 +21,9 @@ Test the web with Chromium and WebKit: iPhones use WebKit.
 
 Run `npm run build` and `npx vite preview`, and drive the page with a Playwright script in a temporary folder outside the
 repository. Find elements by role and accessible name; the names are in `docs/ux/`. Take screenshots and look at them.
+
+Components that no tab uses yet are only on the component page, which the build leaves out: run `npm run dev` and open
+`/xenharmonic-calculator/dev/components.html`.
 
 Compare each screen with its sketch in `docs/ux/sketches/`, opened in the browser at the same size. Don't read the sketch
 files as text: they contain a font. If a sketch and a document disagree, the document is right.
@@ -35,7 +38,9 @@ Follow "Testing the iPhone app" in [`docs/architecture/tooling.md`](../../../doc
 - The main path of the issue, then each state in the UX document: empty, invalid, very large, playing.
 - Ratios: `1/1`, `2/1`, `4/5` (goes down), `6/4` (not reduced), `531441/524288` (tiny), a number of 60 digits, and of 61.
 - Units: cents, 12-EDO, 72-EDO, 1-EDO, 9999-EDO.
-- The keyboard open: is the result still visible?
+- The keyboard open, upright and on its side: is the box in use visible, not hidden behind the pinned result, and is the
+  result visible as far as `docs/ux/README.md` promises?
+- Large text: the largest size that the app follows (135%), and zoom to 200%. Is anything cut off or out of reach?
 - Reload or restart: is everything still there?
 - Keyboard only: can everything be reached, and is the focus visible?
 - Playwright's `ariaSnapshot()`: do roles, names and live regions match the Accessibility section of the UX document?
@@ -45,8 +50,8 @@ Check numbers against a calculation of your own, not against the app.
 
 ## Can't be tested by an agent
 
-A real screen reader, how it sounds, the mute switch, phone calls, speed on a real phone. List them in the report for the owner if the PR
-affects them; they don't affect the verdict.
+A real screen reader, how it sounds, the mute switch, phone calls, speed on a real phone. List them in the report for the
+owner if the PR affects them; they don't affect the verdict.
 
 ## Lessons learned
 

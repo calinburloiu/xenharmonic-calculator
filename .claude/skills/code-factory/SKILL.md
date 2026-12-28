@@ -65,12 +65,13 @@ the owner whenever a limit is reached, and what you chose.
 ## After the last issue
 
 Spawn a fresh `qa` to test the whole app on `main`, on the web and in the simulator. Each problem becomes an issue, which
-goes through the same steps. Then report to the owner.
+goes through the same steps. Then report to the owner, with the checks that are still theirs to do, VoiceOver included.
 
 ## Rules
 
 - Give each agent only the issue or PR number and what it can't find on GitHub or in the documents.
-- When the plan asks for a check on the owner's phone, tell the owner what to try, and go on with the next issue.
+- When the plan or a QA report leaves a check to the owner, such as sound or VoiceOver on a phone, tell the owner what to
+  try, and go on with the next issue. Keep a list of the checks without an answer.
 - Stop and ask the owner when something costs money, or when only the owner can unblock an issue.
 - Corrections to `docs/architecture/` that follow from the code are part of the PR. A changed decision is reviewed by a
   fresh `design-reviewer`. A change to the requirements or the UX also needs the owner's approval, after that review.
