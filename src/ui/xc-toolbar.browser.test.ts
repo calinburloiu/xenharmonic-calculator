@@ -14,18 +14,26 @@
  *    limitations under the License.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { ContextProvider } from '@lit/context';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { focusedElement } from '../../tests/support/focus.ts';
+import { INITIAL_STATE, type SizeUnit } from '../core/state/app-state.ts';
+import { settingsContext } from './contexts.ts';
 import './xc-toolbar.ts';
 
 afterEach(() => document.body.replaceChildren());
 
 function show(heading: string) {
+  const parent = document.createElement('div');
+  const settings = new ContextProvider(parent, { context: settingsContext, initialValue: INITIAL_STATE.settings });
   const toolbar = document.createElement('xc-toolbar');
   toolbar.heading = heading;
-  document.body.append(toolbar);
-  return toolbar;
+  document.body.append(parent);
+  parent.append(toolbar);
+  return Object.assign(toolbar, {
+    choose: (unit: SizeUnit) => settings.setValue({ ...INITIAL_STATE.settings, unit }),
+  });
 }
 
 describe('xc-toolbar', () => {
@@ -46,5 +54,43 @@ describe('xc-toolbar', () => {
 
     expect(read).toBe('Chord');
     expect(focusedElement()).toBe(page.getByRole('heading', { name: 'Chord' }).element());
+  });
+
+  it('shows the unit on a button, also after a change (UNIT-1)', async () => {
+    const toolbar = show('From Ratio');
+    const cents = page.getByRole('button', { name: 'Interval size unit: Cents' });
+    await expect.element(cents).toHaveTextContent('Cents');
+    await expect.element(cents).toHaveAttribute('aria-haspopup', 'dialog');
+
+    toolbar.choose({ kind: 'edo', edo: 31 });
+
+    const edo = page.getByRole('button', { name: 'Interval size unit: 31-EDO' });
+    await expect.element(edo).toHaveTextContent('31-EDO');
+  });
+
+  it('asks to open the unit sheet, and the button is what asks', async () => {
+    show('From Ratio');
+    const button = page.getByRole('button', { name: 'Interval size unit: Cents' });
+    await expect.element(button).toBeVisible();
+    const onOpenUnit = vi.fn((event: Event) => event.composedPath()[0]);
+    document.body.addEventListener('xc-open-unit', onOpenUnit, { once: true });
+
+    (button.element() as HTMLElement).click();
+
+    expect(onOpenUnit).toHaveReturnedWith(button.element());
+  });
+
+  it.each([
+    ['Enter', true, false],
+    ['Enter', false, true],
+    ['Tab', true, true],
+  ])('lets the unit button handle %s, with repeat %s: %s', async (key, repeat, isHandled) => {
+    show('From Ratio');
+    const button = page.getByRole('button', { name: 'Interval size unit: Cents' });
+    await expect.element(button).toBeVisible();
+
+    const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, composed: true, cancelable: true });
+
+    expect(button.element().dispatchEvent(event)).toBe(isHandled);
   });
 });

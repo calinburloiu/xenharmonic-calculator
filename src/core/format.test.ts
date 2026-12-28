@@ -21,10 +21,13 @@ import {
   formatInteger,
   formatShortInteger,
   formatSignedCents,
+  formatSize,
   speakCents,
   speakEdoSize,
   speakInteger,
   speakSignedCents,
+  speakSize,
+  unitName,
 } from './format.ts';
 import { centsOf, centsOfSteps } from './interval-size.ts';
 import { ratio } from './ratio.ts';
@@ -145,5 +148,18 @@ describe('speakInteger', () => {
     [147808829414345923316083210206383297601n, '39-digit number'],
   ])('gives the length of a number over 12 digits: %d', (n, spoken) => {
     expect(speakInteger(n)).toBe(spoken);
+  });
+});
+
+describe('size in the unit chosen (UNIT-1)', () => {
+  it.each([
+    [{ kind: 'cents' }, 'Cents', '702.0¢', '702.0 cents'],
+    [{ kind: 'edo', edo: 31 }, '31-EDO', '18\\31 +5.2¢', '18 steps of 31-EDO, +5.2 cents'],
+  ] as const)('%o', (unit, name, text, spoken) => {
+    const fifth = centsOf(ratio(3n, 2n));
+
+    expect(unitName(unit)).toBe(name);
+    expect(formatSize(fifth, unit)).toBe(text);
+    expect(speakSize(fifth, unit)).toBe(spoken);
   });
 });

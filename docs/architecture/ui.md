@@ -13,7 +13,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-app` | Shell: owns the store, contexts, tabs, sheets' history, visible area | | |
 | `xc-toolbar` | Tab name, unit button, settings button, and a slot for the tabs. Method `focusHeading()` | `heading` | `xc-open-unit`, `xc-open-settings` |
 | `xc-tab-bar` | Links to the four tabs: at the bottom, or in the toolbar where the app is wide | `current: TabId` | none, they are links |
-| `xc-unit-sheet` | Interval size unit | `settings` | `xc-change` `{ value: Settings }` |
+| `xc-unit-sheet` | Interval size unit. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-settings-sheet` | Base note, play mode, about | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
@@ -24,7 +24,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name` | |
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±` | `value: string`, `label`, `min`, `max?`, `signed`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
-| `xc-text-field` | Plain field with label, unit and error | `value: string`, `label`, `mode: 'numeric' \| 'decimal' \| 'text'`, `error?` | `xc-change` `{ value: string }` |
+| `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button | `value: string`, `label`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group | `options`, `value`, `label` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio` | |
 | `xc-interval-names` | Names, with the wiki link | `ratio` | |
@@ -43,6 +43,8 @@ Rules:
   `xc-search-settings` keep the text of each field as typed, valid or not. They replace it only when the number changes
   from outside to another value than the text has, when the sheet is shown again, and on Restore defaults. Showing
   `String(number)` for a valid text would turn `15.05` into `155` while it is typed.
+- `xc-open-unit` and `xc-open-settings` are fired by the button itself, so `event.composedPath()[0]` is the `opener` of
+  the sheet.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
 - `xc-send` is not stopped by anyone: `xc-app` handles it. The tab sets `targets`, the tabs that the menu offers: all
@@ -172,9 +174,9 @@ tab, the stored tab opens.
   `tabindex="-1"`. Otherwise the focus is lost with the old tab. Don't focus a box: that opens the keyboard. Where the
   focus is doesn't tell a tap from Back, because WebKit doesn't focus a link when it is tapped.
 - **A sheet is a history entry** with the same URL, so browser Back closes it. Only one sheet is open at a time, and
-  `xc-app` remembers it:
+  `Navigation` remembers it. `xc-app` calls `sheetOpened` and `sheetClosed` for the events of `xc-sheet`:
 
-  | Event | What `xc-app` does |
+  | Event | What happens |
   | ----- | ------------------ |
   | `xc-sheet-open` | Remembers `event.composedPath()[0]`, the `xc-sheet`; pushes the entry |
   | `popstate` | Forgets the sheet, then calls its `close()` |
@@ -191,9 +193,25 @@ browser's top layer, so they work inside any component.
 
 - `show(opener)` and `close()`, and no `open` property: with one, every parent would have to hear of each way to close,
   or the next tap would open nothing. Sheets that wrap `xc-sheet` pass both methods on.
-- A tap on the backdrop has the dialog itself as its target.
+- The `<dialog>` is as large as the window and has the colour of the scrim; the sheet is a `<section>` in it.
+  `::backdrop` can't read our tokens in the older browsers of the build target.
+- So a tap outside has the dialog itself as its target. Check `pointerdown` as well as `click`: when text is selected
+  with the mouse and the button is released outside, the target of the `click` is also the dialog.
+- The second click of a double click on `opener` lands where the sheet is now. So for 500 ms after opening, `xc-sheet`
+  ignores clicks in the place of `opener`, and only there: a tap outside works at once.
 - On closing, focus `opener`. The dialog's own return of the focus isn't enough: WebKit doesn't focus a button when it
   is tapped.
+- `close()` returns the focus and fires `xc-sheet-close` before it returns, and doesn't wait for the `close` event of the
+  dialog. That one may come after `hashchange`, and would take the focus away from the heading of the new tab.
+- WebKit shows the focus ring whenever a dialog moves the focus, also after a tap, and its other guesses differ between
+  Linux and Safari. So `xc-sheet` moves the focus itself, with `focusVisible: isKeyboardInUse()` from
+  `src/ui/last-input.ts`.
+- So a `keydown` listener that closes the sheet prevents the default. Otherwise the same Enter presses `opener`, which
+  has the focus again, and the sheet reopens.
+- While Enter is held, browsers press the focused button again and again. `xc-sheet` ignores the repeated keys, and every
+  button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`.
+- A sheet always opens at the top. Browsers bring back the old scroll position of a dialog, so `show` resets it, after
+  `showModal()`: a closed dialog can't be scrolled.
 - Limit the height with `--xc-visible-height`, or the keyboard covers the sheet.
 
 ## Layout and scrolling
@@ -264,8 +282,9 @@ Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
 - `src/app/page.css` styles the page itself: the fonts, the background of `html`, and its font size. The background is
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
-- `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring), `tabStyles` (the scroller of a
-  tab), and `WIDE` and `LOW`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`.
+- `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
+  `tabStyles` (the scroller of a tab), and `WIDE` and `LOW`, the conditions of the [layouts](../ux/README.md#layout) for
+  `@container app`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

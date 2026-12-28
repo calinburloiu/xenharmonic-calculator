@@ -223,6 +223,9 @@ export function formatSignedCents(cents: number): string; // an error or an offs
 export function speakSignedCents(cents: number): string; // "+5.2 cents"
 export function formatEdoSize(cents: number, edo: number): string; // "18\31 +5.2¢"
 export function speakEdoSize(cents: number, edo: number): string; // "18 steps of 31-EDO, +5.2 cents"
+export function unitName(unit: SizeUnit): string; // "Cents", "31-EDO"
+export function formatSize(cents: number, unit: SizeUnit): string; // formatCents or formatEdoSize
+export function speakSize(cents: number, unit: SizeUnit): string;
 export function formatInteger(n: bigint): string; // "531 441"
 export function formatShortInteger(n: bigint): string; // over 9 digits "147 808…601", for small fractions
 export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"

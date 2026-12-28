@@ -1,0 +1,37 @@
+# The unit sheet opens, closes and changes the unit, upright and with the phone on its side (UNIT-1, UNIT-3, PLT-3)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Interval size unit: Cents"
+- assertVisible: "Show interval sizes in"
+- waitForAnimationToEnd
+- takeScreenshot: unit
+- tapOn: "Close"
+- assertNotVisible: "Show interval sizes in"
+- takeScreenshot: unit-closed
+- tapOn: "Interval size unit: Cents"
+- tapOn: "31-EDO, 3/2 is 18 steps of 31-EDO, \\+5.2 cents"
+- assertNotVisible: "Show interval sizes in"
+- tapOn: "Interval size unit: 31-EDO"
+- tapOn: { point: "50%, 15%" } # outside the sheet
+- assertNotVisible: "Show interval sizes in"
+- setOrientation: LANDSCAPE_LEFT
+- tapOn: "Interval size unit: 31-EDO"
+- assertVisible: "Show interval sizes in"
+- waitForAnimationToEnd
+- takeScreenshot: unit-on-its-side
+- tapOn: "Close"
+- setOrientation: PORTRAIT
+- tapOn: "Interval size unit: 31-EDO"
+- tapOn: "Use EDO"
+- assertVisible: "Enter a whole number from 1 to 9999\\."
+- waitForAnimationToEnd
+- takeScreenshot: unit-error
+- tapOn: "Another EDO"
+- inputText: "53"
+- takeScreenshot: unit-typing
+- tapOn: "Use 53-EDO"
+- assertVisible: "Interval size unit: 53-EDO"
+- takeScreenshot: unit-53
