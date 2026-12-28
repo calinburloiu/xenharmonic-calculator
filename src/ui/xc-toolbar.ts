@@ -66,6 +66,11 @@ export class XcToolbar extends LitElement {
         white-space: nowrap;
       }
 
+      /* Inside the button: outside, the window would cut the ring off */
+      button:focus-visible {
+        outline-offset: -3px;
+      }
+
       @container app ${WIDE} {
         header {
           gap: 8px;
