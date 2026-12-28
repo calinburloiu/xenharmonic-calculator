@@ -14,15 +14,20 @@
  *    limitations under the License.
  */
 
+import { ContextEvent } from '@lit/context';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { INITIAL_STATE, type TabId } from '../core/state/app-state.ts';
+import { WebAudioPlayer } from '../platform/web-audio-player.ts';
+import { servicesContext, type Services } from '../ui/contexts.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
 import '../ui/tokens.css';
 import { Store } from './store.ts';
 import './xc-app.ts';
 
 const TAB_TAGS = ['xc-from-tab', 'xc-to-tab', 'xc-operations-tab', 'xc-chord-tab'];
+
+const SERVICES: Services = { player: new WebAudioPlayer() };
 
 let address: string;
 
@@ -38,6 +43,7 @@ afterEach(() => {
 async function start(tab: TabId) {
   const app = document.createElement('xc-app');
   app.store = new Store({ ...INITIAL_STATE, tab });
+  app.services = SERVICES;
   document.body.append(app);
   await app.updateComplete;
   return {
@@ -102,6 +108,16 @@ describe('xc-app', () => {
 
     expect(handled).toBe(false);
     expect(store.state.tab).toBe('from');
+  });
+
+  it('gives its services to the components inside it', async () => {
+    await start('from');
+    const element = heading('From Ratio').element();
+    let services: Services | undefined;
+
+    element.dispatchEvent(new ContextEvent(servicesContext, element, (value) => (services = value)));
+
+    expect(services).toBe(SERVICES);
   });
 
   it('stops following the address when it is removed', async () => {

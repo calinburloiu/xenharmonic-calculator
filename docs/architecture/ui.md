@@ -64,6 +64,8 @@ Rules:
 
 ## Context
 
+`src/ui/contexts.ts`:
+
 ```ts
 export interface Services {
   readonly clipboard: ClipboardPort;
