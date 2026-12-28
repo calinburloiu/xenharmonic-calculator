@@ -10,12 +10,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "check": "npm run lint && prettier --check . && npm run typecheck && npm test && npm run build",
+    "check": "npm run lint && prettier --check . && npm run typecheck && npm test && npm run build && npm run e2e",
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "typecheck": "tsc && tsc -p tsconfig.core.json",
     "test": "vitest run",
-    "build": "vite build"
+    "build": "vite build",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "lit": "^3.3.3"
