@@ -204,17 +204,20 @@ test('no container is named on a host, where Safari on iOS 27.3 finds it only in
   page,
 }) => {
   await page.goto('./');
-  await expect(page.getByRole('main')).toBeVisible();
 
-  const named = await page.evaluate(() => {
-    const hostsIn = (root: ParentNode): Element[] =>
-      [...root.querySelectorAll('*')].flatMap((element) =>
-        element.shadowRoot === null ? [] : [element, ...hostsIn(element.shadowRoot)],
-      );
-    return hostsIn(document)
-      .filter((host) => getComputedStyle(host).containerName !== 'none')
-      .map((host) => host.localName);
-  });
+  for (const name of TABS) {
+    await page.getByRole('link', { name }).evaluate((link: HTMLElement) => link.click());
+    await expect(page.getByRole('heading', { name })).toBeAttached();
+    const named = await page.evaluate(() => {
+      const hostsIn = (root: ParentNode): Element[] =>
+        [...root.querySelectorAll('*')].flatMap((element) =>
+          element.shadowRoot === null ? [] : [element, ...hostsIn(element.shadowRoot)],
+        );
+      return hostsIn(document)
+        .filter((host) => getComputedStyle(host).containerName !== 'none')
+        .map((host) => host.localName);
+    });
 
-  expect(named).toEqual([]);
+    expect(named, name).toEqual([]);
+  }
 });
