@@ -14,7 +14,7 @@ export default defineConfig({
         test: {
           name: 'core',
           environment: 'node',
-          include: ['src/{core,platform}/**/*.test.ts'],
+          include: ['src/{core,platform,app}/**/*.test.ts'],
           exclude: [...configDefaults.exclude, '**/*.browser.test.ts'],
         },
       },

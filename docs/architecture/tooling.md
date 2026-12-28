@@ -27,7 +27,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run check` | All that CI runs on a PR except the iOS build: lint, format, types, unit, browser, build, e2e |
 | `npm run lint`, `npm run format` | ESLint; Prettier (writes) |
 | `npm run typecheck` | `tsc` for everything, then for `core` without DOM types |
-| `npm test` | Vitest: `core` project in Node, `browser` project in Chromium, WebKit and Firefox |
+| `npm test` | Vitest: `core` project in Node, which has all unit tests, `browser` project in Chromium, WebKit and Firefox |
 | `npm run build`, `npm run e2e` | Web build; Playwright against `vite preview`, which serves the last build, so run `build` first |
 | `npm run names` | Regenerates `interval-names.json` |
 | `npm run icons` | Regenerates the [icons](#icons) |
@@ -78,7 +78,7 @@ add. ESLint ignores what `.gitignore` lists, and `data/`, because the interval n
 
 | Level | Files | Covers |
 | ----- | ----- | ------ |
-| Unit | `src/{core,platform}/**/*.test.ts`, without `*.browser.test.ts` | All logic that doesn't need a browser. Property tests with fast-check for laws: `a × b ÷ b = a`, normalized range, chord terms have gcd 1 |
+| Unit | `src/{core,platform,app}/**/*.test.ts`, without `*.browser.test.ts` | All logic that doesn't need a browser. Property tests with fast-check for laws: `a × b ÷ b = a`, normalized range, chord terms have gcd 1 |
 | Component | `src/**/*.browser.test.ts` | One component in real browsers with fake services. `page.getByRole` finds elements through nested shadow roots |
 | End to end | `tests/e2e/*.spec.ts` | One main path per tab, persistence after reload, history, offline, an axe scan of each tab in both themes |
 | iPhone | `tests/ios/*.yaml` | What differs in the app: keyboard, paste, storage, safe areas |
