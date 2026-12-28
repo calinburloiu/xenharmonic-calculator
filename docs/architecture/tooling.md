@@ -28,7 +28,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run lint`, `npm run format` | ESLint; Prettier (writes) |
 | `npm run typecheck` | `tsc` for everything, then for `core` without DOM types |
 | `npm test` | Vitest: `core` project in Node, `browser` project in Chromium, WebKit and Firefox |
-| `npm run build`, `npm run e2e` | Web build; Playwright against `vite preview` |
+| `npm run build`, `npm run e2e` | Web build; Playwright against `vite preview`, which serves the last build, so run `build` first |
 | `npm run names` | Regenerates `interval-names.json` |
 | `npm run icons` | Regenerates the [icons](#icons) |
 | `npm run ios:sync` | Native build and `cap sync ios` |
@@ -142,8 +142,8 @@ GitHub Actions. The repository is public, so standard runners are free, macOS in
 
 | Workflow | Trigger | Runner | Steps |
 | -------- | ------- | ------ | ----- |
-| `ci.yml`, job `check` | Every PR, push to `main` | `ubuntu-latest` | `npm ci`, `npx playwright install --with-deps chromium webkit firefox`, `npm run check`; uploads the Playwright report on failure |
-| `ci.yml`, job `deploy` | Push to `main`, after `check` | `ubuntu-latest` | Uploads `dist/web` with `upload-pages-artifact`, then `deploy-pages` |
+| `ci.yml`, job `check` | Every PR, push to `main` | `ubuntu-latest` | `npm ci`, `npx playwright install --with-deps chromium webkit firefox`, `npm run check`; uploads the Playwright report on failure and, on `main`, `dist/web` with `upload-pages-artifact` |
+| `ci.yml`, job `deploy` | Push to `main`, after `check` | `ubuntu-latest` | `deploy-pages`, which publishes the files that `check` has tested |
 | `ios.yml` | Push to `main`; PRs that change `ios/`, `capacitor.config.ts`, `package-lock.json`, `src/platform/` or the workflow; by hand | `xcode-27` | `npm ci`, `npm run ios:sync`, `xcodebuild` for the simulator with `CODE_SIGNING_ALLOWED=NO` |
 
 - `deploy` needs `permissions: { pages: write, id-token: write }`, the environment `github-pages`, and once, in the

@@ -1,0 +1,25 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Not the default port of `vite preview`, so that a preview that is already running is neither tested nor in the way
+const PORT = 4174;
+const URL = `http://localhost:${PORT}/xenharmonic-calculator/`;
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  forbidOnly: !!process.env.CI,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: URL,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'chromium-phone', use: devices['Pixel 7'] },
+    { name: 'webkit-phone', use: devices['iPhone 15'] },
+    { name: 'chromium-desktop', use: devices['Desktop Chrome'] },
+    { name: 'firefox-desktop', use: devices['Desktop Firefox'] },
+  ],
+  webServer: {
+    command: `npx vite preview --port ${PORT} --strictPort`,
+    url: URL,
+  },
+});
