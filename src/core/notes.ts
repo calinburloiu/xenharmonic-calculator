@@ -37,6 +37,8 @@ const SAME_NOTE = 1e-9;
 /** What people can hear, in Hz. */
 const LOWEST_AUDIBLE = 20;
 const HIGHEST_AUDIBLE = 20_000;
+/** Relative. Rounding must not exclude a note that is exactly at a limit. */
+const TOLERANCE = 1e-9;
 
 /** In Hz. A note is in 12-EDO, from A4. */
 export function baseFrequencyOf(base: BaseNote): number {
@@ -57,8 +59,8 @@ export function chordFrequencies(baseFrequency: number, cents: readonly number[]
 
 /** Whether all notes can be heard, and otherwise why not. */
 export function audibility(frequencies: readonly number[]): 'audible' | 'tooLow' | 'tooHigh' {
-  if (frequencies.some((frequency) => frequency < LOWEST_AUDIBLE)) {
+  if (frequencies.some((frequency) => frequency < LOWEST_AUDIBLE * (1 - TOLERANCE))) {
     return 'tooLow';
   }
-  return frequencies.some((frequency) => frequency > HIGHEST_AUDIBLE) ? 'tooHigh' : 'audible';
+  return frequencies.some((frequency) => frequency > HIGHEST_AUDIBLE * (1 + TOLERANCE)) ? 'tooHigh' : 'audible';
 }

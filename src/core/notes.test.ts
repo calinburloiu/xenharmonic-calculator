@@ -93,6 +93,13 @@ describe('audibility (SND-1)', () => {
     expect(audibility(frequencies)).toBe(expected);
   });
 
+  it('includes 20 Hz and 20 kHz, whatever the rounding', () => {
+    expect(audibility(chordFrequencies(220, centsOfRatios([1, 11])))).toBe('audible');
+    expect(audibility(chordFrequencies(1000, centsOfRatios([20, 1])))).toBe('audible');
+    expect(audibility([19.99999])).toBe('tooLow');
+    expect(audibility([20_000.01])).toBe('tooHigh');
+  });
+
   it('is known for intervals of any size', () => {
     expect(audibility(chordFrequencies(200, [1200 * 199_000]))).toBe('tooHigh');
     expect(audibility(chordFrequencies(200, [-1200 * 199_000]))).toBe('tooLow');
