@@ -8,10 +8,12 @@ Covers the look of `PLT-2`, `PLT-3` and `PLT-6` outside the app's own pages.
 | ------------------------------ | ---------------------------- |
 | <img src="app-icon.svg" width="180" alt="App icon"> | <img src="favicon.svg" width="64" alt="Favicon"> |
 
-Two scales of a slide rule meet at a line, which is also the bar of a fraction. The ticks are the harmonics 4 to 8, so
-the ruler is one octave long and its ticks get closer, as in the app. The needle is on `3/2`, the ratio of the first
-launch. The colours are tokens: `--xc-ground` and `--xc-accent` of the light theme for the halves, `--xc-needle` of both
-themes for the needle.
+Two notes a major third apart, on one stem. They are also its ratio, `5/4`: the numbers are in the notes, and the staff
+line between them is the bar of the fraction. The bar matters: a 5 above a 4 without it is a time signature.
+
+The colours are tokens: `--xc-accent` of the light theme for the background and the digits, `--xc-ground` of the light
+theme for the notes, and `--xc-needle` of the dark theme for the bar. Only in the icon is this colour not a needle. The
+digits are outlines of Archivo, so the drawing needs no font.
 
 | Use | Drawing | Export |
 | --- | ------- | ------ |
@@ -22,10 +24,10 @@ themes for the needle.
 
 - Export the drawing as it is: square, without rounded corners, margins or transparency. The system cuts the shape. A
   PNG must have no alpha channel.
-- Ticks and needle are inside the safe zone of maskable icons, a circle with 80% of the width. Keep it so if the drawing
-  changes.
-- `favicon.svg` is for 16 and 32 px. Its edges are on a 16 px grid, so the inner ticks are up to half a pixel off their
-  exact place, and it has its own round corners. Don't use it from 48 px on.
+- Notes, stem and bar are inside the safe zone of maskable icons, a circle with 80% of the width. Keep it so if the
+  drawing changes.
+- `favicon.svg` is for 16 and 32 px. It has no digits, because they can't be read at 16 px. Its bar and stem are on a
+  16 px grid, and it has its own round corners. Don't use it from 48 px on.
 - There is one icon for light and dark. iOS shows it unchanged on a dark home screen, with the default icon style.
 
 ## Names
