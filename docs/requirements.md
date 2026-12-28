@@ -39,16 +39,17 @@ The ratio component is reusable and appears in every tab.
 - **RAT-4** Only positive integers are valid. Empty and invalid input is shown as such and yields no result.
 - **RAT-5** Below the fraction, a small label shows the interval size in the unit chosen globally (see `UNIT`).
 - **RAT-6** A typed ratio stays as typed: `6/4` is not reduced while editing. Every _computed_ ratio is reduced.
+  Invert is the exception.
 - **RAT-7** A button opens a contextual menu with:
     - **Copy**: puts the ratio on the clipboard as text, e.g. `5/4`.
     - **Paste**: replaces the ratio with the one on the clipboard. Text that is not a ratio is rejected with a message.
     - **Normalize**: brings the ratio inside an octave (`1/1` ≤ ratio < `2/1`) and reduces it.
     - **Simplify**: reduces the ratio.
-    - **Invert**: swaps the numerator and the denominator.
+    - **Invert**: swaps the numerator and the denominator without reducing: `6/4` becomes `4/6`.
     - **Send to tab**: uses the ratio as input in another tab.
 - **RAT-8** A read-only variant displays results. It offers only the actions that don't change the ratio.
 - **RAT-9** The ratio can be played (see `SND`).
-- **RAT-10** Results are exact, however large the numbers get.
+- **RAT-10** Results are exact, however large the numbers get. Typed numbers may be limited in length.
 
 ## Interval size unit (`UNIT`)
 
