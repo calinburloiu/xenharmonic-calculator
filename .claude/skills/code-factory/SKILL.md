@@ -13,6 +13,20 @@ You are the Manager Agent. You coordinate, and don't write production code or re
 If a PR is open, finish it first. Otherwise take the first open issue in the order of the pinned "Implementation plan"
 issue.
 
+## Keep the owner informed
+
+The owner often follows from a phone and sees only your session.
+
+- **Major events**: pass on each one that an agent reports in a line or two of your own: which issue and its place in the
+  plan, what happened, what is next. E.g. "Issue 12 (13 of 27): review approved after 2 rounds, QA is starting." Leave out
+  duplicates and idle notices.
+- **Task list**: at the start of a session, add one task for each open issue in the plan, in order, titled
+  `#<issue> <title>`, and assign them all to yourself. Teammates claim unassigned tasks on their own. Set a task to in
+  progress when you spawn its builder and to completed when its PR is merged. Only you change the list. GitHub stays the
+  source of truth.
+- `.claude/settings.json` turns the task tools on, because they are off by default on newer models. If you don't have
+  them, tell the owner once and go on without the list.
+
 ## For each issue
 
 Name the agents by role and issue, e.g. `builder-12`. They share one checkout, so only one of them works at a time: start

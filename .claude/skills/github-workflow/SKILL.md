@@ -14,6 +14,21 @@ All agents post from the owner's account. Start every issue comment, PR comment 
 `[Manager]`, `[Builder]`, `[Reviewer]`, `[Developer]` or `[QA]`; for design work `[Architect]`, `[UX Designer]` or
 `[Design Reviewer: <area>]`.
 
+## Reporting to the Manager
+
+The owner sees only the Manager's session, often on a phone. So send the Manager a message when a major event happens,
+not only at the end:
+
+- You finished: the PR is open, the verdict is given, the findings are addressed.
+- You are blocked, or need a decision.
+- You found something that changes the plan, the design or another issue.
+- Your approach failed and you are taking another one.
+
+Don't report the rest: starting, single commits, test runs, partial progress. Begin with one sentence that makes sense on
+its own, e.g. "Builder, issue 12: PR #34 is open and CI is green."
+
+The Manager gives you your work. Don't claim or change tasks in the shared task list, even if they are unassigned.
+
 ## Branches and PRs
 
 - Branch: `<issue number>-<short-slug>`, e.g. `12-chord-ratio`, from an up-to-date `main`.
