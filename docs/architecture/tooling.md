@@ -14,7 +14,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `@types/node` | 24 | For `scripts/` and the configuration files |
 | `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-lit`, `eslint-plugin-wc`, `eslint-plugin-license-header` | 10.17, 10.0, 8.77, 2.4, 3.1, 0.9 | |
 | `prettier` | 3.10 | 120 columns, single quotes. Markdown is excluded, because Prettier would pad the tables; so are `data/` and `docs/` |
-| `fast-check` | 5.0 | Import with `import * as fc`. `fc.assert` always returns a promise: await it. A predicate that uses `expect` needs a block body, because a returned assertion is taken for a promise |
+| `fast-check` | 5.0 | Import with `import * as fc`. `fc.assert` always returns a promise: await it. A predicate that uses `expect` needs a block body, because a returned assertion is taken for a promise. If a property can fail only for almost equal large numbers, pass `{ endOnFailure: true }`: shrinking them practically never ends, and Vitest's timeout can't stop it |
 | `@capacitor/core`, `cli`, `ios`, `preferences` | 9.2, 9.2, 9.2, 9.0 | |
 | `@fontsource-variable/archivo` | 6.0 | |
 
@@ -148,6 +148,7 @@ GitHub Actions. The repository is public, so standard runners are free, macOS in
 
 - `deploy` needs `permissions: { pages: write, id-token: write }`, the environment `github-pages`, and once, in the
   repository settings, Pages with the source "GitHub Actions".
+- The jobs of `ci.yml` have `timeout-minutes: 15`, far above their usual 1 to 2 minutes, so that a hanging test fails.
 - The iOS job only builds. Maestro flows run on a Mac during QA.
 - The default Xcode on `xcode-27` is 27.1. Any 27.x works; don't select a version.
 

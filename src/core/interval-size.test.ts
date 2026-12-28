@@ -87,6 +87,8 @@ describe('centsOf (RAT-5)', () => {
         expect(Math.sign(cents)).toBe(r.numerator > r.denominator ? 1 : r.numerator < r.denominator ? -1 : 0);
         expect(Math.abs(cents + centsOf(invert(r)))).toBeLessThan(1e-9);
       }),
+      // Shrinking two almost equal large numbers practically never ends
+      { endOnFailure: true },
     );
   });
 
@@ -130,6 +132,13 @@ describe('edoSizeOf (UNIT-2)', () => {
     }
     expect(wrong).toEqual([]);
     expect(edoSizeOf(centsOfSteps(27, 31), 31)).toEqual({ steps: 27, offset: 0 });
+  });
+
+  it('keeps a tiny offset from a whole step, which is not a rounding error', () => {
+    const { steps, offset } = edoSizeOf(centsOf(ratio(5, 4)), 8651);
+    expect(steps).toBe(2785);
+    expect(offset).toBeLessThan(0);
+    expect(offset).toBeGreaterThan(-1e-5);
   });
 
   it('keeps the sign of a tiny comma in every EDO', async () => {
