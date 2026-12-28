@@ -14,9 +14,11 @@
  *    limitations under the License.
  */
 
+import { provide } from '@lit/context';
 import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import type { TabId } from '../core/state/app-state.ts';
+import { servicesContext, type Services } from '../ui/contexts.ts';
 import { baseStyles, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
@@ -29,7 +31,7 @@ import type { XcToolbar } from '../ui/xc-toolbar.ts';
 import { Navigation } from './navigation.ts';
 import type { Store } from './store.ts';
 
-/** The shell of the app. Set `store` before adding it to the page. */
+/** The shell of the app. Set `store` and `services` before adding it to the page. */
 @customElement('xc-app')
 export class XcApp extends LitElement {
   static override styles = [
@@ -81,6 +83,10 @@ export class XcApp extends LitElement {
   ];
 
   @property({ attribute: false }) store!: Store;
+
+  @provide({ context: servicesContext })
+  @property({ attribute: false })
+  services!: Services;
 
   @query('xc-toolbar') private readonly _toolbar!: XcToolbar;
 

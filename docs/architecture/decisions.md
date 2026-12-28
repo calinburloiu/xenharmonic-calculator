@@ -90,6 +90,8 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
 - The job `check` runs on GitHub's `ubuntu-latest`, with the browser tests in all three browsers, in about a minute.
 - A push to `main` deploys to GitHub Pages, and the live page shows the app in Chromium and WebKit without errors.
 - The timbre never exceeds the peak of 1, from 30 Hz to 12 kHz and with 33 notes, in Chromium, WebKit and Firefox.
+- `WebAudioPlayer` with running audio contexts, in the three browsers and in mobile Safari in the simulator: recorded
+  output without clicks or clipping when sounds are stopped and replaced; the context is suspended and resumed.
 - A page in `dev/` works on the dev server in the three browsers and leaves no trace in the production build. The app
   builds with the deployment target 16.4.
 - In the simulator with iOS 27.3, the shell of the app follows the system's text size from the smallest to the largest

@@ -27,3 +27,40 @@ export interface BaseNote {
   /** In Hz. */
   readonly frequency: number;
 }
+
+/** A4 in semitones above C0. */
+const A4_POSITION = 57;
+
+/** Notes closer than this, in cents, are one note. */
+const SAME_NOTE = 1e-9;
+
+/** What people can hear, in Hz. */
+const LOWEST_AUDIBLE = 20;
+const HIGHEST_AUDIBLE = 20_000;
+/** Relative. Rounding must not exclude a note that is exactly at a limit. */
+const TOLERANCE = 1e-9;
+
+/** In Hz. A note is in 12-EDO, from A4. */
+export function baseFrequencyOf(base: BaseNote): number {
+  if (base.kind === 'frequency') {
+    return base.frequency;
+  }
+  const position = 12 * base.octave + NOTE_NAMES.indexOf(base.note);
+  return base.a4 * 2 ** ((position - A4_POSITION) / 12);
+}
+
+/** The frequencies of 1/1 and of the intervals with the given sizes, ascending. Equal notes are there once. */
+export function chordFrequencies(baseFrequency: number, cents: readonly number[]): readonly number[] {
+  const sizes = [0, ...cents].sort((a, b) => a - b);
+  return sizes
+    .filter((size, i) => i === 0 || size - sizes[i - 1]! >= SAME_NOTE)
+    .map((size) => baseFrequency * 2 ** (size / 1200));
+}
+
+/** Whether all notes can be heard, and otherwise why not. */
+export function audibility(frequencies: readonly number[]): 'audible' | 'tooLow' | 'tooHigh' {
+  if (frequencies.some((frequency) => frequency < LOWEST_AUDIBLE * (1 - TOLERANCE))) {
+    return 'tooLow';
+  }
+  return frequencies.some((frequency) => frequency > HIGHEST_AUDIBLE * (1 + TOLERANCE)) ? 'tooHigh' : 'audible';
+}

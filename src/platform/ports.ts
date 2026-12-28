@@ -20,3 +20,21 @@ export interface StatePort {
   load(): Promise<string | null>;
   save(json: string): Promise<void>;
 }
+
+export interface PlayRequest {
+  /** In Hz, ascending. */
+  readonly frequencies: readonly number[];
+  readonly mode: 'together' | 'oneAtATime';
+}
+
+/** Plays one thing at a time. Its owner is the component that plays it. */
+export interface PlayerPort {
+  /** The owner of what sounds now. */
+  readonly current: object | undefined;
+  /** Stops what sounds. Call it inside a tap, or the browser may refuse to play. */
+  play(owner: object, request: PlayRequest): void;
+  /** Does nothing if another owner is playing. */
+  stop(owner: object): void;
+  /** The listener is called when `current` changes. Returns the function that unsubscribes. */
+  subscribe(listener: () => void): () => void;
+}
