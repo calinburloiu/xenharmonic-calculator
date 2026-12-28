@@ -57,4 +57,8 @@ owner if the PR affects them; they don't affect the verdict.
 
 What cost earlier QA agents time, in a line or two each. The Manager keeps this list and removes what is no longer true.
 
-- _None yet._
+- WebKit on the owner's Mac gets mouse clicks in a wrong place. Use a context with `hasTouch` and `tap()`, and in keyboard
+  tests reach links with Alt+Tab.
+- To test a larger text size of the browser, use the CDP call `Page.setFontSizes` in Chromium.
+- To compare with a sketch, take screenshots of the app and the sketch at the same size, put them side by side in one
+  page, and look at that one image.
