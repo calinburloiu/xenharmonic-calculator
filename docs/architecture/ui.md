@@ -199,8 +199,8 @@ browser's top layer, so they work inside any component.
   with the mouse and the button is released outside, the target of the `click` is also the dialog.
 - On closing, focus `opener`. The dialog's own return of the focus isn't enough: WebKit doesn't focus a button when it
   is tapped.
-- WebKit shows the focus ring whenever a dialog moves the focus, also after a tap. So `show()` finds out from `opener`
-  whether the ring is to be seen, and takes the focus from it, or the dialog would return it.
+- WebKit shows the focus ring whenever a dialog moves the focus, also after a tap, and on Linux it differs from Safari.
+  So `xc-sheet` remembers whether the keyboard was used last, and moves the focus itself with `focusVisible`.
 - A `keydown` listener that closes the sheet prevents the default. Otherwise the same Enter presses `opener`, which has
   the focus again, and the sheet reopens.
 - Limit the height with `--xc-visible-height`, or the keyboard covers the sheet.

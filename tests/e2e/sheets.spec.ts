@@ -75,11 +75,11 @@ test('the focus shows when the keyboard is used, and not after a tap', async ({ 
   const isRingShown = (locator: Locator) => locator.evaluate((element) => element.matches(':focus-visible'));
   await page.goto('./');
 
-  for (let round = 0; round < 2; round++) {
+  for (const leave of [() => press(close), () => page.goBack(), () => press(close)]) {
     await press(unitButton(page, 'Cents'));
     await expect(close).toBeFocused();
     expect(await isRingShown(close)).toBe(false);
-    await press(close);
+    await leave();
     await expect(unitButton(page, 'Cents')).toBeFocused();
     expect(await isRingShown(unitButton(page, 'Cents'))).toBe(false);
   }
