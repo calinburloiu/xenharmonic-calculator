@@ -141,9 +141,11 @@ lets long numbers get narrower before they get smaller. Always set `font-variant
 Weights: 400 text, 600 labels and headings, 550 ratio numbers. `♯` and `♭` are not in the font and fall back to
 `system-ui`.
 
-**Focus.** 3 px solid accent, 2 px outside the control; inside the box for ratio numbers. A control that can become
-unavailable while it has the focus gets `aria-disabled="true"` and ignores presses, because `disabled` drops the focus
-to the page: steppers, Add ratio, the last selected prime.
+**Focus.** 3 px solid accent, 2 px outside the control; inside the box for ratio numbers. It is also inside the tabs at
+the bottom, and inside the tabs in the 48 px toolbar, where the edge of the window would cut it off. On the selected tab
+in that toolbar it is `--xc-on-accent`. A control that can become unavailable while it has the focus gets
+`aria-disabled="true"` and ignores presses, because `disabled` drops the focus to the page: steppers, Add ratio, the
+last selected prime.
 
 **Motion.** Sheets slide in 200 ms, chevrons turn in 150 ms. With `prefers-reduced-motion: reduce`, both change at once.
 

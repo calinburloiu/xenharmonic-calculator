@@ -138,6 +138,30 @@ for (const [width, height] of [
       expect(await boxOf(tabs)).toEqual(before);
     }
   });
+
+  test(`${width}×${height}: the focus ring of each tab's link is whole and stands out`, async ({ page }) => {
+    await open(page, width, height, '100%');
+
+    for (const name of TABS) {
+      const link = page.getByRole('link', { name });
+      await link.focus();
+      const ring = await link.evaluate((element) => {
+        const { outlineStyle, outlineWidth, outlineOffset, outlineColor, backgroundColor } = getComputedStyle(element);
+        const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+        const { left, top, right, bottom } = element.getBoundingClientRect();
+        return {
+          style: outlineStyle,
+          room: Math.min(left, top, innerWidth - right, innerHeight - bottom) - reach,
+          isInside: reach <= 0,
+          hasColorOfLink: outlineColor === backgroundColor,
+        };
+      });
+
+      expect(ring.style).toBe('solid');
+      expect(ring.room).toBeGreaterThanOrEqual(0);
+      expect(ring.isInside && ring.hasColorOfLink).toBe(false);
+    }
+  });
 }
 
 test('the page has the colour of the app around it, in both themes (GEN-2)', async ({ page }) => {
