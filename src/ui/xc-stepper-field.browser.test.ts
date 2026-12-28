@@ -224,6 +224,15 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
     }
   });
 
+  it('are faded with their icon only where they can do nothing, so that the focus ring stays clear (GEN-1)', async () => {
+    await show({ value: '1' });
+    const opacities = (stepper: Element) =>
+      [stepper, stepper.querySelector('xc-icon')!].map((element) => getComputedStyle(element).opacity);
+
+    expect(opacities(decrease())).toEqual(['1', '0.4']);
+    expect(opacities(increase())).toEqual(['1', '1']);
+  });
+
   it('leave the focus in the box, so that the on-screen keyboard stays open', async () => {
     await show({ value: '5' });
 
@@ -512,6 +521,43 @@ describe('the layout of xc-stepper-field (RAT-1)', () => {
       await show({ value });
 
       await expect.element(page.getByText(count)).toBeVisible();
+    });
+
+    describe.each([
+      ['narrow', 114, false],
+      ['wide', 390, false],
+      ['on a phone on its side with the keyboard open', 390, true],
+    ])('%s', (_, width, isLow) => {
+      it.each([
+        [39, '1px'],
+        [60, '1px'],
+        [39, '1.35px'],
+        [60, '1.35px'],
+      ])('do not touch their count: %i digits, --xc-u: %s (GEN-1)', async (digits, unit) => {
+        const { field, parent, openKeyboard } = await show({ value: '1'.repeat(digits) }, width);
+        parent.style.setProperty('--xc-u', unit);
+        parent.style.lineHeight = '1.35'; // as in the app
+        if (isLow) {
+          putInApp(parent, 155);
+          openKeyboard();
+          await field.updateComplete;
+        }
+
+        /** The middle of the line, and the font size. */
+        const lineOf = (element: Element) => {
+          const { top, bottom } = element.getBoundingClientRect();
+          const { paddingTop, paddingBottom, fontSize } = getComputedStyle(element);
+          return [
+            (top + parseFloat(paddingTop) + bottom - parseFloat(paddingBottom)) / 2,
+            parseFloat(fontSize),
+          ] as const;
+        };
+        const [numberMiddle, numberSize] = lineOf(input());
+        const [countMiddle, countSize] = lineOf(field.shadowRoot!.querySelector('.count')!);
+        // In Archivo, digits are 0.7 of the font size high, and a "d" reaches 0.45 above the middle of the line
+        const gap = countMiddle - 0.45 * countSize - (numberMiddle + 0.35 * numberSize);
+        expect(gap).toBeGreaterThanOrEqual(1);
+      });
     });
 
     it.each([['5'], ['1'.repeat(16)], ['a'.repeat(39)]])('are not counted otherwise: %s', async (value) => {

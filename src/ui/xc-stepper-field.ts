@@ -70,6 +70,8 @@ export class XcStepperField extends LitElement {
         --digits: var(--xc-digits, var(--own-digits));
         /* 0.58 of the font size for each digit, or 0.48 over 6 digits, which are narrower */
         --digit-width: clamp(0.48, 6.58 - var(--digits), 0.58);
+        /* Above 0 only if the digits don't fit at the smallest size. That depends on the digits of this box alone */
+        --overflow: calc((var(--own-digits) * 0.48 * var(--min-size) - var(--room)) * 1000);
 
         display: grid;
         grid-template: 'decrease increase' var(--xc-touch) 'box box' minmax(var(--row), 1fr) / 1fr 1fr;
@@ -129,7 +131,8 @@ export class XcStepperField extends LitElement {
         pointer-events: none;
       }
 
-      button[aria-disabled] {
+      /* Not the button, or its focus ring fades too */
+      button[aria-disabled] xc-icon {
         opacity: 0.4;
       }
 
@@ -159,7 +162,8 @@ export class XcStepperField extends LitElement {
         width: 100%;
         height: 100%;
         margin: 0;
-        padding: 0 6px;
+        /* In a row of 44 px, the number moves up to make room for its count */
+        padding: 0 6px clamp(0px, var(--overflow), (60px - var(--row)) * 0.625);
         border: 0;
         border-radius: var(--xc-r-control);
         background: none;
@@ -186,12 +190,12 @@ export class XcStepperField extends LitElement {
         outline-offset: -5px;
       }
 
-      /* It has a width only if the digits don't fit at the smallest size. That depends on the digits of this box alone */
+      /* It has a width only if the digits don't fit */
       .count {
         position: absolute;
         right: 8px;
         bottom: 3px;
-        max-width: clamp(0px, (var(--own-digits) * 0.48 * var(--min-size) - var(--room)) * 1000, 100%);
+        max-width: clamp(0px, var(--overflow), 100%);
         overflow: hidden;
         color: var(--xc-ink-2);
         font-size: min(calc(11 * var(--xc-u)), 13px);
