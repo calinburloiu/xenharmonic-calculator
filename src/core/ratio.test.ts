@@ -108,6 +108,10 @@ describe('normalize (RAT-7)', () => {
     expect(normalize(ratio(LARGEST_INPUT, half))).toEqual(ratio(LARGEST_INPUT, 2n * half));
   });
 
+  it('is exact for numbers too large for a double (RAT-10)', () => {
+    expect(normalize(power(ratio(3, 1), 999))).toEqual(ratio(3n ** 999n, 2n ** 1583n));
+  });
+
   it('gives a reduced ratio inside the octave, a whole number of octaves away', async () => {
     await fc.assert(
       fc.property(anyRatio, (r) => {
