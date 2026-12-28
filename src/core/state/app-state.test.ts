@@ -20,6 +20,38 @@ import { type AppState, INITIAL_STATE, sendTo, useEdo } from './app-state.ts';
 
 const SENT = { numerator: '6', denominator: '4' };
 
+// Written out, because the other tests compare with INITIAL_STATE itself.
+describe('INITIAL_STATE', () => {
+  it('has the first-launch values of the UX documents', () => {
+    expect(INITIAL_STATE).toEqual({
+      version: 1,
+      tab: 'from',
+      settings: {
+        unit: { kind: 'cents' },
+        recentEdos: [12, 31, 72],
+        baseNote: { kind: 'note', note: 'C', octave: 4, a4: 440, frequency: 261.63 },
+        playMode: 'together',
+      },
+      from: { ratio: { numerator: '3', denominator: '2' }, nameSearch: '' },
+      to: {
+        kind: 'cents',
+        cents: '400',
+        steps: '10',
+        edo: '31',
+        ratio: { numerator: '729', denominator: '512' },
+        search: { tolerance: 15, primes: [2, 3, 5, 7, 11, 13], maximum: 128, sort: 'simplest' },
+      },
+      operations: {
+        first: { numerator: '3', denominator: '2' },
+        operation: 'multiply',
+        second: { numerator: '5', denominator: '4' },
+        exponent: '2',
+      },
+      chord: { ratios: [] },
+    });
+  });
+});
+
 describe('sendTo (RAT-7)', () => {
   it('replaces the ratio in From Ratio', () => {
     const state: AppState = { ...INITIAL_STATE, tab: 'chord', from: { ...INITIAL_STATE.from, nameSearch: 'third' } };
