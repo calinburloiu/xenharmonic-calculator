@@ -55,8 +55,8 @@ Rules:
   their properties and `settingsContext`.
 - **Playback from the menu**: the component that opened `xc-ratio-sheet` handles `xc-play` by calling `play(mode)` on
   its `xc-size-button`. So the sheet can close, and that button shows the playing state and stops the sound.
-- A control that can become unavailable while it has the focus, such as `−` at 1, gets `aria-disabled="true"` and
-  ignores the press. With `disabled`, the browser drops the focus to `<body>`.
+- A control that can become unavailable while it has the focus (`−` at 1, Add ratio, the last selected prime) gets
+  `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops the focus to `<body>`.
 - Play buttons and steppers prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
   the box, and the keyboard closes.
 
@@ -187,11 +187,14 @@ browser's top layer, so they work inside any component.
 ## Layout and scrolling
 
 - `xc-app` is `position: fixed` at the top, as high as the visible area, and doesn't scroll. It is a flex column of
-  toolbar, active tab and tab bar. It has `container: xc-app / size`, so that components can ask for its size, also from
-  nested shadow roots: `@container xc-app (max-height: 299px)`.
+  toolbar, active tab and tab bar. It has `container: app / size`, so that components can ask for its size, also from
+  nested shadow roots: `@container app (max-height: 299px)`.
 - **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part
   (`min-height: 0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord
   ratio. In Chord, the list is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`.
+- On a phone on its side, From Ratio and To Ratio have two columns that scroll separately. While the keyboard is open,
+  `xc-ratio` is a flex column as high as the visible area: its numbers shrink and scroll
+  (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field` and `xc-text-field` call `scrollIntoView({ block: 'nearest' })` on their box when it gets the
@@ -247,8 +250,14 @@ Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same
-  font has another size, so keep the condition. Text sizes are multiples of `--xc-u`, which is 1 px at the default
-  setting and has [limits](../ux/README.md#design-tokens).
+  font has another size, so keep the condition. Text sizes are multiples of `--xc-u`, which goes from 1 px at the
+  default setting to 1.35 px, for example `calc(15 * var(--xc-u))`:
+
+  | Where | `--xc-u` |
+  | ----- | -------- |
+  | iOS, inside the same `@supports` | `calc(clamp(17px, 1rem, 23px) / 17)` |
+  | Elsewhere | `calc(clamp(16px, 1rem, 21.6px) / 16)` |
+
 - `src/ui/tokens.css` defines the design tokens on `xc-app`, with the dark theme in `prefers-color-scheme: dark`
   (`GEN-2`). Components use only tokens, and container queries instead of media queries.
 - The font is the npm package `@fontsource-variable/archivo`, file `standard.css` (weight and width axes, family

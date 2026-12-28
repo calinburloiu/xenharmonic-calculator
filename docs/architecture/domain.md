@@ -200,5 +200,13 @@ export function audibility(frequencies: readonly number[]): 'audible' | 'tooLow'
 ## Text output: `format.ts`
 
 All number formats of [`../ux/README.md`](../ux/README.md#number-formats), in two forms: for the screen and for screen
-readers (`formatCents`, `speakCents`, and so on). Components never format numbers themselves. Superscripts are markup
-(`<sup>`), so a factorization is rendered from its data, not from a string.
+readers (`formatCents`, `speakCents`, and so on). For integers:
+
+```ts
+export function formatInteger(n: bigint): string; // "531 441"
+export function formatShortInteger(n: bigint): string; // over 9 digits "147 808…601", for small fractions
+export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
+```
+
+Components never format numbers themselves. Superscripts are markup (`<sup>`), so a factorization is rendered from its
+data, not from a string.

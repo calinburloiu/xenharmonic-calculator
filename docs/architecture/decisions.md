@@ -82,6 +82,8 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
 - In Chromium, WebKit and Firefox, with a prototype of nested components: history, sheets, focus and Send to as in
   [UI and state](ui.md#tabs-history-and-sheets), `keyboardContext`, playback from the menu, stopping at a tab change,
   `aria-disabled`, the text of settings, the tab layout with 32 rows, and size queries from nested shadow roots.
+- On a phone on its side, with the visible heights measured in the app and in Safari: the focused box is always visible,
+  and the size below it from 88 px on. In the same three browsers, not on a phone.
 - An update waits until the page is hidden, in the three browsers; hiding was simulated.
 - The algorithms for sizes, normalizing and chord ratios, with 20,000 random cases each, and the timings in
   [Domain core](domain.md).
