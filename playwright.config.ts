@@ -6,6 +6,8 @@ const URL = `http://localhost:${PORT}/xenharmonic-calculator/`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Playwright empties this folder at every start, and the results of the iPhone app are in test-results/ios
+  outputDir: 'test-results/e2e',
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
