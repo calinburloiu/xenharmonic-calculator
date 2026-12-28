@@ -76,18 +76,38 @@ A plain `<a href="https://…" target="_blank" rel="noreferrer">`. Capacitor ope
 
 - Capacitor 9: Node 24, Xcode 27 and iOS 16 or newer. Dependencies come through Swift Package Manager; there is no
   CocoaPods.
-- App ID `org.calinburloiu.xenharmoniccalculator`, name `Xenharmonic Calculator`, `webDir: 'dist/native'`.
+- App ID `org.calinburloiu.xenharmoniccalculator`, name `Xenharmonic Calculator`, `webDir: 'dist/native'`,
+  `zoomEnabled: true` (`GEN-1`: otherwise text can't be enlarged).
+- The deployment target is iOS 16.4, not 16.0 as in Capacitor's template, to match the
+  [build target](tooling.md#browsers).
 - `ios/` is committed. The web files, the generated configuration and `ios/App/CapApp-SPM/symlinks` are ignored, so a
   fresh clone needs `npm run ios:sync` before Xcode can build.
-- No native code of our own. If some becomes necessary, the smallest addition to the generated project wins over a new
-  plugin.
+- The label under the icon is `CFBundleDisplayName` in `Info.plist`: see [App icon](../ux/app-icon.md#names).
+- **No flash at the start.** As generated, a cold start shows about half a second of white, or black in the dark theme,
+  before the page. Add a colour `Ground` with a dark variant to the asset catalog. In `Info.plist`, replace
+  `UILaunchStoryboardName` by `UILaunchScreen` with `UIColorName` `Ground`, and delete the storyboard and its picture.
+  For the web view, change `CapacitorView.swift` to create this subclass; Capacitor's own `backgroundColor` has no dark
+  variant:
+
+  ```swift
+  final class GroundViewController: CAPBridgeViewController {
+      override func capacitorDidLoad() {
+          webView?.backgroundColor = UIColor(named: "Ground")
+          webView?.scrollView.backgroundColor = UIColor(named: "Ground")
+      }
+  }
+  ```
+
+- This is the only native code of our own. If more becomes necessary, the smallest addition to the generated project
+  wins over a new plugin.
+- The orientation isn't locked (WCAG 1.3.4): keep the generated `UISupportedInterfaceOrientations`.
 - The web view fills the screen, including the safe areas: `viewport-fit=cover` in `index.html`, and
-  `env(safe-area-inset-*)` through the tokens `--xc-safe-top` and `--xc-safe-bottom`.
+  `env(safe-area-inset-*)` through the tokens `--xc-safe-top`, `-right`, `-bottom` and `-left`.
 - **On the owner's phone**: open `ios/App/App.xcodeproj`, choose the personal team, run. With a free account the app
   expires after 7 days and must be installed again. Don't commit the team ID.
 
 ## Adding Android
 
 `npm i @capacitor/android`, `npx cap add android`, and the native build as it is. Then check `readText` (above), sound
-after the app returns from the background, and the system Back button, which must close a sheet and go back through the
-tabs.
+after the app returns from the background, whether `visible-area.ts` sees the keyboard (it needs a web view that isn't
+resized by it), and the system Back button, which must close a sheet and go back through the tabs.

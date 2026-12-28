@@ -10,19 +10,19 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 
 | Tag | What it is | Properties | Events |
 | --- | ---------- | ---------- | ------ |
-| `xc-app` | Shell: owns the store, contexts, tabs, visible area | | |
+| `xc-app` | Shell: owns the store, contexts, tabs, sheets' history, visible area | | |
 | `xc-toolbar` | Tab name, unit button, settings button | `heading` | `xc-open-unit`, `xc-open-settings` |
 | `xc-tab-bar` | Links to the four tabs | `current: TabId` | none, they are links |
 | `xc-unit-sheet` | Interval size unit | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-settings-sheet` | Base note, play mode, about | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
-| `xc-result-ratio` | Read-only ratio | `ratio: Ratio`, `label`, `targets: TabId[]` | |
-| `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }` |
+| `xc-result-ratio` | Read-only ratio; one line while the keyboard is open | `ratio: Ratio`, `label`, `targets: TabId[]` | |
+| `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
 | `xc-ratio-row` | One line of a list, with a slot for its details | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
-| `xc-size-button` | The size, which plays the interval | `cents`, `name` | |
+| `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name` | |
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±` | `value: string`, `label`, `min`, `max?`, `signed`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
 | `xc-text-field` | Plain field with label, unit and error | `value: string`, `label`, `mode: 'numeric' \| 'decimal' \| 'text'`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group | `options`, `value`, `label` | `xc-change` `{ value: string }` |
@@ -30,15 +30,19 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-interval-names` | Names, with the wiki link | `ratio` | |
 | `xc-name-search-sheet` | Find an interval by name | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }` |
-| `xc-chord-ratio` | Chord ratio pane | `ratios`, `error?` | |
-| `xc-sheet` | Modal sheet over a native `<dialog>` | `heading`, `open` | `xc-sheet-open`, `xc-sheet-close` |
+| `xc-chord-ratio` | Chord ratio pane; one line while the keyboard is open | `ratios`, `error?` | |
+| `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading` | `xc-sheet-open`, `xc-sheet-close` |
 | `xc-icon` | Inline SVG | `name` | |
 
 Rules:
 
 - **Controlled.** A component shows its properties and asks for changes with `xc-change`. It keeps internal state only
-  for what nobody else needs: which row is open, the text of an invalid setting, the ratio that Undo restores, a running
+  for what nobody else needs: which row is open, the typed text of a setting, the ratio that Undo restores, a running
   hold-to-repeat timer.
+- **Settings keep their text.** `Settings` and `SearchSettings` hold numbers, so `xc-settings-sheet` and
+  `xc-search-settings` keep the text of each field as typed, valid or not. They replace it only when the number changes
+  from outside to another value than the text has, when the sheet is shown again, and on Restore defaults. Showing
+  `String(number)` for a valid text would turn `15.05` into `155` while it is typed.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
 - `xc-send` is not stopped by anyone: `xc-app` handles it. The tab sets `targets`, the tabs that the menu offers: all
@@ -47,8 +51,14 @@ Rules:
   same reason `xc-ratio-sheet` doesn't parse a read-only ratio; it asks `canBeInput` whether to offer Send to.
 - `xc-stepper-field` fires `xc-separator` when `/` is typed, and leaves the character out. `xc-ratio` then moves the
   focus from the numerator to the denominator, and ignores it in the denominator.
-- `xc-chord-ratio` and `xc-size-button` find out themselves whether their notes are audible, from their properties and
-  `settingsContext`.
+- `xc-chord-ratio`, `xc-size-button` and `xc-ratio-sheet` find out themselves whether their notes are audible, from
+  their properties and `settingsContext`.
+- **Playback from the menu**: the component that opened `xc-ratio-sheet` handles `xc-play` by calling `play(mode)` on
+  its `xc-size-button`. So the sheet can close, and that button shows the playing state and stops the sound.
+- A control that can become unavailable while it has the focus, such as `−` at 1, gets `aria-disabled="true"` and
+  ignores the press. With `disabled`, the browser drops the focus to `<body>`.
+- Play buttons and steppers prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
+  the box, and the keyboard closes.
 
 ## Context
 
@@ -61,9 +71,10 @@ export interface Services {
 export const servicesContext = createContext<Services>('xc-services');
 export const settingsContext = createContext<Settings>('xc-settings'); // unit, base note, play mode
 export const chordFullContext = createContext<boolean>('xc-chord-full'); // 32 ratios: nothing can be sent to Chord
+export const keyboardContext = createContext<boolean>('xc-keyboard'); // the on-screen keyboard is open
 ```
 
-The last two are consumed with `subscribe: true`. Tests provide fakes with a `ContextProvider` on a parent element.
+All but the first are consumed with `subscribe: true`. Tests provide fakes with a `ContextProvider` on a parent element.
 
 ## State
 
@@ -83,7 +94,7 @@ export interface AppState {
   readonly version: 1;
   readonly tab: TabId;
   readonly settings: Settings;
-  readonly from: { readonly ratio: RatioText };
+  readonly from: { readonly ratio: RatioText; readonly nameSearch: string };
   readonly to: {
     readonly kind: 'cents' | 'edo' | 'ratio';
     readonly cents: string;
@@ -144,10 +155,21 @@ tab, the stored tab opens.
 `src/app/navigation.ts` is the only code that touches `history` and `location`. No router library.
 
 - Tabs are links, so changing tab adds a history entry. An unknown hash is replaced by the current tab.
-- Opening a sheet pushes an entry with the same URL. Browser Back (`popstate`) closes the sheet. Closing it in another
-  way calls `history.back()`, so that no dead entry stays behind. Only one sheet is open at a time.
-- "Send to" from a sheet replaces the sheet's entry with the target tab, so Back returns to the source tab.
-  `replaceState` fires no event: set the tab in the same step.
+- **Only the active tab is in the DOM.** Leaving a tab stops its sound and forgets what isn't in the state: the scroll
+  position, the open row, Undo, whether the search settings are open.
+- When the tab changes and the focus isn't on a tab link (Send to, browser Back), focus the heading in the toolbar,
+  which has `tabindex="-1"`. Otherwise the focus is lost with the old tab. Don't focus a box: that opens the keyboard.
+- **A sheet is a history entry** with the same URL, so browser Back closes it. Only one sheet is open at a time, and
+  `xc-app` remembers it:
+
+  | Event | What `xc-app` does |
+  | ----- | ------------------ |
+  | `xc-sheet-open` | Remembers `event.composedPath()[0]`, the `xc-sheet`; pushes the entry |
+  | `popstate` | Forgets the sheet, then calls its `close()` |
+  | `xc-sheet-close` | If a sheet is still remembered: forgets it and calls `history.back()`, so that no dead entry stays |
+  | `xc-send` | Forgets the sheet and calls its `close()`; replaces the entry with the target tab, so Back returns to the source tab. `replaceState` fires no event, so it sets the tab in the same step |
+  | `xc-send` to the current tab (Operations) | Only closes the sheet |
+
 - On a reload with a sheet entry on top, the sheet stays closed.
 
 ## Sheets
@@ -155,55 +177,97 @@ tab, the stored tab opens.
 `xc-sheet` uses `<dialog>` with `showModal()`, which brings the focus trap, Escape and the backdrop. Sheets sit in the
 browser's top layer, so they work inside any component.
 
+- `show(opener)` and `close()`, and no `open` property: with one, every parent would have to hear of each way to close,
+  or the next tap would open nothing. Sheets that wrap `xc-sheet` pass both methods on.
 - A tap on the backdrop has the dialog itself as its target.
-- On closing, the dialog returns the focus to the element that had it. WebKit doesn't focus a button when it is tapped,
-  so call `focus()` on the button before opening the sheet.
+- On closing, focus `opener`. The dialog's own return of the focus isn't enough: WebKit doesn't focus a button when it
+  is tapped.
 - Limit the height with `--xc-visible-height`, or the keyboard covers the sheet.
+
+## Layout and scrolling
+
+- `xc-app` is `position: fixed` at the top, as high as the visible area, and doesn't scroll. It is a flex column of
+  toolbar, active tab and tab bar. It has `container: xc-app / size`, so that components can ask for its size, also from
+  nested shadow roots: `@container xc-app (max-height: 299px)`.
+- **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part
+  (`min-height: 0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord
+  ratio. In Chord, the list is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`.
+- Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
+  its height.
+- `xc-stepper-field` and `xc-text-field` call `scrollIntoView({ block: 'nearest' })` on their box when it gets the
+  focus. WebKit leaves a box partly cut off when the focus comes with the Tab key. A listener further up isn't enough:
+  `focusin` doesn't leave a shadow root when the focus moves within it.
+- All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.
 
 ## On-screen keyboard
 
-`src/app/visible-area.ts` sets `--xc-visible-height` and `data-keyboard` on `xc-app`:
+`src/app/visible-area.ts` listens to `resize` and `scroll` of `visualViewport`, and to `resize` of the window:
 
-- Listen to `resize` and `scroll` of `visualViewport`. The visible height is `height × scale`, so that pinch zoom isn't
-  taken for a keyboard. The keyboard is open when it is more than 150 px below the largest value seen since the last
-  change of width.
-- `xc-app` is `position: fixed` at the top with that height; only the content between toolbar and tab bar scrolls. If
-  the browser has scrolled the window anyway, scroll it back to 0.
-- After the keyboard opens, scroll the focused element into view with `block: 'nearest'`. The browser scrolls before the
+- `--xc-visible-height` on `xc-app` is `visualViewport.height × scale`. With the scale, pinch zoom doesn't change it.
+- The keyboard is open if `document.documentElement.clientHeight` is more than 150 px larger than that. The keyboard
+  covers the page without changing its layout height, while a lower browser window changes both. So this needs no
+  history, and it holds after turning the phone.
+- Components get it from `keyboardContext`. The attribute `data-keyboard` on `xc-app` is only for its own styles:
+  selectors in a nested shadow root can't see it, and `:host-context()` works only in Chromium.
+- If the browser has scrolled the window, scroll it back to 0, but only while `scale` is 1: when zoomed, `scrollY` moves
+  with the part of the page that is seen.
+- After the keyboard opens, scroll the focused box into view with `block: 'nearest'`. The browser scrolls before the
   height changes, so without this the box can end up hidden. `document.activeElement` stops at the first shadow root:
   follow `shadowRoot.activeElement` down.
 
-Checked on an iPhone 17e simulator (390×844, iOS 27.3): 474 px stay visible in the app and 395 px in Safari.
+A tap can open the keyboard by focusing a box that it has just added (Add ratio), if nothing slower than Lit's
+`updateComplete` is awaited before `focus()`. If the keyboard is open already, it stays open.
 
-So little is left in Safari that a result which must stay visible (the chord ratio, the result in Operations) can't be
-part of the scrolling content while the keyboard is open. Put it below the scroller, at the bottom of the visible area.
-Don't use `position: sticky` inside the scroller for it: `scrollIntoView` then leaves the focused box behind it, unless
-`scroll-padding-bottom` is set to its height.
+Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
+
+| | App | Safari |
+| - | --- | ------ |
+| Portrait, 390×844 | 844, with the keyboard 474 | 699, with the keyboard 395 |
+| On its side, 844×390 | 390, with the keyboard 151 to 155 | 326, with the keyboard 55 to 91 |
 
 ## Input on iOS
 
 - `inputmode="numeric"` has no minus sign and no `/`, and neither keyboard has a Return key. `decimal` has the separator
   of the system's language.
 - The bar above the keyboard has previous, next and Done, which blurs the box. Nothing may depend on Enter.
-- Boxes need a font of at least 16 px, or Safari zooms the page.
+- Boxes need a font of at least 16 px, or Safari zooms the page. Use `max(16px, …)`.
 - Never use `type="number"`: it drops invalid text, which we must show.
 
 ## Pasting
 
 - **Into a box**: handle the `paste` event. If `parsePastedRatio` accepts the text, prevent the default and set both
-  numbers. Otherwise let the browser paste the text.
+  numbers. Otherwise let the browser paste the text; the box then says what is wrong with it.
 - **From the menu**: call `clipboard.readText()` directly in the click handler, before any `await`, or the browser
   refuses.
 
 ## Styles
 
-- `src/ui/tokens.css` defines the design tokens on `xc-app`. Components use only tokens, and container queries instead
-  of media queries.
+- `src/app/page.css` styles the page itself: the fonts, the background of `html`, and its font size. The background is
+  written there as a colour for each theme, because `html` can't read the tokens of `xc-app`.
+- **Text follows the size that the user set in the system.** On iOS only, inside
+  `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
+  and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same
+  font has another size, so keep the condition. Text sizes are multiples of `--xc-u`, which is 1 px at the default
+  setting and has [limits](../ux/README.md#design-tokens).
+- `src/ui/tokens.css` defines the design tokens on `xc-app`, with the dark theme in `prefers-color-scheme: dark`
+  (`GEN-2`). Components use only tokens, and container queries instead of media queries.
 - The font is the npm package `@fontsource-variable/archivo`, file `standard.css` (weight and width axes, family
   `Archivo Variable`). It is bundled, never loaded from a font service. Superscript characters other than `¹²³` are in a
   second font file, so write powers with `<sup>`.
 
 ## Accessibility
+
+`GEN-1`: WCAG 2.2 level AA, with a keyboard and with a screen reader. The UX documents have the roles, names, sizes and
+contrasts. In the code:
+
+- IDs don't work across shadow roots, so `aria-describedby`, `aria-labelledby` and `for` need both elements in the same
+  one. A box that gets its error from outside, such as those in `xc-ratio`, repeats the text in a `hidden` element of
+  its own shadow root and points to that. The visible text keeps its `role="alert"`.
+- The viewport `<meta>` never limits zoom. Pinch zoom covers text sizes over the limit of `--xc-u`, up to the 200% of
+  WCAG 1.4.4. In the app, Capacitor turns it off unless `zoomEnabled` is set. Buttons that are tapped quickly need
+  `touch-action: manipulation`, or a double tap zooms.
+- `<html lang="en">`. The app is in English only (`GEN-3`): texts are written in the components, without a translation
+  library, and `core/format.ts` never uses the system's language.
 
 Accessible names come from the UX documents and are the contract for all tests: Playwright, Vitest and Maestro find
 elements by role and name, never by CSS class or test ID. Changing a label means changing tests and documents with it.

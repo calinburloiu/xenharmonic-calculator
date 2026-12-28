@@ -11,6 +11,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `lit`, `@lit/context` | 3.3, 1.1 | |
 | `@playwright/test`, `@axe-core/playwright` | 1.66, 4.14 | |
 | `vite-plugin-pwa` | 2.0 | `npm audit` reports a moderate denial of service in its build-time dependency `minimatch`. It isn't shipped |
+| `@types/node` | 24 | For `scripts/` and the configuration files |
 | `eslint`, `typescript-eslint`, `eslint-plugin-lit`, `eslint-plugin-wc`, `eslint-plugin-license-header` | 10.17, 8.77, 2.4, 3.1, 0.9 | |
 | `prettier` | 3.10 | 120 columns, single quotes. Markdown is excluded: Prettier would pad the tables |
 | `fast-check` | 5.0 | Import with `import * as fc` |
@@ -22,12 +23,14 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | Command | What it does |
 | ------- | ------------ |
 | `npm run dev` | Dev server |
+| `npm run dev`, then `/xenharmonic-calculator/dev/components.html` | [Component page](#component-page) |
 | `npm run check` | All that CI runs on a PR except the iOS build: lint, format, types, unit, browser, build, e2e |
 | `npm run lint`, `npm run format` | ESLint; Prettier (writes) |
 | `npm run typecheck` | `tsc` for everything, then for `core` without DOM types |
-| `npm test` | Vitest: `core` project in Node, `browser` project in Chromium and WebKit |
+| `npm test` | Vitest: `core` project in Node, `browser` project in Chromium, WebKit and Firefox |
 | `npm run build`, `npm run e2e` | Web build; Playwright against `vite preview` |
 | `npm run names` | Regenerates `interval-names.json` |
+| `npm run icons` | Regenerates the [icons](#icons) |
 | `npm run ios:sync` | Native build and `cap sync ios` |
 | `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates if needed |
 | `npm run ios:test` | The Maestro flows on `xc-qa` |
@@ -36,7 +39,10 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 
 - Strict, with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`.
 - Lit decorators need `experimentalDecorators: true` and `useDefineForClassFields: false`.
-- Relative imports end in `.js`.
+- Relative imports end in `.ts`, with `allowImportingTsExtensions` and `noEmit`: Node runs `scripts/` directly, and it
+  doesn't find `ratio.ts` for `ratio.js`.
+- `include` has `src`, `scripts`, `tests` and `dev`. In a folder that isn't included, Vite compiles Lit's decorators in
+  the wrong way, and the page fails to load.
 - `tsconfig.core.json` checks `src/core` with `lib: ["ES2023"]` and `types: []`.
 
 ## Lint
@@ -45,15 +51,17 @@ Layer boundaries use ESLint's own `no-restricted-imports` with one regular expre
 
 | Folder | Forbidden import specifiers |
 | ------ | --------------------------- |
-| `core` | `^[^.]` (packages) and `/(ui\|platform\|app)/` |
-| `platform` | `/(ui\|app)/` |
-| `ui` | `^@capacitor/`, `/app/`, `/platform/(?!ports\.js$)` |
+| `core` | `^[^.]` (packages) and `/(ui\|platform\|app\|dev\|tests)/` |
+| `platform` | `/(ui\|app\|dev\|tests)/` |
+| `ui` | `^@capacitor/`, `/(app\|dev\|tests)/`, `/platform/(?!ports\.ts$)` |
+| `app` | `/(dev\|tests)/` |
 
-Test files are exempt. Don't replace this with `eslint-plugin-boundaries`: it can't resolve `.js` specifiers to `.ts`
-files, and then it silently reports nothing.
+Test files are exempt. The rule ignores `import()`, so `no-restricted-syntax` forbids `ImportExpression` in `core`,
+`platform` and `ui`; only `app` needs it. Don't replace this with `eslint-plugin-boundaries`: when it can't resolve a
+specifier, it silently reports nothing.
 
-Every TypeScript file in `src/`, `scripts/` and `tests/` starts with this header, which ESLint checks and can add.
-ESLint ignores `data/`, because the interval names have another license: see
+Every TypeScript file in `src/`, `scripts/`, `tests/` and `dev/` starts with this header, which ESLint checks and can
+add. ESLint ignores `data/`, because the interval names have another license: see
 [Interval names](interval-names.md#license-boundary).
 
 ```ts
@@ -69,21 +77,61 @@ ESLint ignores `data/`, because the interval names have another license: see
 
 | Level | Files | Covers |
 | ----- | ----- | ------ |
-| Unit | `src/core/**/*.test.ts`, `src/platform/**/*.test.ts` | All logic. Property tests with fast-check for laws: `a × b ÷ b = a`, normalized range, chord terms have gcd 1 |
+| Unit | `src/{core,platform}/**/*.test.ts`, without `*.browser.test.ts` | All logic that doesn't need a browser. Property tests with fast-check for laws: `a × b ÷ b = a`, normalized range, chord terms have gcd 1 |
 | Component | `src/**/*.browser.test.ts` | One component in real browsers with fake services. `page.getByRole` finds elements through nested shadow roots |
 | End to end | `tests/e2e/*.spec.ts` | One main path per tab, persistence after reload, history, offline, an axe scan of each tab in both themes |
 | iPhone | `tests/ios/*.yaml` | What differs in the app: keyboard, paste, storage, safe areas |
 
 - Follow the `tdd` skill. Name the requirement ID in the test title.
-- Playwright projects: `chromium-phone`, `webkit-phone`, `chromium-desktop`. Headless WebKit always refuses the
-  clipboard, so successful copy and paste is tested in Chromium, and the refusal in WebKit.
+- Playwright projects: `chromium-phone`, `webkit-phone`, `chromium-desktop`, `firefox-desktop`. All run the same tests.
+  Playwright can't emulate a phone in Firefox. Edge has the engine of Chrome and isn't tested separately.
+- Headless WebKit always refuses the clipboard, so successful copy and paste is tested in Chromium and Firefox, and the
+  refusal in WebKit.
+- The axe scan uses the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` (`GEN-1`); without the last one
+  it skips the size of touch targets. It finds only part of the problems. QA checks by hand: the order and visibility of
+  the focus, a focused box hidden behind a pinned result, and text at 200%.
+
+## Browsers
+
+`PLT-2` asks for the current versions of Safari, Chrome, Edge and Firefox. `build.target` is
+`baseline-widely-available`, Vite's default, written out in `vite.config.ts`. In Vite 8 that means Chrome and Edge 111,
+Firefox 114, and Safari and iOS 16.4. The margin is for the iPhone app, which runs in the web view of the installed iOS:
+its deployment target is 16.4, too.
+
+The target only translates syntax. It doesn't add missing browser APIs or CSS, so check that a new one exists in Safari
+16.4 and in Firefox. Two that can't be used: `:host-context()` works only in Chromium, and style container queries don't
+exist in Safari 16.4.
+
+## Component page
+
+`dev/components.html` shows components in every state of their sketch, before a tab uses them. QA compares it with
+`docs/ux/sketches/`.
+
+- One file per component, `dev/xc-ratio.ts`, with a list of states: a title, a width and a Lit template. The widths are
+  those where the layout changes, e.g. 114, 260 and 390 px, because components follow their own width and not the
+  window's. `#xc-ratio` in the address shows one component, no hash shows all.
+- It uses the fake services of the component tests, in `tests/support/`. The theme follows the system, as in the app.
+- **It is not in the production build.** Vite builds only what `index.html` reaches, and nothing links from there to
+  `dev/`. ESLint forbids importing `dev/` or `tests/` from `src/`. The dev server serves the page without configuration.
+- `tsc`, ESLint and Prettier cover `dev/`. It has no tests of its own.
+- An issue that adds a component adds its states in the same PR.
 
 ## PWA
 
-`vite-plugin-pwa` with `generateSW`, `registerType: 'autoUpdate'` and `scope` and `start_url` set to `.`. The precache
-includes `js, css, html, woff2, json, svg, png`; without `json` and `woff2` the app would be broken offline. A new
-version installs in the background and reloads the page. Nothing is lost, because the state is saved. The plugin is
+`vite-plugin-pwa` with `generateSW`, `registerType: 'autoUpdate'` and `scope` and `start_url` set to `.`. The other
+values of the manifest are in [App icon](../ux/app-icon.md#manifest). The precache includes
+`js, css, html, woff2, json, svg, png`; without `json` and `woff2` the app would be broken offline. The plugin is
 disabled in native mode, where `virtual:pwa-register` does nothing.
+
+A new version installs in the background, usually seconds after the app opens. By default the plugin then reloads the
+page, which would close the keyboard, stop the sound and drop what isn't in the state. So pass `onNeedReload` to
+`registerSW`, and there reload only when the page is hidden: at once if it is, otherwise at the next `visibilitychange`.
+
+## Icons
+
+`npm run icons` draws [`app-icon.svg`](../ux/app-icon.md) with Playwright's Chromium in 180, 192 and 512 px into
+`public/` and in 1024 px into the iOS asset catalog, and copies `favicon.svg`. The PNG files have no alpha channel. They
+are committed, so a build doesn't need a browser.
 
 ## CI
 
@@ -92,7 +140,7 @@ GitHub Actions. The repository is public, so standard runners are free, macOS in
 
 | Workflow | Trigger | Runner | Steps |
 | -------- | ------- | ------ | ----- |
-| `ci.yml`, job `check` | Every PR, push to `main` | `ubuntu-latest` | `npm ci`, `npx playwright install --with-deps chromium webkit`, `npm run check`; uploads the Playwright report on failure |
+| `ci.yml`, job `check` | Every PR, push to `main` | `ubuntu-latest` | `npm ci`, `npx playwright install --with-deps chromium webkit firefox`, `npm run check`; uploads the Playwright report on failure |
 | `ci.yml`, job `deploy` | Push to `main`, after `check` | `ubuntu-latest` | Uploads `dist/web` with `upload-pages-artifact`, then `deploy-pages` |
 | `ios.yml` | Push to `main`; PRs that change `ios/`, `capacitor.config.ts`, `package-lock.json`, `src/platform/` or the workflow; by hand | `xcode-27` | `npm ci`, `npm run ios:sync`, `xcodebuild` for the simulator with `CODE_SIGNING_ALLOWED=NO` |
 

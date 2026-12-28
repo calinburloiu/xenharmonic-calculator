@@ -41,15 +41,17 @@ export function centsOfSteps(steps: number, edo: number): number;
 
 `centsOf` must work where `Number(r.numerator)` is `Infinity`:
 
-- **Near the unison**, when `|n − d| × 8 < d`: take `n − d` exactly, divide it by `d` with 64 extra bits, and use
-  `Math.log1p`. This keeps the precision of tiny commas. If the result underflows, return `±Number.MIN_VALUE`: only
-  `1/1` has the size 0.
-- **Otherwise**: with `e = bitLength(n) − bitLength(d)`, divide after scaling so that the quotient has about 64 bits,
-  convert it to a double, and add `e` to its log2.
-- The error is under 1e-9¢, and powers of 2 are exact multiples of 1200.
+- With `e = bitLength(n) − bitLength(d)`, divide after scaling so that the quotient has about 64 bits, convert it to a
+  double, and add `e` to its log2. The error is under 1e-9¢, and powers of 2 are exact multiples of 1200.
+- If the result is 0 but `n ≠ d`, return `±Number.MIN_VALUE`: only `1/1` has the size 0, and the sign of a tiny comma is
+  right.
+- It doesn't reduce the ratio: for the largest power that takes 4.6 s. So `4/3` and `12/9` may differ in the last bit.
 
-`edoSizeOf` computes `s = cents × edo / 1200`, `steps = Math.round(s)`, `offset = (s − steps) × 1200 / edo`. In this
-order the octave has an offset of exactly 0 in every EDO.
+`edoSizeOf` computes `s = cents × edo / 1200`, `steps = Math.round(s)`, `offset = (s − steps) × 1200 / edo`. Then:
+
+- If `steps` isn't 0 and the offset is under 1e-9¢, the offset is 0. Otherwise `27\31` in 31-EDO would show `+0.0¢`,
+  which means "not zero". With 0 steps the offset stays, because it is a tiny comma.
+- `steps` is never `-0`, which `Intl.NumberFormat` prints as `-0`.
 
 ## Limits: `limits.ts`
 
@@ -62,9 +64,10 @@ order the octave has an offset of exactly 0 in every EDO.
 | Ratios in a chord | 32 | Loudness, polyphony |
 | Trial division | Primes under 1,000,000 | See below |
 
-Results have no limit of their own: with these inputs they are always exact (`RAT-10`). WebKit and Firefox throw above
-2^20 bits, so raising the first two limits needs a new check of their product. A result with more than 60 digits can't
-be sent to a tab; use `canBeInput(r: Ratio): boolean`.
+The limits a user meets are in the requirements: `UNIT-3`, `TO-1`, `OPS-2`, `CHD-1` and `RAT-10`. Results have no limit
+of their own: with these inputs they are always exact (`RAT-10`). WebKit and Firefox throw above 2^20 bits, so raising
+the first two limits needs a new check of their product. A result with more than 60 digits can't be sent to a tab; use
+`canBeInput(r: Ratio): boolean`.
 
 ## Text input: `input.ts`
 
@@ -84,12 +87,14 @@ export function parseDecimalInRange(text: string, min: number, max: number): Par
 export function parseRatioText(
   t: RatioText,
 ): Parsed<Ratio, { readonly field: 'numerator' | 'denominator'; readonly error: IntegerError }>;
-/** For pasted text: "5/4", " 5 : 4 ". Undefined if it isn't a ratio. Doesn't reduce. */
-export function parsePastedRatio(text: string): RatioText | undefined;
+/** For pasted text: "5/4", " 5 : 4 ". Doesn't reduce. */
+export function parsePastedRatio(text: string): Parsed<RatioText, 'notARatio' | 'tooLong'>;
 ```
 
-Parsers trim spaces and accept both `-` and `−` (U+2212) where negative numbers are allowed. If both numbers of a ratio
-are wrong, the error is about the numerator. The UI turns error codes into the texts of the UX documents.
+Parsers trim spaces and accept both `-` and `−` (U+2212) where negative numbers are allowed. A decimal may start or end
+with its separator: `15.` is 15 and `.5` is 0.5. A pasted ratio is `tooLong` if it has the form of a ratio but a number
+of more than 60 digits. If both numbers of a ratio are wrong, the error is about the numerator. The UI turns error codes
+into the texts of the UX documents.
 
 ## Factorization: `factorization.ts`
 
@@ -124,6 +129,7 @@ export interface Candidate {
   readonly cents: number;
   readonly error: number; // candidate minus target, in cents
 }
+/** For a ratio, only simpler ones are returned: numerator × denominator smaller than that of the reduced target. */
 export type SearchTarget = { readonly cents: number } | { readonly ratio: Ratio };
 
 export const SEARCH_PRIMES: readonly number[]; // 2 to 31
@@ -137,18 +143,21 @@ Algorithm, on plain numbers because the maximum is small:
    cents.
 2. For each of them as the denominator, the matching numerators are a contiguous range of the same list. Both ends of
    the range only move up as the denominator grows, so two indexes walk the list once.
-3. Keep the pairs with gcd 1. The tolerance is inclusive, with 1e-9¢ of slack.
+3. Keep the pairs with gcd 1, and for a target ratio those that are simpler than it (`TO-1`). The tolerance is
+   inclusive, with 1e-9¢ of slack.
 4. Sort. **Simplest**: ascending numerator × denominator (Tenney height). **Closest**: ascending absolute error, then
    simplest. Numerator × denominator, then the numerator, break ties, so the order is always the same.
 
 With S numbers and C matches the cost is O(S + matches before the gcd test + C log C). S is 73 with the defaults and
-1778 in the worst case. All candidates are returned; the UI shows 50 at a time. A target ratio may be its own candidate,
-with an error of exactly 0. Set an error below 1e-9¢ to 0 for a target in cents.
+1778 in the worst case. All candidates are returned; the UI shows 50 at a time. A target ratio is never its own
+candidate, and `1/1` has none. For a target in cents, set an error below 1e-9¢ to 0.
 
 | Target | Candidates | Simplest first | Closest first |
 | ------ | ---------- | -------------- | ------------- |
 | 400¢ | 10 | `5/4` −13.7, `33/26` +12.7, `44/35` −3.8, `49/39` −4.8, `63/50` +0.1 | `63/50`, `121/96` +0.7, `125/99` +3.7 |
 | `7\31` (271.0¢) | 9 | `7/6` −4.1, `33/28` +13.5, `64/55` −8.6, `65/56` −13.0, `75/64` +3.6 | `117/100` +0.8, `90/77` −0.9, `75/64` |
+| `729/512` (611.7¢) | 9 | `10/7` +5.8, `56/39` +14.6, `63/44` +9.7, `64/45` −2.0, `77/54` +2.5 | `64/45`, `91/64` −2.4, `77/54` |
+| `45/32` (590.2¢) | 1 | `7/5` −7.7 | The same |
 | `531441/524288` (23.5¢) | 15 | `49/48` +12.2, `50/49` +11.5, `55/54` +8.3, `56/55` +7.7, `64/63` +3.8 | `78/77` −1.1, `81/80` −2.0, `66/65` +3.0 |
 
 Measured in WebKit and Chromium on an Apple silicon Mac: 1 ms with the defaults, at most 16 ms in the worst case (all 11
@@ -183,7 +192,7 @@ export interface BaseNote {
   readonly frequency: number; // Hz
 }
 export function baseFrequencyOf(base: BaseNote): number; // 12-EDO from A4; C4 is 261.63 Hz by default
-/** Frequencies of 1/1 and the given sizes, ascending, without duplicates. */
+/** Frequencies of 1/1 and the given sizes, ascending. Sizes closer than 1e-9 cents are one note. */
 export function chordFrequencies(baseFrequency: number, cents: readonly number[]): readonly number[];
 export function audibility(frequencies: readonly number[]): 'audible' | 'tooLow' | 'tooHigh'; // 20 Hz to 20 kHz
 ```

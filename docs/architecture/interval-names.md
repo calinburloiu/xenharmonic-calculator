@@ -69,7 +69,7 @@ export class NameIndex {
 }
 ```
 
-`lookUp`, in this order:
+`lookUp` finds a ratio that isn't listed in another octave or direction (`NAME-6`), in this order:
 
 1. Reduce. Below `1/1`, invert and set `descending`.
 2. If that ratio is listed, return it with 0 octaves. The list goes up to `49/1`, and 114 of its intervals are an octave

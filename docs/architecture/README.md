@@ -34,19 +34,21 @@ One npm package. The folders under `src/` are layers, and lint rules enforce who
 
 ```text
 data/xen-wiki/        source data and the generated interval-names.json (CC BY-NC-SA)
+dev/                  component page, for development only
 docs/
 ios/                  Xcode project created by Capacitor, committed
 public/               icons
-scripts/              Node scripts in TypeScript, run directly with `node`
+scripts/              Node scripts in TypeScript, run directly with `node`: names, icons
 src/
   core/               ratio.ts, interval-size.ts, ... with *.test.ts next to each file
     state/            app-state.ts, parse-state.ts
   platform/           ports.ts, web-clipboard.ts, web-audio-player.ts, ...
   ui/                 one file per component, xc-ratio.ts, with *.browser.test.ts; tokens.css
-  app/                main.ts, xc-app.ts, store.ts, navigation.ts, visible-area.ts
+  app/                main.ts, page.css, xc-app.ts, store.ts, navigation.ts, visible-area.ts
 tests/
   e2e/                Playwright, against the built web app
   ios/                Maestro flows, against the app in a simulator
+  support/            fake services, shared by component tests and the component page
 index.html
 capacitor.config.ts
 ```
