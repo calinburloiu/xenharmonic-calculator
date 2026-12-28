@@ -60,7 +60,8 @@ Where the ratios are wide, `−` and `+` are at the sides of the number.
   the operands is hidden. Long numbers are cut as in a [row](ratio-component.md#row).
 - **Invalid operand**: no ratio. After the equals sign: `Complete the first ratio.`, `Complete the second ratio.` or
   `Complete the exponent.` The operand itself says what is wrong.
-- The result's menu also offers Operations under Send to, which makes it the first ratio.
+- The result's menu also offers Operations under Send to, which makes it the first ratio. The tab doesn't change then,
+  so the focus returns to the menu button.
 
 ## Accessibility
 

@@ -87,8 +87,8 @@ the iPhone app: 474 px upright and 155 px on its side. In Safari it is less, 395
 - **Operations, Chord**: as upright, with one column in Chord.
 - **Sheets**: the title is visually hidden, and Close is at the top right beside the content. The name search has the
   field at the left and the list at the right.
-- Under 88 px, which happens only in Safari, the box and the line don't both fit. The box has priority, and the line is
-  hidden until the keyboard closes.
+- Under 88 px, the box and the line don't both fit. The box has priority, and the line is hidden. This was measured only
+  in Safari, when the phone is turned while the keyboard is open.
 
 A phone narrower than 640 px on its side (568×320) keeps one column. There, From Ratio and To Ratio show the box, but
 not the size, while the keyboard is open.

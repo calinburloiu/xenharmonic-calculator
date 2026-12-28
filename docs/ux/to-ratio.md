@@ -65,7 +65,7 @@ Changes apply at once. A wrong value shows its error under the field, and the se
 
 | When | Header | Text |
 | ---- | ------ | ---- |
-| Nothing found | `No ratio near 1\31` | `Allow a larger tolerance, more primes or a higher maximum.` |
+| Nothing found (the example has ±2¢ and primes 2–5) | `No ratio near 1\31` | `Allow a larger tolerance, more primes or a higher maximum.` |
 | Nothing simpler than a ratio | `No simpler ratio near 5/4` | `A larger tolerance, more primes or a higher maximum may find one.` For `1/1`: `1/1 is the simplest ratio.` |
 | Invalid input | None | `Enter a size to see the ratios near it.` |
 
