@@ -1,0 +1,44 @@
+# Typing, stepping and playing keep the on-screen keyboard open, upright and on its side, and the box in use and the size
+# stay visible (RAT-2, RAT-3, RAT-9, PLT-5)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- assertVisible: "Play 3/2, 702\\.0 cents"
+- tapOn: "Numerator"
+- inputText: "5"
+- tapOn: "Denominator"
+- inputText: "4"
+- assertVisible: "Play 5/4, 386\\.3 cents"
+- tapOn: "Increase denominator"
+- assertVisible: "Play 5/5, 0\\.0 cents"
+- tapOn: "Decrease denominator"
+- tapOn: "Play 5/4, 386\\.3 cents"
+- takeScreenshot: ratio-playing
+- waitForAnimationToEnd
+- assertVisible: "Done" # the bar above the keyboard
+- takeScreenshot: ratio-keyboard
+- eraseText: 1
+- assertVisible: "Enter a number\\."
+- waitForAnimationToEnd
+- takeScreenshot: ratio-empty
+- inputText: "4"
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: ratio-on-its-side-turned
+- tapOn: "Numerator"
+- inputText: "7"
+- tapOn: "Play 7/4, 968\\.8 cents"
+- takeScreenshot: ratio-on-its-side-playing
+- tapOn: "Increase numerator"
+- assertVisible: "Play 8/4, 1200\\.0 cents"
+- assertVisible: "Done"
+- waitForAnimationToEnd
+- takeScreenshot: ratio-on-its-side
+- tapOn: "Done"
+- waitForAnimationToEnd
+- takeScreenshot: ratio-on-its-side-closed
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- takeScreenshot: ratio-closed

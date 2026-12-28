@@ -80,5 +80,6 @@ iPhones with a Dynamic Island show the audio indicator, and other apps' music pa
 | ---- | --- |
 | `schedule`, `chordFrequencies`, `audibility` | Unit tests |
 | Player state, one sound at a time, resume, suspend | Browser tests with `FakeAudioContext` from `tests/support/`: the test controls its state and time, and can render what was scheduled. The constructor takes the function that creates contexts |
+| Play buttons: what they ask for, when they stop | Component tests with `FakePlayer` from `tests/support/`, which plays nothing |
 | Timbre: partials at multiples of the frequency, no sample above 1, no click at the end | Browser tests that render with `OfflineAudioContext` |
 | Whether it sounds good; mute switch, phone call, headphones | The owner, on a phone. No agent can check these |
