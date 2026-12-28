@@ -14,7 +14,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `@types/node` | 24 | For `scripts/` and the configuration files |
 | `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-lit`, `eslint-plugin-wc`, `eslint-plugin-license-header` | 10.17, 10.0, 8.77, 2.4, 3.1, 0.9 | |
 | `prettier` | 3.10 | 120 columns, single quotes. Markdown is excluded, because Prettier would pad the tables; so are `data/` and `docs/` |
-| `fast-check` | 5.0 | Import with `import * as fc` |
+| `fast-check` | 5.0 | Import with `import * as fc`. `fc.assert` always returns a promise: await it. A predicate that uses `expect` needs a block body, because a returned assertion is taken for a promise |
 | `@capacitor/core`, `cli`, `ios`, `preferences` | 9.2, 9.2, 9.2, 9.0 | |
 | `@fontsource-variable/archivo` | 6.0 | |
 
