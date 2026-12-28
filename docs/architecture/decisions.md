@@ -88,6 +88,7 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
 - The algorithms for sizes, normalizing and chord ratios, with 20,000 random cases each, and the timings in
   [Domain core](domain.md).
 - The job `check` runs on GitHub's `ubuntu-latest`, with the browser tests in all three browsers, in about a minute.
+- A push to `main` deploys to GitHub Pages, and the live page shows the app in Chromium and WebKit without errors.
 - The timbre never exceeds the peak of 1, from 30 Hz to 12 kHz and with 33 notes, in Chromium, WebKit and Firefox.
 - A page in `dev/` works on the dev server in the three browsers and leaves no trace in the production build. The app
   builds with the deployment target 16.4.
@@ -103,6 +104,5 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
 | Firefox and Chrome on Android, with the keyboard | By hand | The keyboard rule needs a layout height that the keyboard doesn't change |
 | VoiceOver | The owner's phone | |
 | An update of the installed web app on an iPhone | The owner's phone, after the second release | The new version starts at the next launch |
-| The deployment to GitHub Pages | The first push to `main` that deploys | |
 | Speed on a phone | The owner's phone | The worst case took 16 ms on a Mac; lower the largest maximum |
 | Android | When it is added | See [Platform](platform.md#adding-android) |
