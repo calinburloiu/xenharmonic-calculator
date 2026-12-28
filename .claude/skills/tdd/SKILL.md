@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: The strict red/green/refactor cycle that all production code in this repository follows. Use before writing or changing any logic, including bug fixes and review fixes.
+description: The strict red/green/refactor cycle that all logic in this repository follows. Use before writing or changing any logic, including bug fixes and review fixes.
 ---
 
 # Test Driven Development
@@ -19,6 +19,9 @@ Never:
 - write logic without a preceding failing test,
 - commit red production code,
 - mix refactoring with behavioral changes.
+
+Configuration, styles, static markup and generated files aren't logic. Don't write tests that only repeat them: their
+check is the "Done when" of the issue, automated where that makes sense, for example with an end-to-end test.
 
 A bug fix starts with a test that reproduces the bug. Name the requirement ID in the test when it checks one, e.g.
 `describe('chord ratio (CHD-4)')`.

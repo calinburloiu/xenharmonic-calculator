@@ -17,8 +17,10 @@ All agents post from the owner's account. Start every issue comment, PR comment 
 ## Branches and PRs
 
 - Branch: `<issue number>-<short-slug>`, e.g. `12-chord-ratio`, from an up-to-date `main`.
-- If the previous PR is not merged yet, branch from its branch and set that branch as the base of the PR (a stacked PR).
-  When the lower PR is merged, rebase onto `main` and change the base to `main`.
+- Stacked PR, only when the Manager says so because the previous PR can't be merged yet: branch from its branch and set
+  that branch as the base. After the lower PR is merged by squash, run
+  `git rebase --onto origin/main <lower branch> <your branch>` and change the base to `main`. A plain rebase would replay
+  the lower PR's commits.
 - One issue per PR. The PR body says what changed and how it was tested, and has `Closes #<issue>`.
 - A PR that turns out too big to review comfortably goes back to the Manager, who splits the issue.
 
@@ -30,12 +32,13 @@ GitHub doesn't let an account approve or request changes on its own PR. So submi
 - `[Reviewer] Verdict: approved` or `[Reviewer] Verdict: changes requested`
 - `[QA] Verdict: passed` or `[QA] Verdict: failed`
 
-A verdict is valid only for the commit it was given on, so name that commit in the review.
+A verdict names the commit it was given on. After new commits, the Reviewer looks at those commits only and gives a new
+verdict. QA repeats only what they could have affected; if that is nothing, the Manager says so in a comment.
 
-Answer every inline comment in its thread: with the commit that fixes it, or with the reason not to change the code. The
-agent who opened a thread resolves it.
+Answer every inline comment in its thread, and every numbered QA problem by its number: with the commit that fixes it, or
+with the reason not to change the code. The agent who opened a thread resolves it.
 
 ## Merging
 
 Only the Manager merges, by squash, once all of these hold for the latest commit: CI is green, the Reviewer approved,
-QA passed, and no thread is unresolved.
+no thread is unresolved, and QA passed or the Manager's comment says that no QA is needed.

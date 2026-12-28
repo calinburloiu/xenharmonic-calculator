@@ -12,7 +12,7 @@ Automated tests already check the logic. QA looks for what they miss: layout, fl
 | The PR changes | Test |
 | -------------- | ---- |
 | Anything visible | Web, at 390×844, 320×568 and 1280×800, light and dark |
-| Keyboard, clipboard, storage, sound, safe areas, sheets, `ios/`, `src/platform/` | Also the iPhone app |
+| Keyboard, clipboard, storage, sound, safe areas, sheets, `ios/`, `src/platform/` | Also the iPhone app, once `ios/` exists |
 | Only `src/core/`, documents or CI | Nothing by hand |
 
 Test the web with Chromium and WebKit: iPhones use WebKit.
@@ -22,8 +22,8 @@ Test the web with Chromium and WebKit: iPhones use WebKit.
 Run `npm run build` and `npx vite preview`, and drive the page with a Playwright script in a temporary folder outside the
 repository. Find elements by role and accessible name; the names are in `docs/ux/`. Take screenshots and look at them.
 
-Compare each screen with its sketch in `docs/ux/sketches/`, opened at the same size. If a sketch and a document
-disagree, the document is right.
+Compare each screen with its sketch in `docs/ux/sketches/`, opened in the browser at the same size. Don't read the sketch
+files as text: they contain a font. If a sketch and a document disagree, the document is right.
 
 ## iPhone
 
@@ -45,10 +45,10 @@ Check numbers against a calculation of your own, not against the app.
 ## Can't be tested by an agent
 
 How it sounds, the mute switch, phone calls, speed on a real phone. List them in the report for the owner if the PR
-affects them.
+affects them; they don't affect the verdict.
 
 ## Lessons learned
 
-Add what cost you time, in a line or two. Remove what is no longer true.
+What cost earlier QA agents time, in a line or two each. The Manager keeps this list and removes what is no longer true.
 
 - _None yet._

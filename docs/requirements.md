@@ -21,13 +21,20 @@ How it looks and behaves is in [`ux/`](ux/README.md); how it is built is in [`ar
 ## Platforms (`PLT`)
 
 - **PLT-1** The app is client-only. There is no server and no account.
-- **PLT-2** It runs in current desktop and mobile web browsers, served from the repository's GitHub Pages.
+- **PLT-2** It runs in the current versions of Safari, Chrome, Edge and Firefox, on desktop and mobile, served from the
+  repository's GitHub Pages.
 - **PLT-3** It runs as an iPhone app. iPad works, but is not tested separately.
 - **PLT-4** Android can be added later with little effort.
 - **PLT-5** The primary form factor is a phone held in one hand. Desktop is supported with the same UI.
 - **PLT-6** The app works offline. The web version can be installed as a PWA.
 - **PLT-7** App Store distribution is out of scope: there is no paid Apple Developer account. The iPhone app targets the
   simulator and the owner's own phone.
+
+## General (`GEN`)
+
+- **GEN-1** Everything can be used with a keyboard and with a screen reader, and meets WCAG 2.2 level AA.
+- **GEN-2** There is a light and a dark theme, which follow the system.
+- **GEN-3** The app is in English only.
 
 ## Ratio component (`RAT`)
 
@@ -56,7 +63,7 @@ The ratio component is reusable and appears in every tab.
 - **UNIT-1** A toolbar option sets globally how interval sizes are shown: in cents, or in steps of an EDO.
 - **UNIT-2** In an EDO, the size is the nearest whole number of steps and the offset from it in cents. `3/2` in 31-EDO is
   `18\31 +5.2¢`.
-- **UNIT-3** The user can enter any EDO. The toolbar remembers the 5 most recently used, initially 12, 31 and 72.
+- **UNIT-3** The user can enter any EDO from 1 to 9999. The toolbar remembers the 5 most recently used, initially 12, 31 and 72.
 
 ## From Ratio tab (`FROM`)
 
@@ -72,6 +79,7 @@ Converts a ratio to the logarithmic musical space.
 Finds just intonation ratios that approximate an input.
 
 - **TO-1** The input is one of: cents, steps of a chosen EDO, or another ratio (to find a simpler approximation of it).
+  Cents and steps go from 0 to ten octaves. A descending interval can be entered only as a ratio.
 - **TO-2** It lists several candidate ratios, each with its error in cents: the candidate's size minus the input's.
 - **TO-3** Each candidate expands to show its factorization and its names, if any.
 - **TO-4** The search settings are hidden until the user opens them:
@@ -89,21 +97,22 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
 - **OPS-2** The operations are:
     - **Multiplication** (adds the intervals): the second operand is a ratio.
     - **Division** (subtracts the intervals): the second operand is a ratio.
-    - **Power** (multiplies the interval by an integer): the second operand is an integer, which may be zero or negative.
+    - **Power** (multiplies the interval by an integer): the second operand is an integer, −999 to 999.
 - **OPS-3** The result is shown below as a read-only ratio.
 
 ## Chord tab (`CHD`)
 
-- **CHD-1** The user edits a scrollable list of ratios: add, change and remove.
+- **CHD-1** The user edits a scrollable list of up to 32 ratios: add, change and remove.
 - **CHD-2** Every ratio is measured from `1/1`, which is implicit: it always belongs to the chord and is not in the list.
-- **CHD-3** A pane below the list shows the chord ratio. `5/4` and `3/2` give `4:5:6`.
+- **CHD-3** A pane that stays visible shows the chord ratio. `5/4` and `3/2` give `4:5:6`.
 - **CHD-4** The chord ratio is reduced, in ascending order, and lists equal ratios once.
 - **CHD-5** The chord ratio can be copied as text.
 - **CHD-6** The chord can be played, together or one note at a time.
 
 ## Sound (`SND`)
 
-- **SND-1** Any ratio, candidate or chord can be played with a decent timbre, rich enough in harmonics to hear beating.
+- **SND-1** Any ratio, candidate or chord whose notes are audible can be played. The timbre has at least 8 harmonics, so
+  that beating can be heard. The owner judges by ear whether it sounds good.
 - **SND-2** Notes play together or one at a time (arpeggio).
 - **SND-3** The base note, which sounds as `1/1`, is configurable as a note name with an A4 reference frequency, or as a
   frequency in Hz. The default is C4 with A4 = 440 Hz.
@@ -120,6 +129,8 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
 - **NAME-4** The app links to the wiki's page of the interval where there is one.
 - **NAME-5** The names are licensed under CC BY-NC-SA 4.0. The app credits the wiki, links to the license, says that the
   data was changed, and ships the names as a separate data file. The app stays free and non-commercial.
+- **NAME-6** A ratio that isn't in the gallery shows the names of the same interval in another octave or direction, if there
+  are any, and says so: `27/8` is an octave above `27/16`.
 
 ## Settings and state (`SET`)
 
@@ -140,5 +151,6 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
 | ----- | -------- |
 | `Int`, which overflows from 3^20 | Exact at any size (`RAT-10`) |
 | `normalize` leaves a ratio already inside the octave unreduced | Normalize always reduces (`RAT-7`) |
+| `invert` is the complement to the octave: `5/4` gives `8/5`. Swapping the numbers is called `reverse` | Invert swaps the numbers: `5/4` gives `4/5` (`RAT-7`) |
 | `*(n)` fails for a negative `n` | Negative powers are valid (`OPS-2`) |
 | `harmonicSeriesOf` takes `1/1` only if given, and keeps the input order | `1/1` is implicit, the order is ascending (`CHD-2`, `CHD-4`) |
