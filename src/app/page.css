@@ -1,0 +1,23 @@
+@import '@fontsource-variable/archivo/standard.css';
+@import '../ui/tokens.css';
+
+/* The background is --xc-ground, which can't be read here */
+html {
+  background: #dde9e3;
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    background: #0f2520;
+  }
+}
+
+/* iOS only: 1rem follows the text size set in the system */
+@supports (-webkit-touch-callout: none) {
+  html {
+    font: -apple-system-body;
+  }
+}

@@ -24,4 +24,6 @@ const statePort = new LocalStorageState();
 const store = new Store(parseState(await statePort.load()));
 saveChanges(store, statePort);
 
-document.body.append(document.createElement('xc-app'));
+const app = document.createElement('xc-app');
+app.store = store;
+document.body.append(app);

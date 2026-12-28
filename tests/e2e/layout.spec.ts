@@ -1,0 +1,107 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+const TABS = ['From Ratio', 'To Ratio', 'Operations', 'Chord'];
+
+async function open(page: Page, width: number, height: number, textSize: string): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await page.goto('./#/operations'); // the longest name
+  // What the text size in the settings of the browser changes
+  await page.addStyleTag({ content: `html { font-size: ${textSize} }` });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  return box!;
+}
+
+/** Each tab's link is a big enough target, inside the window, beside the one before, and shows all its text. */
+async function expectLinksToFit(page: Page): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  let end = 0;
+  for (const name of TABS) {
+    const link = page.getByRole('link', { name });
+    const box = await boxOf(link);
+    expect(box.x).toBeGreaterThanOrEqual(end);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    expect(await link.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    end = box.x + box.width;
+  }
+  expect(end).toBeLessThanOrEqual(width);
+}
+
+test.describe('the layout holds (PLT-5)', () => {
+  for (const textSize of ['100%', '200%']) {
+    for (const [width, height] of [
+      [320, 640],
+      [390, 844],
+    ] as const) {
+      test(`${width}×${height}, text at ${textSize}: tabs at the bottom`, async ({ page }) => {
+        await open(page, width, height, textSize);
+
+        const heading = page.getByRole('heading', { name: 'Operations' });
+        await expect(heading).toBeInViewport({ ratio: 1 });
+        expect(await heading.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+        await expectLinksToFit(page);
+        const main = await boxOf(page.getByRole('main'));
+        const tabs = await boxOf(page.getByRole('navigation', { name: 'Tabs' }));
+        expect(main.y + main.height).toBeCloseTo(tabs.y, 0);
+        expect(tabs.y + tabs.height).toBeCloseTo(height, 0);
+      });
+    }
+
+    for (const [width, height, barHeight, hasAppName] of [
+      [640, 360, 48, false],
+      [844, 390, 48, false],
+      [840, 1000, 64, false],
+      [1280, 800, 64, true],
+    ] as const) {
+      test(`${width}×${height}, text at ${textSize}: tabs at the top`, async ({ page }) => {
+        await open(page, width, height, textSize);
+
+        await expectLinksToFit(page);
+        const main = await boxOf(page.getByRole('main'));
+        const tabs = await boxOf(page.getByRole('navigation', { name: 'Tabs' }));
+        expect(main.y).toBeCloseTo(barHeight, 0);
+        expect(main.y + main.height).toBeCloseTo(height, 0);
+        expect(tabs.y + tabs.height).toBeLessThanOrEqual(main.y);
+        await expect(page.getByText('Xenharmonic Calculator')).toBeVisible({ visible: hasAppName });
+      });
+    }
+  }
+});
+
+test('the page has the colour of the app around it, in both themes (GEN-2)', async ({ page }) => {
+  const backgroundOf = (selector: string) =>
+    page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);
+  await page.goto('./');
+
+  const colours = [];
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    const colour = await backgroundOf('xc-app');
+    expect(await backgroundOf('html')).toBe(colour);
+    colours.push(colour);
+  }
+  expect(colours[0]).not.toBe(colours[1]);
+});

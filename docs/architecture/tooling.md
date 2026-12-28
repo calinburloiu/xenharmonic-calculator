@@ -86,6 +86,11 @@ add. ESLint ignores what `.gitignore` lists, and `data/`, because the interval n
 - Follow the `tdd` skill. Name the requirement ID in the test title.
 - Playwright projects: `chromium-phone`, `webkit-phone`, `chromium-desktop`, `firefox-desktop`. All run the same tests.
   Playwright can't emulate a phone in Firefox. Edge has the engine of Chrome and isn't tested separately.
+- **WebKit's mouse can miss.** On a Mac, Playwright 1.66.1 sent every click in WebKit to a wrong place, also on a page
+  with only a link. Touch works. So end-to-end tests use `press` from `tests/e2e/fixtures.ts`, which taps on the phone
+  projects and clicks on the others, and component tests call `click()` of the element, not of the locator.
+- `toHaveFocus` of Vitest stops at the outermost shadow root; use `focusedElement()` from `tests/support/focus.ts`.
+  Don't call `history.back()` in a component test: if the entry is missing, it closes the page of the test runner.
 - Headless WebKit always refuses the clipboard, so successful copy and paste is tested in Chromium and Firefox, and the
   refusal in WebKit. Call `grantPermissions` for the clipboard only in Chromium, which needs it: Firefox knows neither
   `clipboard-read` nor `clipboard-write`, WebKit doesn't know `clipboard-write`, and an unknown permission throws.

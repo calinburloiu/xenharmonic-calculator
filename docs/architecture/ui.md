@@ -11,8 +11,8 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | Tag | What it is | Properties | Events |
 | --- | ---------- | ---------- | ------ |
 | `xc-app` | Shell: owns the store, contexts, tabs, sheets' history, visible area | | |
-| `xc-toolbar` | Tab name, unit button, settings button | `heading` | `xc-open-unit`, `xc-open-settings` |
-| `xc-tab-bar` | Links to the four tabs | `current: TabId` | none, they are links |
+| `xc-toolbar` | Tab name, unit button, settings button, and a slot for the tabs. Method `focusHeading()` | `heading` | `xc-open-unit`, `xc-open-settings` |
+| `xc-tab-bar` | Links to the four tabs: at the bottom, or in the toolbar where the app is wide | `current: TabId` | none, they are links |
 | `xc-unit-sheet` | Interval size unit | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-settings-sheet` | Base note, play mode, about | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
@@ -160,10 +160,15 @@ tab, the stored tab opens.
 `src/app/navigation.ts` is the only code that touches `history` and `location`. No router library.
 
 - Tabs are links, so changing tab adds a history entry. An unknown hash is replaced by the current tab.
+- `xc-app` handles a plain tap on a tab link itself, with `Navigation.open`. So every `hashchange` comes from something
+  else, such as Back. A tap with a modifier key is left to the browser, which opens a new window, for example.
+- `xc-app` has two `xc-tab-bar` elements, one in the toolbar and one at the bottom, and hides one with `display: none`.
+  So the order of the focus is right in both layouts.
 - **Only the active tab is in the DOM.** Leaving a tab stops its sound and forgets what isn't in the state: the scroll
   position, the open row, Undo, whether the search settings are open.
-- When the tab changes and the focus isn't on a tab link (Send to, browser Back), focus the heading in the toolbar,
-  which has `tabindex="-1"`. Otherwise the focus is lost with the old tab. Don't focus a box: that opens the keyboard.
+- When the tab changes without a tap on a tab link (Send to, browser Back), focus the heading in the toolbar, which has
+  `tabindex="-1"`. Otherwise the focus is lost with the old tab. Don't focus a box: that opens the keyboard. Where the
+  focus is doesn't tell a tap from Back, because WebKit doesn't focus a link when it is tapped.
 - **A sheet is a history entry** with the same URL, so browser Back closes it. Only one sheet is open at a time, and
   `xc-app` remembers it:
 
@@ -251,7 +256,10 @@ Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
 ## Styles
 
 - `src/app/page.css` styles the page itself: the fonts, the background of `html`, and its font size. The background is
-  written there as a colour for each theme, because `html` can't read the tokens of `xc-app`.
+  written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
+  the page has its colour before the script runs.
+- `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring), `tabStyles` (the scroller of a
+  tab), and `WIDE` and `LOW`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

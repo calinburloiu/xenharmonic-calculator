@@ -14,12 +14,104 @@
  *    limitations under the License.
  */
 
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
+import { INITIAL_STATE, type TabId } from '../core/state/app-state.ts';
+import { focusedElement } from '../../tests/support/focus.ts';
+import '../ui/tokens.css';
+import { Store } from './store.ts';
 import './xc-app.ts';
 
-it('shows the name of the app', async () => {
-  document.body.append(document.createElement('xc-app'));
+const TAB_TAGS = ['xc-from-tab', 'xc-to-tab', 'xc-operations-tab', 'xc-chord-tab'];
 
-  await expect.element(page.getByRole('heading', { name: 'Xenharmonic Calculator' })).toBeVisible();
+let address: string;
+
+beforeEach(() => {
+  address = location.href;
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  history.replaceState(null, '', address);
+});
+
+async function start(tab: TabId) {
+  const app = document.createElement('xc-app');
+  app.store = new Store({ ...INITIAL_STATE, tab });
+  document.body.append(app);
+  await app.updateComplete;
+  return {
+    store: app.store,
+    openTabs: () => TAB_TAGS.filter((tag) => app.shadowRoot?.querySelector(tag)),
+  };
+}
+
+const heading = (name: string) => page.getByRole('heading', { name, level: 1 });
+const link = (name: string) => page.getByRole('link', { name });
+/** Not `locator.click()`, which can miss in WebKit: see docs/architecture/tooling.md. */
+const tap = (name: string) => (link(name).element() as HTMLElement).click();
+
+describe('xc-app', () => {
+  it.each([
+    ['from', 'From Ratio', 'xc-from-tab'],
+    ['to', 'To Ratio', 'xc-to-tab'],
+    ['operations', 'Operations', 'xc-operations-tab'],
+    ['chord', 'Chord', 'xc-chord-tab'],
+  ] as const)('has only the active tab in the DOM: %s', async (tab, name, tag) => {
+    const { openTabs } = await start(tab);
+
+    expect(openTabs()).toEqual([tag]);
+    await expect.element(heading(name)).toBeInTheDocument();
+    await expect.element(link(name)).toHaveAttribute('aria-current', 'page');
+    expect(focusedElement()).toBe(document.body);
+  });
+
+  it('opens the tab whose link is tapped, and leaves the focus alone', async () => {
+    const { store, openTabs } = await start('from');
+
+    tap('Chord');
+
+    await expect.element(heading('Chord')).toBeInTheDocument();
+    expect(openTabs()).toEqual(['xc-chord-tab']);
+    expect(store.state.tab).toBe('chord');
+    expect(location.hash).toBe('#/chord');
+    expect(focusedElement()).not.toBe(heading('Chord').element());
+  });
+
+  it('focuses the heading when the tab changes in another way', async () => {
+    await start('from');
+
+    location.hash = '#/to';
+
+    await expect.element(heading('To Ratio')).toBeInTheDocument();
+    await expect.poll(focusedElement).toBe(heading('To Ratio').element());
+  });
+
+  it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a tap with %s to the browser', async (key) => {
+    const { store } = await start('from');
+    let handled: boolean | undefined;
+    const onClick = (event: Event): void => {
+      handled = event.defaultPrevented;
+      event.preventDefault(); // or the browser opens a window
+    };
+    window.addEventListener('click', onClick, { once: true });
+
+    link('Chord')
+      .element()
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, [key]: true }));
+
+    expect(handled).toBe(false);
+    expect(store.state.tab).toBe('from');
+  });
+
+  it('stops following the address when it is removed', async () => {
+    const { store } = await start('from');
+    document.body.replaceChildren();
+    const changed = new Promise((resolve) => window.addEventListener('hashchange', resolve, { once: true }));
+
+    location.hash = '#/to';
+    await changed;
+
+    expect(store.state.tab).toBe('from');
+  });
 });

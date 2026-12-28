@@ -19,5 +19,5 @@ import { expect, test } from '@playwright/test';
 test('the built app opens in every browser (PLT-2)', async ({ page }) => {
   await page.goto('./');
 
-  await expect(page.getByRole('heading', { name: 'Xenharmonic Calculator' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'From Ratio' })).toBeVisible();
 });
