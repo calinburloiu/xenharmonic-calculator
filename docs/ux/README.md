@@ -77,8 +77,9 @@ pinned to the bottom of the visible area, while the rest scrolls above it: the r
 with ▶ and `+` (Add ratio) in Chord. Sheets end above the keyboard.
 
 How much stays visible is in [the architecture](../architecture/ui.md#on-screen-keyboard). The sketches leave as much as
-the iPhone app: 474 px upright and 155 px on its side. In Safari it is less, 395 px and 55 to 91 px. So on its side
-(under 300 px high) there is room for one box and one line:
+the iPhone app: 474 px upright and 155 px on its side. In Safari it is less: 395 px upright and about 90 px on its side,
+or only about 50 px if the phone is turned while typing or several browser tabs are open. So on its side (under 300 px
+high) there is room for one box and one line:
 
 - The top bar is hidden. Number rows and pinned lines are 44 px high, rulers 22 px.
 - **From Ratio, To Ratio**: the two columns scroll separately, and the left one is as tall as the visible area. The
@@ -87,8 +88,9 @@ the iPhone app: 474 px upright and 155 px on its side. In Safari it is less, 395
 - **Operations, Chord**: as upright, with one column in Chord.
 - **Sheets**: the title is visually hidden, and Close is at the top right beside the content. The name search has the
   field at the left and the list at the right.
-- Under 88 px, the box and the line don't both fit. The box has priority, and the line is hidden. This was measured only
-  in Safari, when the phone is turned while the keyboard is open.
+- **Another EDO** in the unit sheet, under 100 px: the label is visually hidden, and the error takes its place, above
+  the box. Under 88 px, the error is shown as far as there is room beside the box.
+- Under 88 px, the box and the line don't both fit. The box has priority, and the line is hidden.
 
 A phone narrower than 640 px on its side (568×320) keeps one column. There, From Ratio and To Ratio show the box, but
 not the size, while the keyboard is open.

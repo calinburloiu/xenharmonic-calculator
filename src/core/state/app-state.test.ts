@@ -124,8 +124,10 @@ describe('useEdo (UNIT-3)', () => {
     expect(useEdo(settingsWith([12, 31, 72]), 72).recentEdos).toEqual([72, 12, 31]);
   });
 
-  it('replaces the least recently used one by a sixth', () => {
-    expect(useEdo(settingsWith([5, 4, 3, 2, 1]), 6).recentEdos).toEqual([6, 5, 4, 3, 2]);
-    expect(useEdo(settingsWith([5, 4, 3, 2, 1]), 1).recentEdos).toEqual([1, 5, 4, 3, 2]);
+  it('replaces the least recently used one by an eleventh', () => {
+    const ten = settingsWith([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+
+    expect(useEdo(ten, 11).recentEdos).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+    expect(useEdo(ten, 1).recentEdos).toEqual([1, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
   });
 });

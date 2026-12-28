@@ -146,7 +146,7 @@ describe('parseState (SET-1)', () => {
 
   it.each([
     ['only the valid ones, once', [31, 0, '12', 31, 10000, 5.5, 72, null], [31, 72]],
-    ['at most 5', [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5]],
+    ['at most 10', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
     ['the initial ones if none is valid', [0], [12, 31, 72]],
     ['the initial ones if it is not a list', '12', [12, 31, 72]],
   ])('keeps of the recent EDOs %s (UNIT-3)', (_, stored, recentEdos) => {

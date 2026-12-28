@@ -31,7 +31,7 @@ export const MAX_SIZE_OCTAVES = 10;
 export const MAX_CHORD_RATIOS = 32;
 
 /** How many EDOs the toolbar remembers. */
-export const MAX_RECENT_EDOS = 5;
+export const MAX_RECENT_EDOS = 10;
 
 /** Both ends are allowed. */
 export interface Range {

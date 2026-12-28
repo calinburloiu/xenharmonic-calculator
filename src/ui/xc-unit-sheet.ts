@@ -167,9 +167,6 @@ export class XcUnitSheet extends LitElement {
     const other = this.#otherEdo();
     return html`
       <xc-sheet heading="Show interval sizes in">
-        <ul role="list" aria-label="Unit">
-          ${units.map((unit) => this.#renderUnit(unit))}
-        </ul>
         <xc-text-field
           label="Another EDO"
           mode="numeric"
@@ -183,6 +180,9 @@ export class XcUnitSheet extends LitElement {
             Use ${other.ok ? unitName({ kind: 'edo', edo: other.value }) : 'EDO'}
           </button>
         </xc-text-field>
+        <ul role="list" aria-label="Unit">
+          ${units.map((unit) => this.#renderUnit(unit))}
+        </ul>
       </xc-sheet>
     `;
   }

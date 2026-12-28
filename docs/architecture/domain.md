@@ -69,7 +69,7 @@ export function centsOfSteps(steps: number, edo: number): number;
 | EDO | 1 to 9999 | |
 | Size typed in To Ratio | 0 to 12000¢, or 0 to 10 × EDO steps | Ten octaves |
 | Ratios in a chord | 32 | Loudness, polyphony |
-| Recent EDOs | 5 | |
+| Recent EDOs | 10 | |
 | Tolerance of a search | 0.1 to 100¢ | |
 | Maximum of a search | 2 to 10000 | Keeps it immediate |
 | Octave, A4, frequency of the base note | 0 to 8, 200 to 1000 Hz, 20 to 5000 Hz | |

@@ -37,6 +37,13 @@ async function closeWith(page: Page, close: () => Promise<unknown>): Promise<voi
   await expect(html).toHaveAttribute('data-history', 'moved');
 }
 
+async function storeRecentEdos(page: Page, recentEdos: readonly number[]): Promise<void> {
+  await page.addInitScript((recentEdos) => {
+    const settings = { unit: { kind: 'cents' }, recentEdos };
+    localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
+  }, recentEdos);
+}
+
 interface Context {
   readonly page: Page;
   readonly press: (locator: Locator) => Promise<void>;
@@ -167,20 +174,40 @@ for (const [change, move] of [
   });
 }
 
-test('the error of the EDO field can be seen on a phone on its side', async ({ page, press }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.addInitScript(() => {
-    const settings = { unit: { kind: 'cents' }, recentEdos: [12, 19, 31, 53, 72] };
-    localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
+for (const [width, height, fits] of [
+  [390, 844, true],
+  [844, 390, false],
+  [844, 326, false],
+  [667, 375, false],
+  [568, 320, false],
+] as const) {
+  test(`${width}×${height}: another EDO can be used without scrolling, also with ten recent ones (UNIT-3)`, async ({
+    page,
+    press,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await storeRecentEdos(page, [5, 7, 12, 17, 19, 22, 31, 41, 53, 72]);
+    await page.goto('./');
+
+    await press(unitButton(page, 'Cents'));
+
+    const field = page.getByRole('textbox', { name: 'Another EDO' });
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Use EDO' })).toBeInViewport({ ratio: 1 });
+    const last = page.getByRole('button', { name: /^72-EDO/ });
+    if (fits) {
+      await expect(last).toBeInViewport({ ratio: 1 });
+    } else {
+      await expect(last).not.toBeInViewport();
+    }
+
+    await field.fill('10000');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+    await expect(field).toBeInViewport({ ratio: 1 });
   });
-  await page.goto('./');
-  await press(unitButton(page, 'Cents'));
-  await page.getByRole('textbox', { name: 'Another EDO' }).fill('10000');
-
-  await page.keyboard.press('Enter');
-
-  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
-});
+}
 
 test('after a reload the sheet stays closed', async ({ page, press }) => {
   await page.goto('./');
@@ -200,17 +227,16 @@ test('every unit can be reached and chosen with the keyboard (UNIT-1, GEN-1)', a
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
 
-  for (const name of [/^Cents/, /^12-EDO/, /^31-EDO/, /^72-EDO/]) {
+  const field = page.getByRole('textbox', { name: 'Another EDO' });
+  await page.keyboard.press(tab);
+  await expect(field).toBeFocused();
+  for (const name of ['Use EDO', /^Cents/, /^12-EDO/, /^31-EDO/, /^72-EDO/]) {
     await page.keyboard.press(tab);
     await expect(page.getByRole('button', { name })).toBeFocused();
   }
-  await page.keyboard.press(tab);
-  await expect(page.getByRole('textbox', { name: 'Another EDO' })).toBeFocused();
-  await page.keyboard.press(tab);
-  await expect(page.getByRole('button', { name: 'Use EDO' })).toBeFocused();
   await expect(sheet(page)).toBeVisible();
 
-  await page.keyboard.press(`Shift+${tab}`);
+  await field.focus();
   await page.keyboard.type('53');
   await closeWith(page, () => page.keyboard.press('Enter'));
   await expect(unitButton(page, '53-EDO')).toBeFocused();
@@ -227,14 +253,14 @@ test('every unit can be reached and chosen with the keyboard (UNIT-1, GEN-1)', a
   }
 });
 
-test('a sixth EDO replaces the least recently used one, also after a reload (UNIT-3, SET-1)', async ({
+test('an eleventh EDO replaces the least recently used one, also after a reload (UNIT-3, SET-1)', async ({
   page,
   press,
 }) => {
   await page.goto('./');
   let unit = 'Cents';
   // 12, 31 and 72 are there at first, from the most recent one to the least
-  for (const edo of [19, 72, 53, 22]) {
+  for (const edo of [19, 72, 53, 5, 7, 17, 24, 41, 22]) {
     await press(unitButton(page, unit));
     await page.getByRole('textbox', { name: 'Another EDO' }).fill(`${edo}`);
     unit = `${edo}-EDO`;
@@ -246,9 +272,14 @@ test('a sixth EDO replaces the least recently used one, also after a reload (UNI
 
   await expect(page.getByRole('list', { name: 'Unit' }).getByRole('button')).toHaveText([
     /^\s*Cents/,
+    /^\s*5-EDO/,
+    /^\s*7-EDO/,
     /^\s*12-EDO/,
+    /^\s*17-EDO/,
     /^\s*19-EDO/,
     /^\s*22-EDO/,
+    /^\s*24-EDO/,
+    /^\s*41-EDO/,
     /^\s*53-EDO/,
     /^\s*72-EDO/,
   ]);
@@ -264,7 +295,7 @@ for (const [width, height] of [
   test(`${width}×${height}, large text: the sheet fits and scrolls to its end (PLT-5)`, async ({ page, press }) => {
     await page.setViewportSize({ width, height });
     await page.addInitScript(() => {
-      const settings = { unit: { kind: 'edo', edo: 9999 }, recentEdos: [9999, 8888, 7777, 6666, 5555] };
+      const settings = { unit: { kind: 'edo', edo: 9999 }, recentEdos: Array.from({ length: 10 }, (_, i) => 9999 - i) };
       localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
     });
     await page.goto('./#/operations'); // the longest name beside the button
@@ -278,9 +309,10 @@ for (const [width, height] of [
     await press(unitButton(page, '9999-EDO'));
 
     await expect(page.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
-    const use = page.getByRole('button', { name: 'Use EDO' });
-    await use.scrollIntoViewIfNeeded();
-    await expect(use).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('textbox', { name: 'Another EDO' })).toBeInViewport({ ratio: 1 });
+    const last = page.getByRole('button', { name: /^9999-EDO/ });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
     expect(await overflowOf(page.locator('xc-sheet .content'))).toBeLessThanOrEqual(0);
   });

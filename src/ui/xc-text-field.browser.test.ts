@@ -113,6 +113,35 @@ describe('xc-text-field', () => {
     expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(hasRoom);
   });
 
+  it('shows its error rather than its label when there is room for only one of them', async () => {
+    const field = await show({ error: 'Enter 200 to 1000 Hz.' });
+    const scroller = scrollerWith(field, field.offsetHeight - 10);
+
+    (box().element() as HTMLElement).focus({ preventScroll: true });
+
+    expect(isVisibleIn(scroller, box().element())).toBe(true);
+    expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(true);
+    expect(isVisibleIn(scroller, page.getByText('A4 in Hz').element())).toBe(false);
+  });
+
+  it('shows its label again when there is room for it, as after the keyboard closes', async () => {
+    const field = await show({});
+    const scroller = scrollerWith(field, 40);
+    const space = document.createElement('div');
+    space.style.height = '500px';
+    scroller.append(space);
+    scroller.scrollTop = 1000; // so that the box is scrolled to from below
+    (box().element() as HTMLElement).focus({ preventScroll: true });
+    expect(isVisibleIn(scroller, box().element())).toBe(true);
+    expect(isVisibleIn(scroller, page.getByText('A4 in Hz').element())).toBe(false);
+
+    scroller.style.height = '100px';
+    showLastBox();
+
+    expect(isVisibleIn(scroller, page.getByText('A4 in Hz').element())).toBe(true);
+    expect(isVisibleIn(scroller, box().element())).toBe(true);
+  });
+
   it('keeps the box visible when an error comes for which there is no room', async () => {
     const field = await show({});
     const scroller = scrollerWith(field, 40);
@@ -121,6 +150,24 @@ describe('xc-text-field', () => {
 
     await expect.element(page.getByRole('alert')).toBeInTheDocument();
     expect(isVisibleIn(scroller, box().element())).toBe(true);
+  });
+
+  it.each([
+    [100, false],
+    [99, true],
+  ])('in an app %i px high, the error takes the place of the label: %s', async (height, isInPlace) => {
+    const field = await show({ error: 'Enter 200 to 1000 Hz.' });
+    const app = document.createElement('div');
+    app.style.cssText = `container: app / size; height: ${height}px`;
+    document.body.append(app);
+    app.append(field);
+
+    await expect.element(box()).toBeInTheDocument(); // the label still names it
+    const topOf = (element: Element) => element.getBoundingClientRect().top;
+    const error = page.getByRole('alert').element();
+    expect(topOf(error) < topOf(box().element())).toBe(isInPlace);
+    expect(topOf(isInPlace ? error : page.getByText('A4 in Hz').element())).toBe(topOf(field));
+    expect(page.getByText('A4 in Hz').element().getBoundingClientRect().height > 1).toBe(!isInPlace);
   });
 
   describe('with another field', () => {

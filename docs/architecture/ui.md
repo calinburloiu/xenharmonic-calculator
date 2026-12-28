@@ -92,7 +92,7 @@ export type SizeUnit = { readonly kind: 'cents' } | { readonly kind: 'edo'; read
 
 export interface Settings {
   readonly unit: SizeUnit;
-  readonly recentEdos: readonly number[]; // at most 5, latest first, an EDO unit included; shown ascending
+  readonly recentEdos: readonly number[]; // at most 10, latest first, an EDO unit included; shown ascending
   readonly baseNote: BaseNote;
   readonly playMode: 'together' | 'oneAtATime';
 }
@@ -233,9 +233,9 @@ browser's top layer, so they work inside any component.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when it gets the focus.
-  It scrolls to the box, together with its error if there is room for both. WebKit leaves a box partly cut off when the
-  focus comes with the Tab key. A listener further up isn't enough: `focusin` doesn't leave a shadow root when the focus
-  moves within it.
+  It scrolls to the box, with its label and its error as far as there is room. WebKit leaves a box partly cut off when
+  the focus comes with the Tab key. A listener further up isn't enough: `focusin` doesn't leave a shadow root when the
+  focus moves within it.
 - A box that gets an error calls `showNewError`, which scrolls to it. If another box has the focus, it scrolls to that
   one instead, because the line of the error may have pushed it out of view.
 - All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.
@@ -270,10 +270,10 @@ Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
 | | App | Safari |
 | - | --- | ------ |
 | Portrait, 390×844 | 844, with the keyboard 474 | 699, with the keyboard 395 |
-| On its side, 844×390 | 390, with the keyboard 151 to 155 | 326, with the keyboard 55 to 91 |
-| On its side, several browser tabs open | | 280, with the keyboard 9 to 41 |
+| On its side, 844×390 | 390, with the keyboard 151 to 155 | 326, with the keyboard 87 to 91 |
+| On its side, several browser tabs open | | 280, with the keyboard 9 to 45 |
 
-55 and 9 are what Safari reports when the phone is turned while the keyboard is open.
+When the phone is turned while the keyboard is open, Safari may report 9 to 55 px, also with one tab.
 
 ## Input on iOS
 
@@ -296,7 +296,7 @@ Visible height in px on an iPhone 17e simulator (iOS 27.3), status bar included:
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `tabStyles` (the scroller of a tab), and `WIDE`, `LOW` and `VERY_LOW`, the conditions of the
+  `tabStyles` (the scroller of a tab), and `WIDE`, `LOW`, `VERY_LOW` and `LOWEST`, the conditions of the
   [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the open keyboard, but alone it also matches
   a low desktop window: combine it with `keyboardContext`, or in `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside

@@ -95,6 +95,15 @@ describe('xc-unit-sheet (UNIT-1)', () => {
 });
 
 describe('another EDO (UNIT-3)', () => {
+  it('comes before the list, for the eye and in the document', async () => {
+    await open();
+
+    const use = button('Use EDO').element();
+    const list = page.getByRole('list', { name: 'Unit' }).element();
+    expect(use.getBoundingClientRect().bottom).toBeLessThanOrEqual(list.getBoundingClientRect().top);
+    expect(use.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it.each([
     ['', 'Use EDO'],
     ['53', 'Use 53-EDO'],
@@ -116,7 +125,7 @@ describe('another EDO (UNIT-3)', () => {
     ['the button', () => press('Use 53-EDO')],
     ['Enter', () => userEvent.keyboard('{Enter}')],
   ])('is used with %s, replaces the least recently used one, and closes the sheet', async (_, use) => {
-    const { sheet, onChange } = await open({ recentEdos: [31, 19, 72, 12, 22] });
+    const { sheet, onChange } = await open({ recentEdos: [31, 19, 72, 12, 22, 5, 7, 41, 9999, 1] });
     await field().fill('53');
     await expect.element(button('Use 53-EDO')).toBeVisible();
 
@@ -126,7 +135,7 @@ describe('another EDO (UNIT-3)', () => {
     expect(onChange).toHaveReturnedWith({
       ...sheet.settings,
       unit: { kind: 'edo', edo: 53 },
-      recentEdos: [53, 31, 19, 72, 12],
+      recentEdos: [53, 31, 19, 72, 12, 22, 5, 7, 41, 9999],
     });
     await expect.element(dialog()).not.toBeInTheDocument();
   });

@@ -51,6 +51,8 @@ export const WIDE = css`((width >= 840px) or ((width >= 640px) and (height < 440
 export const LOW = css`(height < 440px)`;
 /** Only while the on-screen keyboard is open: a phone on its side. */
 export const VERY_LOW = css`(height < 300px)`;
+/** As the last one, but with no room for a label, a box and its error. */
+export const LOWEST = css`(height < 100px)`;
 
 /** A tab fills its place and scrolls by itself. */
 export const tabStyles = css`
