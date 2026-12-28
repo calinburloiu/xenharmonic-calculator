@@ -197,8 +197,12 @@ browser's top layer, so they work inside any component.
 ## Layout and scrolling
 
 - `xc-app` is `position: fixed` at the top, as high as the visible area, and doesn't scroll. It is a flex column of
-  toolbar, active tab and tab bar. It has `container: app / size`, so that components can ask for its size, also from
-  nested shadow roots: `@container app (max-height: 299px)`.
+  toolbar, active tab and tab bar. Components can ask for its size, also from nested shadow roots:
+  `@container app (max-height: 299px)`.
+- **Name a container on an element inside the shadow root, never in a `:host` rule.** Safari on iOS 27.3 doesn't find a
+  container that is named on the host from nested shadow roots. Playwright's WebKit 27.2 does, so the tests of the
+  layout don't notice; one in `tests/e2e/layout.spec.ts` looks for such names. That is why `xc-app` has a
+  `<div class="app">` with `container: app / size`.
 - **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part
   (`min-height: 0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord
   ratio. In Chord, the list is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`.

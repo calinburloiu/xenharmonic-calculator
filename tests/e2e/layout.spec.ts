@@ -178,3 +178,22 @@ test('the page has the colour of the app around it, in both themes (GEN-2)', asy
   }
   expect(colours[0]).not.toBe(colours[1]);
 });
+
+test('no container is named on a host, where Safari on iOS 27.3 finds it only in the same shadow root', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await expect(page.getByRole('main')).toBeVisible();
+
+  const named = await page.evaluate(() => {
+    const hostsIn = (root: ParentNode): Element[] =>
+      [...root.querySelectorAll('*')].flatMap((element) =>
+        element.shadowRoot === null ? [] : [element, ...hostsIn(element.shadowRoot)],
+      );
+    return hostsIn(document)
+      .filter((host) => getComputedStyle(host).containerName !== 'none')
+      .map((host) => host.localName);
+  });
+
+  expect(named).toEqual([]);
+});

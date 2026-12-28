@@ -38,10 +38,7 @@ export class XcApp extends LitElement {
       :host {
         position: fixed;
         inset: 0;
-        display: flex;
-        flex-direction: column;
         overflow: hidden;
-        container: app / size;
         background: var(--xc-ground);
         color: var(--xc-ink);
         font:
@@ -49,6 +46,14 @@ export class XcApp extends LitElement {
           system-ui,
           sans-serif;
         font-variant-numeric: tabular-nums lining-nums;
+      }
+
+      /* Not on the host: Safari 27.3 doesn't find a container named there from nested shadow roots */
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        container: app / size;
       }
 
       main {
@@ -132,9 +137,11 @@ export class XcApp extends LitElement {
     const { tab } = this.store.state;
     const tabBar = html`<xc-tab-bar current=${tab} @click=${this.#onTabBarClick}></xc-tab-bar>`;
     return html`
-      <xc-toolbar heading=${tabById(tab).name}>${tabBar}</xc-toolbar>
-      <main>${this.#renderTab(tab)}</main>
-      ${tabBar}
+      <div class="app">
+        <xc-toolbar heading=${tabById(tab).name}>${tabBar}</xc-toolbar>
+        <main>${this.#renderTab(tab)}</main>
+        ${tabBar}
+      </div>
     `;
   }
 }
