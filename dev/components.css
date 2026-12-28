@@ -1,0 +1,53 @@
+/* The page around the components. The font is what `xc-app` sets in its own styles */
+body {
+  margin: 0;
+}
+
+xc-app {
+  display: block;
+  padding: 16px;
+  color: var(--xc-ink);
+  font:
+    400 var(--xc-text-m) / 1.35 'Archivo Variable',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+a {
+  color: var(--xc-accent);
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: var(--xc-text-l);
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 20px 24px;
+}
+
+figure {
+  max-width: 100%;
+  margin: 0;
+}
+
+figcaption {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.stage {
+  max-width: 100%;
+  border-radius: var(--xc-r-body);
+  background: var(--xc-surface);
+}

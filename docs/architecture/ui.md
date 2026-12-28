@@ -23,7 +23,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name` | |
-| `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±` | `value: string`, `label`, `min`, `max?`, `signed`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
+| `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±` | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
 | `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button | `value: string`, `label`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group | `options`, `value`, `label` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio` | |
@@ -51,6 +51,11 @@ Rules:
   others, and for the result in Operations also Operations itself.
 - `xc-result-ratio` takes a `Ratio` and not text, because results may be longer than what the parsers accept. For the
   same reason `xc-ratio-sheet` doesn't parse a read-only ratio; it asks `canBeInput` whether to offer Send to.
+- `xc-stepper-field` doesn't show its `error`, only marks the box: whoever uses the field shows the text. Where it is
+  narrow, `steppersBelow` puts the steppers under the box, as the denominator has them. For fields that stand together,
+  the parent sets `--xc-digits` to the digits of the longest number; without it, each counts its own.
+- `xc-ruler` is 26 px high. Whoever uses it sets another height, and leaves 9 px free at both sides for the arrowhead.
+- `xc-fraction` shows `?` for a number that is missing or wrong. One over 60 digits isn't: results can be that long.
 - `xc-stepper-field` fires `xc-separator` when `/` is typed, and leaves the character out. `xc-ratio` then moves the
   focus from the numerator to the denominator, and ignores it in the denominator.
 - `xc-chord-ratio`, `xc-size-button` and `xc-ratio-sheet` find out themselves whether their notes are audible, from
@@ -61,6 +66,8 @@ Rules:
   `play(mode)` on the candidate's `xc-ratio-row`, which passes it on to its size button.
 - A control that can become unavailable while it has the focus (`−` at 1, Add ratio, the last selected prime) gets
   `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops the focus to `<body>`.
+- A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
+  captured by the button that it touches: without `releasePointerCapture`, `pointerleave` comes only when it is lifted.
 - Play buttons and steppers prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
   the box, and the keyboard closes.
 
@@ -236,8 +243,9 @@ browser's top layer, so they work inside any component.
   It scrolls to the box, with its label and its error as far as there is room. WebKit leaves a box partly cut off when
   the focus comes with the Tab key. A listener further up isn't enough: `focusin` doesn't leave a shadow root when the
   focus moves within it.
-- A box that gets an error calls `showNewError`, which scrolls to it. If another box has the focus, it scrolls to that
-  one instead, because the line of the error may have pushed it out of view.
+- A box that gets an error calls `showNewError`, which scrolls to it; `xc-stepper-field` not for an error that it has
+  from the start, as after a restart. If another box has the focus, it scrolls to that one instead, because the line of
+  the error may have pushed it out of view.
 - All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.
 
 ## On-screen keyboard

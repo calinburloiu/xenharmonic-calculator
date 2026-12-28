@@ -16,7 +16,15 @@
 
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { parseDecimalInRange, parseInteger, parseIntegerInRange, parsePastedRatio, parseRatioText } from './input.ts';
+import {
+  changeSign,
+  parseDecimalInRange,
+  parseInteger,
+  parseIntegerInRange,
+  parsePastedRatio,
+  parseRatioText,
+  stepInteger,
+} from './input.ts';
 import { formatRatio, ratio } from './ratio.ts';
 
 const LONGEST = '9'.repeat(60);
@@ -197,5 +205,74 @@ describe('parsePastedRatio (RAT-7)', () => {
         expect(pasted.ok && parseRatioText(pasted.value)).toEqual({ ok: true, value: copied });
       }),
     );
+  });
+});
+
+describe('stepInteger, without a maximum (RAT-3)', () => {
+  it.each([
+    ['5', '6'],
+    [' 05 ', '6'],
+    ['999', '1000'],
+    ['9'.repeat(59), `1${'0'.repeat(59)}`],
+    ['0', '1'],
+    ['', '1'],
+    ['  ', '1'],
+  ])('adds 1 to "%s"', (text, next) => {
+    expect(stepInteger(text, 1, 1)).toBe(next);
+  });
+
+  it.each([
+    ['5', '4'],
+    ['2', '1'],
+    ['1000', '999'],
+    [LONGEST, `${'9'.repeat(59)}8`],
+  ])('subtracts 1 from "%s"', (text, next) => {
+    expect(stepInteger(text, -1, 1)).toBe(next);
+  });
+
+  it.each([['1'], ['0'], [''], ['5a'], ['-5'], [`${LONGEST}9`]])('has nothing to subtract from "%s"', (text) => {
+    expect(stepInteger(text, -1, 1)).toBeUndefined();
+  });
+
+  it.each([['5a'], ['-5'], [LONGEST], [`1${'0'.repeat(59)}`], [`${LONGEST}9`]])('adds nothing to "%s"', (text) => {
+    expect(stepInteger(text, 1, 1)).toBeUndefined();
+  });
+});
+
+describe('stepInteger, in a range (OPS-2)', () => {
+  it.each([
+    ['1', -1, '0'],
+    ['0', -1, '\u22121'],
+    ['-1', 1, '0'],
+    ['\u22125', 1, '\u22124'],
+    ['-998', -1, '\u2212999'],
+    ['998', 1, '999'],
+    ['', 1, '1'],
+  ] as const)('steps "%s" by %i to "%s"', (text, by, next) => {
+    expect(stepInteger(text, by, -999, 999)).toBe(next);
+  });
+
+  it.each([
+    ['999', 1],
+    ['-999', -1],
+    ['1000', -1],
+    ['5a', 1],
+    ['', -1],
+  ] as const)('leaves "%s" as it is, by %i', (text, by) => {
+    expect(stepInteger(text, by, -999, 999)).toBeUndefined();
+  });
+});
+
+describe('changeSign (OPS-2)', () => {
+  it.each([
+    ['5', '\u22125'],
+    ['-5', '5'],
+    ['\u22125', '5'],
+    [' 5', '\u22125'],
+    ['', '\u2212'],
+    ['\u2212', ''],
+    ['5a', '\u22125a'],
+  ])('turns "%s" into "%s"', (text, changed) => {
+    expect(changeSign(text)).toBe(changed);
   });
 });

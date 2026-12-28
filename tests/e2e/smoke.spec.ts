@@ -21,3 +21,9 @@ test('the built app opens in every browser (PLT-2)', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'From Ratio' })).toBeVisible();
 });
+
+test('the component page is not in the build', async ({ request }) => {
+  const response = await request.get('./dev/components.html');
+
+  expect(await response.text()).not.toContain('<title>Components</title>'); // the server answers with the app instead
+});
