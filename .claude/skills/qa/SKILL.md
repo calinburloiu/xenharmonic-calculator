@@ -67,3 +67,10 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - Run one Maestro command at a time on `xc-qa`. Of two at once, one hangs.
 - In mobile Safari on its side, the button that closes a browser tab is also named Close, so Maestro's `tapOn: Close` can
   hit it instead of the sheet's. Tap the sheet's Close by point.
+- To test in mobile Safari, open the page with `xcrun simctl openurl xc-qa <localhost URL>`, then use a Maestro flow with
+  `appId: com.apple.mobilesafari`. To close all tabs, `longPressOn` the tab button, then `tapOn: "Close All . Tabs"`
+  twice: the second one confirms.
+- Before a screenshot with the keyboard, use `waitForAnimationToEnd`. Screenshots of a phone on its side are stored turned.
+- `launchApp` with `clearState` installs the app again under a new path, so change installed files only after it.
+- To test zoom in Safari without a pinch, serve a copy of the build with `initial-scale=2` in its viewport tag. A hardware
+  keyboard can't be connected in the simulator: leave it to the owner.
