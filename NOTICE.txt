@@ -1,0 +1,4 @@
+Xenharmonic Calculator
+Copyright 2026 Calin-Andrei Burloiu
+
+This product includes software developed by Calin-Andrei Burloiu.
