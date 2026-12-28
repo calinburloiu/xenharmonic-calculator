@@ -139,6 +139,7 @@ export class XcSheet extends LitElement {
 
   @query('header button') private readonly _closeButton!: HTMLButtonElement;
   @query('dialog') private readonly _dialog!: HTMLDialogElement;
+  @query('.content') private readonly _content!: HTMLElement;
 
   /** Only while the sheet is open. */
   #opener: HTMLElement | undefined;
@@ -156,6 +157,7 @@ export class XcSheet extends LitElement {
     // WebKit always shows the focus that a dialog moves. So don't let it return the focus, and focus Close once more
     opener.blur();
     this._dialog.showModal();
+    this._content.scrollTop = 0; // browsers bring back the old position; before showModal() this would do nothing
     this._closeButton.blur();
     this._closeButton.focus({ focusVisible: isKeyboardInUse() });
     this.#shownAt = performance.now();

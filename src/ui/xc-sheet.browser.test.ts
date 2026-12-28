@@ -22,6 +22,7 @@ import './xc-sheet.ts';
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.replaceChildren();
+  document.body.removeAttribute('style');
 });
 
 async function openSheet() {
@@ -118,6 +119,31 @@ describe('xc-sheet (GEN-1)', () => {
     expect(dialog.open).toBe(true);
     expect(onSecondClose).not.toHaveBeenCalled();
     expect(focusedElement()).toBe(page.getByRole('button', { name: 'Close' }).element());
+  });
+
+  it('opens at the top again after it was scrolled, from the first frame on', async () => {
+    document.body.style.setProperty('--xc-safe-top', '0px'); // the height of the sheet depends on it
+    const { sheet, opener } = await openSheet();
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const content = document.createElement('div');
+    content.style.height = '5000px';
+    sheet.append(content);
+    const scroller = sheet.shadowRoot!.querySelector('.content')!;
+    scroller.scrollTop = 1000;
+    expect(scroller.scrollTop).toBe(1000);
+    await nextFrame();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await nextFrame();
+
+    sheet.show(opener);
+
+    const positions = [scroller.scrollTop];
+    for (let frame = 0; frame < 5; frame++) {
+      await nextFrame();
+      positions.push(scroller.scrollTop);
+    }
+    expect(positions).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it.each([

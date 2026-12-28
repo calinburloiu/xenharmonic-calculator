@@ -210,6 +210,8 @@ browser's top layer, so they work inside any component.
   has the focus again, and the sheet reopens.
 - While Enter is held, browsers press the focused button again and again. `xc-sheet` ignores the repeated keys, and every
   button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`.
+- A sheet always opens at the top. Browsers bring back the old scroll position of a dialog, so `show` resets it, after
+  `showModal()`: a closed dialog can't be scrolled.
 - Limit the height with `--xc-visible-height`, or the keyboard covers the sheet.
 
 ## Layout and scrolling
