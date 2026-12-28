@@ -116,7 +116,9 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
   in [`data/xen-wiki/`](../data/xen-wiki/README.md): 427 intervals from `1/1` up.
 - **NAME-2** An interval can have several names.
 - **NAME-3** A ratio is reduced before looking up its name.
-- **NAME-4** The app credits the wiki, and links to the wiki's page of the interval where there is one.
+- **NAME-4** The app links to the wiki's page of the interval where there is one.
+- **NAME-5** The names are licensed under CC BY-NC-SA 4.0. The app credits the wiki, links to the license, says that the
+  data was changed, and ships the names as a separate data file. The app stays free and non-commercial.
 
 ## Settings and state (`SET`)
 

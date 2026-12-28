@@ -2,8 +2,22 @@
 
 `gallery-of-just-intervals.tsv` holds the interval names of the Xenharmonic Wiki's
 [Gallery of just intervals](https://en.xen.wiki/w/Gallery_of_just_intervals): revision 237678, last edited on
-2026-09-24, saved by hand on 2026-12-28. The names are the work of the wiki's contributors and are not covered by this
-repository's license.
+2026-09-24, saved by hand on 2026-12-28.
+
+## License
+
+The names are the work of the wiki's contributors, under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), as stated on the wiki's
+[license page](https://en.xen.wiki/w/Xenharmonic_Wiki:License). This folder and every file generated from it keep that
+license. The Apache License of the rest of the repository doesn't apply to them. In practice:
+
+- **Attribution**: the app credits the wiki, links to the license, and says that the data was changed.
+- **NonCommercial**: the names can't be used in a paid app or for other commercial purposes.
+- **ShareAlike**: generated data stays a separate file under the same license, not mixed into source code.
+
+Changes made: only the ratios and names were kept, footnote marks were removed, and `has_page` was added.
+
+## Format
 
 The wiki blocks automated access, so to update the file, save the page in a browser and extract its two tables again.
 
