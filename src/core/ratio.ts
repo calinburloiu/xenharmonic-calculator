@@ -14,13 +14,13 @@
  *    limitations under the License.
  */
 
+import { MAX_EXPONENT } from './limits.ts';
+
 /** Two positive integers. Not necessarily reduced. */
 export interface Ratio {
   readonly numerator: bigint;
   readonly denominator: bigint;
 }
-
-const MAX_EXPONENT = 999;
 
 export const UNISON: Ratio = { numerator: 1n, denominator: 1n };
 
