@@ -37,6 +37,8 @@ interface Playing {
 export class WebAudioPlayer implements PlayerPort {
   readonly #createContext: () => AudioContext;
   #context: AudioContext | undefined;
+  /** Whether the context has started. Until then it gets more time. */
+  #hasRun = false;
   #playing: Playing | undefined;
   /** When the last sound that was stopped has faded out, in the time of the context. */
   #silentAt = 0;
@@ -78,40 +80,60 @@ export class WebAudioPlayer implements PlayerPort {
 
   /** Until the first `await` it runs inside the tap, where browsers allow a context to start. */
   async #start(playing: Playing, request: PlayRequest): Promise<void> {
-    let context = this.#context;
-    if (context === undefined || !(await runs(context, RESUME_TIMEOUT))) {
+    if (this.#context !== undefined && this.#hasRun && !(await runs(this.#context, RESUME_TIMEOUT))) {
       if (playing !== this.#playing) {
         return;
       }
-      context = this.#replaceContext();
-      if (!(await runs(context, START_TIMEOUT))) {
-        if (playing === this.#playing) {
-          this.#end();
-        }
-        return;
-      }
+      this.#closeContext();
     }
+    // For a context that was just resumed, this only confirms that it runs
+    const context = this.#context ?? this.#openContext();
+    const isRunning = context !== undefined && (await runs(context, START_TIMEOUT));
     if (playing !== this.#playing) {
       return; // stopped, or another one was started
+    }
+    if (!isRunning) {
+      this.#closeContext();
+      this.#end();
+      return;
     }
     const start = Math.max(context.currentTime + LOOKAHEAD, this.#silentAt);
     playing.sound = new Sound(context, schedule(request), start, () => this.#end());
   }
 
-  #replaceContext(): AudioContext {
-    this.#context?.close().catch(ignore);
+  /** Returns nothing if the browser can't create a context. */
+  #openContext(): AudioContext | undefined {
     if (navigator.audioSession !== undefined) {
       navigator.audioSession.type = 'playback'; // or the mute switch of an iPhone silences the app
     }
-    const context = this.#createContext();
-    context.addEventListener('statechange', () => {
-      if (context === this.#context && context.state !== 'running') {
-        this.#onInterrupted();
-      }
-    });
-    this.#context = context;
+    try {
+      const context = this.#createContext();
+      context.addEventListener('statechange', () => {
+        if (context === this.#context) {
+          this.#onStateChange(context.state);
+        }
+      });
+      this.#context = context;
+      return context;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The next sound gets a new one. */
+  #closeContext(): void {
+    this.#context?.close().catch(ignore);
+    this.#context = undefined;
+    this.#hasRun = false;
     this.#silentAt = 0;
-    return context;
+  }
+
+  #onStateChange(state: AudioContextState): void {
+    if (state === 'running') {
+      this.#hasRun = true;
+    } else {
+      this.#onInterrupted();
+    }
   }
 
   /** For example by a phone call. Otherwise the rest of the sound would come after it. */

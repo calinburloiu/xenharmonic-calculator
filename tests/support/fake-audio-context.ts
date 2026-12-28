@@ -22,8 +22,11 @@ const SECONDS = 10;
  * can be rendered.
  */
 export class FakeAudioContext extends OfflineAudioContext {
-  /** What `resume` does: a phone call can make it fail, or wait for the end of the call. */
-  whenResumed: 'runs' | 'waits' | 'fails' = 'runs';
+  /**
+   * What `resume` does: a phone call can make it fail, or wait for the end of the call, and headphones can make it run
+   * only after 1 s.
+   */
+  whenResumed: 'runs' | 'runsLate' | 'waits' | 'fails' = 'runs';
   #state: AudioContextState = 'suspended';
   #time = 0;
   /** `resume` and `suspend` take effect one after the other, and later than the call. */
@@ -54,6 +57,8 @@ export class FakeAudioContext extends OfflineAudioContext {
     switch (this.whenResumed) {
       case 'runs':
         return this.#changeLater('running');
+      case 'runsLate':
+        return new Promise((resolve) => setTimeout(resolve, 1000)).then(() => this.#changeLater('running'));
       case 'waits':
         return new Promise(() => {});
       case 'fails':

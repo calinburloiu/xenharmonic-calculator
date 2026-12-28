@@ -217,6 +217,25 @@ describe('the audio context', () => {
     expect(loudest(2.3, 10)).toBe(0); // nothing is left of the first sound
   });
 
+  it('does not end the next sound when the interrupted one would have ended', async () => {
+    const { player, context, listener } = await createPlaying();
+    context.interrupt();
+    context.setTime(1.5);
+    player.play(SECOND, FIFTH);
+    await wait(0);
+    listener.mockClear();
+    const afterBoth = new OscillatorNode(context);
+    const bothEnded = new Promise((resolve) => (afterBoth.onended = resolve));
+    afterBoth.start(5);
+    afterBoth.stop(6);
+
+    await context.render();
+    await bothEnded;
+
+    expect(player.current).toBeUndefined();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['waits for 500 ms', 'waits', 500],
     ['fails', 'fails', 0],
@@ -233,6 +252,32 @@ describe('the audio context', () => {
     expect(context.state).toBe('closed');
     expect(player.current).toBe(SECOND);
     expect((await contexts[1]!.render())(0.02, 3)).toBeGreaterThan(0.5);
+  });
+
+  it('does not make the next sound wait after it is replaced, although a sound was stopped before', async () => {
+    const { player, contexts, context } = await createPlaying();
+    context.setTime(2.5);
+    player.stop(FIRST);
+    context.interrupt();
+    context.whenResumed = 'fails';
+
+    player.play(SECOND, FIFTH);
+    await wait(0);
+
+    expect((await contexts[1]!.render())(0.02, 1)).toBeGreaterThan(0.5);
+  });
+
+  it('is not replaced for a sound that was stopped meanwhile', async () => {
+    const { player, contexts, context } = await createPlaying();
+    context.interrupt();
+    context.whenResumed = 'waits';
+
+    player.play(SECOND, FIFTH);
+    await wait(100);
+    player.stop(SECOND);
+    await wait(1000);
+
+    expect(contexts).toHaveLength(1);
   });
 
   it('is given 500 ms to resume', async () => {
@@ -256,6 +301,81 @@ describe('the audio context', () => {
 
     expect(player.current).toBeUndefined();
     expect(contexts).toHaveLength(1);
+  });
+
+  it('keeps its time to start when another sound is played meanwhile', async () => {
+    const { player, contexts } = createPlayer((context) => (context.whenResumed = 'runsLate'));
+
+    player.play(FIRST, FIFTH);
+    await wait(200);
+    player.play(SECOND, FIFTH);
+    await wait(1000);
+
+    expect(contexts).toHaveLength(1);
+    expect(player.current).toBe(SECOND);
+    expect((await contexts[0]!.render())(0.02, 3)).toBeGreaterThan(0.5);
+  });
+
+  it('has the same time to start when it replaces another one', async () => {
+    const { player, contexts } = createPlayer((context, i) => (context.whenResumed = i === 0 ? 'runs' : 'runsLate'));
+    player.play(FIRST, FIFTH);
+    await wait(0);
+    contexts[0]!.interrupt();
+    contexts[0]!.whenResumed = 'fails';
+
+    player.play(FIRST, FIFTH);
+    await wait(200);
+    player.play(SECOND, FIFTH);
+    await wait(1000);
+
+    expect(contexts).toHaveLength(2);
+    expect((await contexts[1]!.render())(0.02, 3)).toBeGreaterThan(0.5);
+  });
+
+  it('is given up only for the last of two sounds, 3 s after it was played', async () => {
+    const { player, contexts } = createPlayer((context) => (context.whenResumed = 'waits'));
+
+    player.play(FIRST, FIFTH);
+    await wait(100);
+    player.play(SECOND, FIFTH);
+    await wait(2999);
+    expect(player.current).toBe(SECOND);
+    await wait(1);
+
+    expect(player.current).toBeUndefined();
+    expect(contexts).toHaveLength(1);
+  });
+
+  it('is a new one for the next sound if it never started', async () => {
+    const { player, contexts } = createPlayer((context, i) => (context.whenResumed = i === 0 ? 'waits' : 'runs'));
+    player.play(FIRST, FIFTH);
+    await wait(3000);
+
+    player.play(SECOND, FIFTH);
+    expect(contexts).toHaveLength(2);
+    await wait(0);
+
+    expect(contexts[0]!.state).toBe('closed');
+    expect((await contexts[1]!.render())(0.02, 3)).toBeGreaterThan(0.5);
+  });
+
+  it('gives the sound up if it cannot be created, and is created for the next one', async () => {
+    let fails = true;
+    const { player, contexts } = createPlayer(() => {
+      if (fails) {
+        throw new DOMException('No audio device', 'NotSupportedError');
+      }
+    });
+
+    player.play(FIRST, FIFTH);
+    await wait(0);
+    expect(player.current).toBeUndefined();
+
+    fails = false;
+    player.play(SECOND, FIFTH);
+    await wait(0);
+    expect(player.current).toBe(SECOND);
+    expect((await contexts[0]!.render())(0.02, 3)).toBeGreaterThan(0.5);
   });
 
   it('plays nothing if the sound was stopped before it could start', async () => {

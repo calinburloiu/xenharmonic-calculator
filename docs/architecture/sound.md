@@ -54,8 +54,8 @@ each note is. These numbers are in one constant; they are a starting point to be
 - Before every play, call `resume()`, also if the state is `running`: the context may be about to be suspended. On iOS
   the state is `interrupted` after a phone call or a lock. If it doesn't become `running` within 500 ms, close it and
   create a new one.
-- A new context has 3 s to start, because replacing it wouldn't help. After that the sound is given up, and the button
-  stops showing that it plays.
+- A context that has never run has 3 s from the last tap, because replacing it wouldn't help. After that, or if it can't
+  be created, the sound is given up: the button stops showing that it plays, and the next tap creates a new context.
 - An interruption ends the sound. Otherwise its rest would be heard after the phone call.
 - Everything is scheduled 20 ms ahead, because the browser calculates the audio in advance: a change for right now could
   come late, and click.
