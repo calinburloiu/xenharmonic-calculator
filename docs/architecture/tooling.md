@@ -86,7 +86,8 @@ add. ESLint ignores `data/`, because the interval names have another license: se
 - Playwright projects: `chromium-phone`, `webkit-phone`, `chromium-desktop`, `firefox-desktop`. All run the same tests.
   Playwright can't emulate a phone in Firefox. Edge has the engine of Chrome and isn't tested separately.
 - Headless WebKit always refuses the clipboard, so successful copy and paste is tested in Chromium and Firefox, and the
-  refusal in WebKit.
+  refusal in WebKit. Call `grantPermissions` for the clipboard only in Chromium, which needs it: Firefox knows neither
+  `clipboard-read` nor `clipboard-write`, WebKit doesn't know `clipboard-write`, and an unknown permission throws.
 - The axe scan uses the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` (`GEN-1`); without the last one
   it skips the size of touch targets. It finds only part of the problems. QA checks by hand: the order and visibility of
   the focus, a focused box hidden behind a pinned result, and text at 200%.

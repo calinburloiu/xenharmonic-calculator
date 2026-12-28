@@ -49,8 +49,10 @@ export function centsOfSteps(steps: number, edo: number): number;
 
 `edoSizeOf` computes `s = cents × edo / 1200`, `steps = Math.round(s)`, `offset = (s − steps) × 1200 / edo`. Then:
 
-- If `steps` isn't 0 and the offset is under 1e-9¢, the offset is 0. Otherwise `27\31` in 31-EDO would show `+0.0¢`,
-  which means "not zero". With 0 steps the offset stays, because it is a tiny comma.
+- With 0 steps, the offset is `cents` itself. Calculated, it would be 0 for the smallest commas, and they would lose
+  their sign.
+- With other steps, an offset under 1e-9¢ is set to 0. Otherwise `27\31` in 31-EDO would show `+0.0¢`, which means "not
+  zero".
 - `steps` is never `-0`, which `Intl.NumberFormat` prints as `-0`.
 
 ## Limits: `limits.ts`

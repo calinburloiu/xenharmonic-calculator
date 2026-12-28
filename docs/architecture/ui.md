@@ -19,7 +19,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-ratio` | Editable ratio | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio; one line while the keyboard is open | `ratio: Ratio`, `label`, `targets: TabId[]` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
-| `xc-ratio-row` | One line of a list, with a slot for its details | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
+| `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)` | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name` | |
@@ -30,7 +30,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-interval-names` | Names, with the wiki link | `ratio` | |
 | `xc-name-search-sheet` | Find an interval by name | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }` |
-| `xc-chord-ratio` | Chord ratio pane; one line while the keyboard is open | `ratios`, `error?` | |
+| `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, one line that also has `+` (Add ratio) | `ratios`, `error?` | `xc-add` |
 | `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading` | `xc-sheet-open`, `xc-sheet-close` |
 | `xc-icon` | Inline SVG | `name` | |
 
@@ -54,7 +54,9 @@ Rules:
 - `xc-chord-ratio`, `xc-size-button` and `xc-ratio-sheet` find out themselves whether their notes are audible, from
   their properties and `settingsContext`.
 - **Playback from the menu**: the component that opened `xc-ratio-sheet` handles `xc-play` by calling `play(mode)` on
-  its `xc-size-button`. So the sheet can close, and that button shows the playing state and stops the sound.
+  the `xc-size-button` of the ratio that the menu is about. So the sheet can close, and that button shows the playing
+  state and stops the sound. For an open candidate in To Ratio, that is not the button of the input: `xc-to-tab` calls
+  `play(mode)` on the candidate's `xc-ratio-row`, which passes it on to its size button.
 - A control that can become unavailable while it has the focus (`−` at 1, Add ratio, the last selected prime) gets
   `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops the focus to `<body>`.
 - Play buttons and steppers prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
