@@ -11,7 +11,8 @@ control information, such as "PR #12 is ready for review".
 ## Identity
 
 All agents post from the owner's account. Start every issue comment, PR comment and review with your role:
-`[Manager]`, `[Builder]`, `[Reviewer]`, `[Developer]` or `[QA]`.
+`[Manager]`, `[Builder]`, `[Reviewer]`, `[Developer]` or `[QA]`; for design work `[Architect]`, `[UX Designer]` or
+`[Design Reviewer: <area>]`.
 
 ## Branches and PRs
 

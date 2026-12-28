@@ -31,4 +31,6 @@ An issue without anything to see or hear, such as pure `core` code, needs no man
 - After 3 review rounds without approval, read the discussion and decide, or split the issue.
 - Stop and ask the user when the requirements or the design must change, when something costs money, or when an issue is
   blocked by something only the user can do.
+- A change to the requirements, the UX or the architecture is reviewed by a fresh `design-reviewer` before the user is
+  asked to approve it.
 - Work that is found on the way and is out of scope becomes a new issue, placed in the plan.
