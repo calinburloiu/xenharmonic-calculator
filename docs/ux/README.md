@@ -88,9 +88,9 @@ high) there is room for one box and one line:
 - **Operations, Chord**: as upright, with one column in Chord.
 - **Sheets**: the title is visually hidden, and Close is at the top right beside the content. The name search has the
   field at the left and the list at the right.
-- **Fields** in a sheet, under 100 px: the label is visually hidden, and the error takes its place, above the box.
-- Under 88 px, the box and the line don't both fit. The box has priority, and the line is hidden. An error is shown as
-  far as there is room beside the box.
+- **Another EDO** in the unit sheet, under 100 px: the label is visually hidden, and the error takes its place, above
+  the box. Under 88 px, the error is shown as far as there is room beside the box.
+- Under 88 px, the box and the line don't both fit. The box has priority, and the line is hidden.
 
 A phone narrower than 640 px on its side (568×320) keeps one column. There, From Ratio and To Ratio show the box, but
 not the size, while the keyboard is open.

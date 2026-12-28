@@ -52,11 +52,12 @@ function isLastFocused(): boolean {
   return last !== undefined && rootOf(last).activeElement === last;
 }
 
+/** What is scrolled to later wins if there isn't room for all: the box over its error, and the error over the label. */
 function scrollTo(box: HTMLInputElement): void {
   box.labels?.[0]?.scrollIntoView({ block: 'nearest' });
   const error = rootOf(box).getElementById(box.getAttribute('aria-describedby') ?? '');
   error?.scrollIntoView({ block: 'nearest' });
-  box.scrollIntoView({ block: 'nearest' }); // last, so that it wins
+  box.scrollIntoView({ block: 'nearest' });
 }
 
 /** Of a connected element. */

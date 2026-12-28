@@ -113,6 +113,17 @@ describe('xc-text-field', () => {
     expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(hasRoom);
   });
 
+  it('shows its error rather than its label when there is room for only one of them', async () => {
+    const field = await show({ error: 'Enter 200 to 1000 Hz.' });
+    const scroller = scrollerWith(field, field.offsetHeight - 10);
+
+    (box().element() as HTMLElement).focus({ preventScroll: true });
+
+    expect(isVisibleIn(scroller, box().element())).toBe(true);
+    expect(isVisibleIn(scroller, page.getByRole('alert').element())).toBe(true);
+    expect(isVisibleIn(scroller, page.getByText('A4 in Hz').element())).toBe(false);
+  });
+
   it('shows its label again when there is room for it, as after the keyboard closes', async () => {
     const field = await show({});
     const scroller = scrollerWith(field, 40);
