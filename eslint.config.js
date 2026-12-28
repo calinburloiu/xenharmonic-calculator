@@ -45,7 +45,7 @@ const ANY_DYNAMIC_IMPORT = ['ImportExpression', 'TSImportType'];
 
 export default defineConfig(
   includeIgnoreFile(join(import.meta.dirname, '.gitignore')),
-  globalIgnores(['data/']),
+  globalIgnores(['data/', 'ios/']),
   js.configs.recommended,
   {
     files: ['**/*.ts'],

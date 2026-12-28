@@ -1,0 +1,23 @@
+# The app opens every tab, and the last one again after a restart (PLT-3, SET-1)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+# The links to the tabs have the same names, so look for the heading in the toolbar
+- assertVisible: { text: "From Ratio", childOf: { text: "banner" } }
+- takeScreenshot: from
+- tapOn: "To Ratio"
+- assertVisible: { text: "To Ratio", childOf: { text: "banner" } }
+- takeScreenshot: to
+- tapOn: "Operations"
+- assertVisible: { text: "Operations", childOf: { text: "banner" } }
+- takeScreenshot: operations
+- tapOn: "Chord"
+- assertVisible: { text: "Chord", childOf: { text: "banner" } }
+- takeScreenshot: chord
+- pressKey: Home
+- stopApp
+- launchApp
+- assertVisible: { text: "Chord", childOf: { text: "banner" } }
+- takeScreenshot: restarted

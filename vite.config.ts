@@ -1,10 +1,10 @@
 import { playwright } from '@vitest/browser-playwright';
 import { configDefaults, defineConfig } from 'vitest/config';
 
-export default defineConfig({
-  base: '/xenharmonic-calculator/',
+export default defineConfig(({ mode }) => ({
+  base: mode === 'native' ? './' : '/xenharmonic-calculator/',
   build: {
-    outDir: 'dist/web',
+    outDir: mode === 'native' ? 'dist/native' : 'dist/web',
     target: 'baseline-widely-available',
   },
   test: {
@@ -33,4 +33,4 @@ export default defineConfig({
       },
     ],
   },
-});
+}));

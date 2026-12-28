@@ -32,8 +32,8 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run names` | Regenerates `interval-names.json` |
 | `npm run icons` | Regenerates the [icons](#icons) |
 | `npm run ios:sync` | Native build and `cap sync ios` |
-| `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates if needed |
-| `npm run ios:test` | The Maestro flows on `xc-qa` |
+| `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates (an iPhone 17e) and starts if needed. It opens no window: for that, `open -a Simulator` |
+| `npm run ios:test` | The Maestro flows on `xc-qa`, with the app that `ios:run` has installed. For one flow: `npm run ios:test -- <file>`. Results and screenshots are in `test-results/ios/` |
 
 ## TypeScript
 
@@ -166,7 +166,9 @@ A QA agent uses [Maestro](https://docs.maestro.dev/) (Apache 2.0). It taps, type
   (`8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500`), and runs it. It sets
   `MAESTRO_CLI_NO_ANALYTICS=true`, and points `HOME` and Java's `user.home` to that folder, so that nothing lands
   outside it. It needs Java 17 or newer.
-- Use only the simulator `xc-qa`, and shut it down at the end.
+- Use only the simulator `xc-qa`, and shut it down at the end: `xcrun simctl shutdown xc-qa`.
+- For other Maestro commands: `scripts/maestro.sh --device <id> hierarchy`, for example, which prints what selectors can
+  match. The ID is in `xcrun simctl list devices`.
 
 ```yaml
 appId: org.calinburloiu.xenharmoniccalculator
@@ -187,6 +189,10 @@ What to know:
 - Selectors match accessible names, also inside shadow roots. They are regular expressions that must match the whole
   name: `Numerator` doesn't match `Increase numerator`; escape `\`, `+`, `(`, `.` and `^`.
 - The minus sign in the app is `−` (U+2212).
+- The heading and the link to a tab have the same name. To tell them apart, use `childOf: { text: "banner" }` or
+  `childOf: { text: "Tabs, navigation" }`. On a phone on its side, the tabs are in the banner, too.
+- `setOrientation` turns the phone, and it stays so for the next flow: turn it back at the end. For the text size and
+  the theme: `xcrun simctl ui xc-qa content_size <size>` and `appearance dark`.
 - **The Paste bubble hangs Maestro**, coordinates included. It appears when the menu's Paste reads text from outside the
   app. So test the menu's Paste with text copied in the app, where there is no bubble. Test text from outside with
   `xcrun simctl pbcopy xc-qa`, a long press on a box, and the system's **Paste**.
