@@ -125,6 +125,22 @@ for (const [name, withFraction] of SHEETS) {
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the settings with wrong values, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('./');
+    await press(page.getByRole('button', { name: 'Settings' }));
+    await page.getByRole('textbox', { name: 'A4 in Hz' }).fill('9');
+    await expect(page.getByRole('alert')).toHaveText('Enter 200 to 1000 Hz.');
+    await expectNoViolations(page);
+
+    await press(page.getByRole('radio', { name: 'Frequency' }));
+    await page.getByRole('textbox', { name: 'Frequency in Hz' }).fill('9');
+    await expect(page.getByRole('alert')).toHaveText('Enter 20 to 5000 Hz.');
+    await expectNoViolations(page);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
   test(`an open candidate, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto('./#/to');

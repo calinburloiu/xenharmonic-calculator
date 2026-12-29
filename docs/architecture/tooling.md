@@ -108,6 +108,16 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 - **Where text has little room, a test can pass on a Mac and fail in CI**: Chromium on Linux draws the same font a little
   wider. So check such a layout with `alsoWithWiderText`, from `tests/support/wider-text.ts`. On a Mac it
   measures twice, the second time with each character 0.2 px wider. `xc-ratio-row.browser.test.ts` shows how.
+- **A component test that compares positions in a sheet first ends its slide-in**, with `finish()` of its animations, as
+  `xc-settings-sheet.browser.test.ts` does. Until then, WebKit moves the sheet on between two calls of
+  `getBoundingClientRect()`, so boxes that are in one line seem not to be.
+- **In end-to-end tests, a sound goes on until something stops it**, because the `test` of `tests/e2e/fixtures.ts`
+  changes Web Audio in the page. Otherwise a slow test could miss the sound, which ends after some seconds, or after 3 s
+  in Firefox in CI: there is no audio output there, so its context never runs. To see that on a Mac, set the Firefox
+  preference `media.cubeb.force_null_context`. That a sound ends is a matter for the tests of `WebAudioPlayer`.
+- **`♯` and `♭` are about twice as wide on Linux as on a Mac.** Our font doesn't have them, so they come from a font of
+  the system. Where a note has little room, call `widenAccidentals`, from `tests/support/wide-accidentals.ts`, before
+  measuring.
 - An end-to-end test that measures text first calls `fontsLoaded`, from `tests/e2e/fixtures.ts`, once the text is there.
   Until the font is loaded, the text has another font, which is wider.
 - Headless WebKit always refuses to read the clipboard, so copy and paste is tested in Chromium and Firefox, and the

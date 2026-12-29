@@ -21,13 +21,13 @@ import { parseState } from './parse-state.ts';
 
 /** Differs from the initial state in every field. */
 const STORED: AppState = {
-  version: 1,
+  version: 2,
   tab: 'chord',
   settings: {
     unit: { kind: 'edo', edo: 53 },
     recentEdos: [53, 9999, 1],
     baseNote: { kind: 'frequency', note: 'B♭', octave: 0, a4: 432.5, frequency: 20 },
-    playMode: 'oneAtATime',
+    playMode: 'together',
   },
   from: { ratio: { numerator: '', denominator: '0' }, nameSearch: 'third' },
   to: {
@@ -51,6 +51,17 @@ const STORED: AppState = {
     ],
   },
 };
+
+/** As the app saved it in version 1, before the play mode could be chosen. */
+const VERSION_1 =
+  '{"version":1,"tab":"chord","settings":{"unit":{"kind":"edo","edo":53},"recentEdos":[53,9999,1],' +
+  '"baseNote":{"kind":"note","note":"C","octave":4,"a4":440,"frequency":261.63},"playMode":"together"},' +
+  '"from":{"ratio":{"numerator":"","denominator":"0"},"nameSearch":"third"},' +
+  '"to":{"kind":"edo","cents":"15.","steps":"7","edo":"x","ratio":{"numerator":"45","denominator":"32"},' +
+  '"search":{"tolerance":0.1,"primes":[3,31],"maximum":10000,"sort":"closest"}},' +
+  '"operations":{"first":{"numerator":"6","denominator":"5"},"operation":"power",' +
+  '"second":{"numerator":"7","denominator":"6"},"exponent":"−"},' +
+  '"chord":{"ratios":[{"numerator":"5","denominator":"4"},{"numerator":"3","denominator":""}]}}';
 
 type Fields = Record<string, unknown>;
 
@@ -178,8 +189,29 @@ describe('parseState (SET-1)', () => {
     expect(parseRatios(Array.from({ length: 33 }, () => third))).toHaveLength(32);
   });
 
+  it('takes the play mode of version 1 as not chosen, and keeps everything else (SND-2)', () => {
+    const { settings, ...rest } = STORED;
+    const { baseNote } = INITIAL_STATE.settings;
+
+    expect(parseState(VERSION_1)).toEqual({ ...rest, settings: { ...settings, baseNote, playMode: 'oneAtATime' } });
+  });
+
+  it.each(['together', 'oneAtATime'] as const)('keeps a play mode chosen after version 1: %s (SND-2)', (playMode) => {
+    const { settings } = parseState(VERSION_1);
+    const chosen = { ...parseState(VERSION_1), settings: { ...settings, playMode } };
+
+    expect(parseState(JSON.stringify(chosen))).toEqual(chosen);
+  });
+
+  it.each([null, [], 'none'])('reads the rest of version 1 if its settings are %j', (settings) => {
+    expect(parseState(JSON.stringify({ ...STORED, version: 1, settings }))).toEqual({
+      ...STORED,
+      settings: INITIAL_STATE.settings,
+    });
+  });
+
   it('ignores data of a newer version', () => {
-    expect(parseState(JSON.stringify({ ...STORED, version: 2 }))).toEqual(INITIAL_STATE);
+    expect(parseState(JSON.stringify({ ...STORED, version: 3 }))).toEqual(INITIAL_STATE);
   });
 
   it.each([[undefined], ['1'], [0]])('reads the rest if the version is %j', (version) => {

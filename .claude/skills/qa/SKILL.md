@@ -164,7 +164,7 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - A screenshot right after `launchApp` can be blank, even after `waitForAnimationToEnd`. Use `assertVisible` first.
 - Safari refuses some ports, such as 4190, as a "restricted network port". 4180 works.
 - Safari keeps the state of each port, also from earlier QA agents. Serve on a port that nobody used, or clear it first.
-- To fill the app in `xc-qa` without tapping, terminate it and write its state, a JSON text with `"version":1`:
+- To fill the app in `xc-qa` without tapping, terminate it and write its state, a JSON text with `"version":2`:
   `xcrun simctl spawn xc-qa defaults write "$(xcrun simctl get_app_container xc-qa org.calinburloiu.xenharmoniccalculator
   data)/Library/Preferences/org.calinburloiu.xenharmoniccalculator" "CapacitorStorage.xenharmonic-calculator/state"
   -string '<state>'`. For Safari, serve a copy of the build whose `index.html` writes `localStorage` in a script.

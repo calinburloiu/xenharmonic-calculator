@@ -76,6 +76,7 @@ test('the app credits the wiki, links to the license, and says that the data was
     ['Source code', 'https://github.com/calinburloiu/xenharmonic-calculator'],
   ] as const) {
     const link = page.getByRole('link', { name, exact: true });
+    await link.scrollIntoViewIfNeeded();
     await expect(link).toBeInViewport({ ratio: 1 });
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('target', '_blank'); // or the app is gone when the user comes back

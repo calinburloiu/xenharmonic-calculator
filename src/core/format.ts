@@ -87,6 +87,11 @@ export function speakSize(cents: number, unit: SizeUnit): string {
   return unit.kind === 'cents' ? speakCents(cents) : speakEdoSize(cents, unit.edo);
 }
 
+/** Of a note: "261.63 Hz". */
+export function formatFrequency(frequency: number): string {
+  return `${frequency.toFixed(2)} Hz`;
+}
+
 /** What a search looks for: "±15¢, primes 2–13, up to 128". */
 export function formatSearch({ tolerance, primes, maximum }: SearchSettings): string {
   return `±${tolerance}¢, ${primesText(primes, '–')}, up to ${maximum}`;

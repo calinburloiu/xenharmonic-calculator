@@ -72,14 +72,14 @@ describe('a size without a ratio on xc-size-button (TO-5)', () => {
 describe('playback with xc-size-button (RAT-9, SND-1)', () => {
   it('plays 1/1 and the interval in the default mode, and shows that it plays', async () => {
     const { player, change } = await show(2, 1);
-    change({ playMode: 'oneAtATime' });
+    change({ playMode: 'together' });
     await expect.element(button()).toHaveAttribute('aria-pressed', 'false');
 
     tap();
 
     await expect.element(button()).toHaveAttribute('aria-pressed', 'true');
     expect(player.requests).toEqual([
-      { frequencies: [expect.closeTo(C4, 6), expect.closeTo(2 * C4, 6)], mode: 'oneAtATime' },
+      { frequencies: [expect.closeTo(C4, 6), expect.closeTo(2 * C4, 6)], mode: 'together' },
     ]);
   });
 
@@ -95,9 +95,9 @@ describe('playback with xc-size-button (RAT-9, SND-1)', () => {
   it('plays in the mode that it is asked for', async () => {
     const { player, size } = await show();
 
-    size.play('oneAtATime');
+    size.play('together');
 
-    expect(player.requests).toMatchObject([{ mode: 'oneAtATime' }]);
+    expect(player.requests).toMatchObject([{ mode: 'together' }]);
     expect(player.current).toBe(size);
   });
 

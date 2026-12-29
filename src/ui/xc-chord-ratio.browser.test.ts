@@ -455,7 +455,7 @@ describe('xc-chord-ratio while the on-screen keyboard is open (CHD-3, CHD-6, PLT
     press('Play chord');
     expect(player.current).toBeUndefined();
 
-    chooseMode('oneAtATime');
+    chooseMode('together');
     await expect.element(button('Play chord')).toHaveAttribute('aria-pressed', 'false');
     press('Play chord');
     await expect.element(button('Play chord')).toHaveAttribute('aria-pressed', 'true');
@@ -464,10 +464,10 @@ describe('xc-chord-ratio while the on-screen keyboard is open (CHD-3, CHD-6, PLT
 
     closeKeyboard();
 
-    await expect.element(button('Melodic')).toHaveAttribute('aria-pressed', 'true');
-    await expect.element(button('Harmonic')).toHaveAttribute('aria-pressed', 'false');
+    await expect.element(button('Harmonic')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(button('Melodic')).toHaveAttribute('aria-pressed', 'false');
     expect(player.current).toBe(sounding);
-    expect(player.requests.map(({ mode }) => mode)).toEqual(['together', 'oneAtATime']);
+    expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime', 'together']);
   });
 
   it('asks for a new ratio, from the button itself', async () => {

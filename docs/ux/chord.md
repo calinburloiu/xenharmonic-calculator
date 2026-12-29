@@ -16,8 +16,8 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 - **While the keyboard is open**, one line replaces both. It is pinned to the bottom of the visible area and has the
   chord ratio, ▶ and `+`. So a chord can be built and heard without closing the keyboard.
 - On a small phone on its side (under 640 px wide and 440 px high), the same line replaces both also while the keyboard
-  is closed. Copy and the choice between **Harmonic** and **Melodic** are then not available: ▶ plays in the default
-  mode.
+  is closed. Copy and the choice between **Harmonic** and **Melodic** are then not available: ▶ plays in the mode
+  of **Play ratios** in the [settings](toolbar.md#settings).
 
 ## List
 

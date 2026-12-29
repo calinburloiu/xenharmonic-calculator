@@ -24,13 +24,13 @@ const SENT = { numerator: '6', denominator: '4' };
 describe('INITIAL_STATE', () => {
   it('has the first-launch values of the UX documents', () => {
     expect(INITIAL_STATE).toEqual({
-      version: 1,
+      version: 2,
       tab: 'from',
       settings: {
         unit: { kind: 'cents' },
         recentEdos: [12, 31, 72],
         baseNote: { kind: 'note', note: 'C', octave: 4, a4: 440, frequency: 261.63 },
-        playMode: 'together',
+        playMode: 'oneAtATime',
       },
       from: { ratio: { numerator: '3', denominator: '2' }, nameSearch: '' },
       to: {

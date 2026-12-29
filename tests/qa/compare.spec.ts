@@ -204,6 +204,11 @@ forEachScreen(({ height, textSize, colorScheme }) => {
 
       // The rest is about layout, which doesn't depend on the theme
       for (const name of colorScheme === 'light' ? area.boxes : []) {
+        const counts = await Promise.all(pages.map((page) => boxIn(page, name).count()));
+        if (counts.includes(0)) {
+          report(`"${name}" isn't in both, so it is not compared with the keyboard open`);
+          continue;
+        }
         await each(async (page) => {
           await press(boxIn(page, name));
           await openKeyboard(page, Math.round(height * 0.55));

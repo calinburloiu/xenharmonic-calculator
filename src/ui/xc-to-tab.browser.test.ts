@@ -400,9 +400,9 @@ describe('an open candidate in xc-to-tab (TO-3)', () => {
     press(button('More…, 56/39'));
     await expect.element(page.getByRole('dialog', { name: 'Ratio 56/39' })).toBeVisible();
 
-    press(button('Melodic').last()); // the first one is in the closed menu of the input
+    press(button('Harmonic').last()); // the first one is in the closed menu of the input
 
-    expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
+    expect(player.requests.map(({ mode }) => mode)).toEqual(['together']);
     const [low, high] = player.requests[0]!.frequencies;
     expect(high! / low!).toBeCloseTo(56 / 39, 9);
     await expect.poll(() => plays().findIndex(({ ariaPressed }) => ariaPressed === 'true')).toBe(1);

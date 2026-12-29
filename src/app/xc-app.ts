@@ -17,6 +17,7 @@
 import { provide } from '@lit/context';
 import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { baseFrequencyOf } from '../core/notes.ts';
 import type { Settings, TabId } from '../core/state/app-state.ts';
 import { MAX_CHORD_RATIOS } from '../core/limits.ts';
 import { chordFullContext, keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
@@ -31,7 +32,7 @@ import '../ui/xc-operations-tab.ts';
 import type { XcOperationsTabChange } from '../ui/xc-operations-tab.ts';
 import type { XcRatioSheetSend } from '../ui/xc-ratio-sheet.ts';
 import '../ui/xc-settings-sheet.ts';
-import type { XcSettingsSheet } from '../ui/xc-settings-sheet.ts';
+import type { XcSettingsSheet, XcSettingsSheetChange } from '../ui/xc-settings-sheet.ts';
 import type { XcSheet } from '../ui/xc-sheet.ts';
 import '../ui/xc-tab-bar.ts';
 import '../ui/xc-to-tab.ts';
@@ -200,8 +201,15 @@ export class XcApp extends LitElement {
     this._settingsSheet.show(event.composedPath()[0] as HTMLElement);
   };
 
-  readonly #onSettingsChange = (event: XcUnitSheetChange): void => {
-    this.store.update((state) => ({ ...state, settings: event.detail.value }));
+  /** What sounds stops when the base note changes, whatever plays it: it would go on from the old one. */
+  readonly #onSettingsChange = (event: XcUnitSheetChange | XcSettingsSheetChange): void => {
+    const settings = event.detail.value;
+    const { player } = this.services;
+    const isOther = baseFrequencyOf(settings.baseNote) !== baseFrequencyOf(this.store.state.settings.baseNote);
+    if (isOther && player.current !== undefined) {
+      player.stop(player.current);
+    }
+    this.store.update((state) => ({ ...state, settings }));
   };
 
   readonly #onFromChange = (event: XcFromTabChange): void => {
@@ -269,7 +277,7 @@ export class XcApp extends LitElement {
         <main>${this.#renderTab(tab)}</main>
         ${tabBar}
         <xc-unit-sheet .settings=${settings} @xc-change=${this.#onSettingsChange}></xc-unit-sheet>
-        <xc-settings-sheet></xc-settings-sheet>
+        <xc-settings-sheet .settings=${settings} @xc-change=${this.#onSettingsChange}></xc-settings-sheet>
       </div>
     `;
   }

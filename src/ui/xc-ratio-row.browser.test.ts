@@ -98,9 +98,9 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
   it('plays the candidate in the mode that its menu has asked for', async () => {
     const { player, row } = await show(5, 4, -13.686);
 
-    row.play('oneAtATime');
+    row.play('together');
 
-    expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
+    expect(player.requests.map(({ mode }) => mode)).toEqual(['together']);
     await expect.element(size()).toHaveAttribute('aria-pressed', 'true');
   });
 
