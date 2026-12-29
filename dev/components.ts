@@ -23,12 +23,16 @@ import { intervalNamesStates } from './xc-interval-names.ts';
 import { nameSearchSheetStates } from './xc-name-search-sheet.ts';
 import { ratioStates } from './xc-ratio.ts';
 import { ratioSheetStates } from './xc-ratio-sheet.ts';
+import { resultRatioStates } from './xc-result-ratio.ts';
 import { rulerStates } from './xc-ruler.ts';
+import { segmentedStates } from './xc-segmented.ts';
 import { stepperFieldStates } from './xc-stepper-field.ts';
 
 const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
   'xc-ratio': ratioStates,
   'xc-ratio-sheet': ratioSheetStates,
+  'xc-result-ratio': resultRatioStates,
+  'xc-segmented': segmentedStates,
   'xc-stepper-field': stepperFieldStates,
   'xc-ruler': rulerStates,
   'xc-fraction': fractionStates,

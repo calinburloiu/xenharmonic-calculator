@@ -24,6 +24,7 @@ import { keyboardContext, servicesContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
 import { baseStyles, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
+import { targetsFrom } from './tabs.ts';
 import './xc-factorization.ts';
 import './xc-icon.ts';
 import './xc-interval-names.ts';
@@ -33,6 +34,8 @@ import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
 
 export type XcFromTabChange = CustomEvent<{ readonly value: AppState['from'] }>;
+
+const TARGETS = targetsFrom('from');
 
 @customElement('xc-from-tab')
 export class XcFromTab extends LitElement {
@@ -158,7 +161,7 @@ export class XcFromTab extends LitElement {
       <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })}>
         <div class="columns">
           <div class="input">
-            <xc-ratio .value=${this.value.ratio} @xc-change=${this.#onRatioChange}></xc-ratio>
+            <xc-ratio .value=${this.value.ratio} .targets=${TARGETS} @xc-change=${this.#onRatioChange}></xc-ratio>
             <button
               type="button"
               class="find"

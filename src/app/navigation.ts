@@ -14,7 +14,8 @@
  *    limitations under the License.
  */
 
-import type { TabId } from '../core/state/app-state.ts';
+import type { Ratio } from '../core/ratio.ts';
+import { sendTo, type TabId } from '../core/state/app-state.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import type { Store } from './store.ts';
 
@@ -62,6 +63,22 @@ export class Navigation {
     if (this.#setTab(tab)) {
       history.pushState(null, '', tabById(tab).href);
     }
+  }
+
+  /**
+   * Puts the ratio into the tab, opens it and closes the sheet that this was chosen in. The tab takes over the history
+   * entry of the sheet, so Back returns to where the ratio came from. Returns whether the tab has changed.
+   */
+  send(ratio: Ratio, target: TabId): boolean {
+    const isOtherTab = target !== this.#store.state.tab;
+    const sheet = this.#sheet;
+    this.#store.update((state) => sendTo(state, target, ratio));
+    if (isOtherTab) {
+      this.#sheet = undefined; // before closing, so that `sheetClosed` doesn't go back
+      history.replaceState(null, '', tabById(target).href);
+    }
+    sheet?.close();
+    return isOtherTab;
   }
 
   /** Adds a history entry with the same address, so that Back closes the sheet. Only one sheet is open at a time. */

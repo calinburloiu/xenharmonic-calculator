@@ -52,3 +52,21 @@ export async function closeKeyboard(page: Page): Promise<void> {
     visualViewport!.dispatchEvent(new Event('resize'));
   });
 }
+
+/** Whether all of it can be seen above `height`, and nothing cuts it off. */
+export async function isVisibleAbove(locator: Locator, height: number): Promise<boolean> {
+  const { y, height: own } = (await locator.boundingBox())!;
+  const isInside = await locator.evaluate((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    for (let node: Node | null = element; node !== null; node = node.parentNode ?? (node as ShadowRoot).host ?? null) {
+      if (node instanceof HTMLElement && getComputedStyle(node).overflowY !== 'visible') {
+        const outer = node.getBoundingClientRect();
+        if (top < outer.top - 1 || bottom > outer.bottom + 1) {
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+  return isInside && y >= -1 && y + own <= height + 1;
+}

@@ -19,7 +19,8 @@ import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
 import type { RatioText } from '../core/input.ts';
 import { ratio, type Ratio } from '../core/ratio.ts';
-import type { XcRatioSheet, XcRatioSheetChange, XcRatioSheetPlay } from './xc-ratio-sheet.ts';
+import type { TabId } from '../core/state/app-state.ts';
+import type { XcRatioSheet, XcRatioSheetChange, XcRatioSheetPlay, XcRatioSheetSend } from './xc-ratio-sheet.ts';
 import './xc-ratio-sheet.ts';
 
 afterEach(() => {
@@ -36,7 +37,7 @@ const ratioText = (text: string): RatioText => {
 };
 
 /** Opens the menu of a ratio: text can be changed, a `Ratio` is read-only. */
-async function open(of: string | Ratio) {
+async function open(of: string | Ratio, targets: readonly TabId[] = []) {
   const parent = document.createElement('div');
   const contexts = provideContexts(parent);
   const sheet = document.createElement('xc-ratio-sheet');
@@ -45,6 +46,7 @@ async function open(of: string | Ratio) {
   } else {
     sheet.ratio = of;
   }
+  sheet.targets = targets;
   const changes: string[] = [];
   parent.addEventListener('xc-change', (event) => {
     const { numerator, denominator } = (event as XcRatioSheetChange).detail.value;
@@ -491,4 +493,50 @@ describe('the menu of a read-only ratio (RAT-8)', () => {
 
     await expect.poll(() => clipboard.text).toBe(`${3n ** 200n}/${2n ** 316n}`);
   });
+});
+
+describe('Send to (RAT-7)', () => {
+  const TOO_LONG = 'Too long to send: over 60 digits.';
+
+  it('has a button for each target, and asks to send the ratio as typed', async () => {
+    const { sheet } = await open('6/4', ['from', 'operations']);
+    const sent: unknown[] = [];
+    document.body.addEventListener('xc-send', (event) => sent.push((event as XcRatioSheetSend).detail), { once: true });
+    await expect.element(page.getByRole('heading', { name: 'Send to' })).toBeVisible();
+    expect(names().slice(-2)).toEqual(['Send to From Ratio', 'Send to Operations']);
+
+    press('Send to Operations');
+
+    expect(sent).toEqual([{ ratio: ratio(6, 4), target: 'operations' }]);
+    expect(isOpen(sheet)).toBe(true); // `xc-app` closes it, because the history depends on the target
+  });
+
+  it('is not there without targets', async () => {
+    await open('6/4');
+
+    expect(page.getByText('Send to').elements()).toEqual([]);
+  });
+
+  it('is offered for a read-only ratio (RAT-8)', async () => {
+    await open(ratio(15, 8), ['from']);
+
+    expect(names('usable')).toEqual(['Copy 15/8', 'Together', 'One at a time', 'Send to From Ratio']);
+  });
+
+  it.each(['5/', '0/4'])('is disabled for a ratio that is not valid: %s', async (text) => {
+    await open(text, ['from']);
+
+    await expect.element(button('Send to From Ratio')).toBeDisabled();
+    expect(page.getByText(TOO_LONG).elements()).toEqual([]);
+  });
+
+  it.each([`4/${DIGITS_61}`, ratio(BigInt(DIGITS_61), 4)])(
+    'is disabled over 60 digits, and says so: %s',
+    async (of) => {
+      await open(of, ['from']);
+
+      await expect.element(button('Send to From Ratio')).toBeDisabled();
+      await expect.element(page.getByText(TOO_LONG)).toBeVisible();
+    },
+  );
 });

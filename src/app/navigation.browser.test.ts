@@ -14,7 +14,8 @@
  *    limitations under the License.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { ratio } from '../core/ratio.ts';
 import { INITIAL_STATE, type TabId } from '../core/state/app-state.ts';
 import { Navigation } from './navigation.ts';
 import { Store } from './store.ts';
@@ -40,18 +41,16 @@ async function browserOpens(hash: string): Promise<void> {
   await changed;
 }
 
-let address: string;
-
-beforeEach(() => {
-  address = location.href;
-});
+const address = location.href;
 
 afterEach(() => {
   stop?.();
   stop = undefined;
   vi.restoreAllMocks();
-  history.replaceState(null, '', address);
 });
+
+/** Not after each test: WebKit allows 100 changes of the history in 10 s, for all test files together. */
+afterAll(() => history.replaceState(null, '', address));
 
 describe('the tab at the start', () => {
   it('is the one in the address', () => {
@@ -166,6 +165,35 @@ describe('a sheet', () => {
 
     expect(back).toHaveBeenCalledTimes(1);
     expect(sheet.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes way for the tab that a ratio is sent to: Back returns to the source tab (RAT-7)', () => {
+    const { store, navigation, sheet, back, onTabChange } = openSheet();
+    const pushState = vi.spyOn(history, 'pushState');
+    pushState.mockClear();
+    const entries = history.length;
+
+    expect(navigation.send(ratio(6, 4), 'operations')).toBe(true);
+
+    expect(store.state.tab).toBe('operations');
+    expect(store.state.operations.first).toEqual({ numerator: '6', denominator: '4' });
+    expect(location.hash).toBe('#/operations');
+    expect(history.length).toBe(entries);
+    expect(pushState).not.toHaveBeenCalled();
+    expect(sheet.close).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
+    expect(onTabChange).not.toHaveBeenCalled();
+  });
+
+  it('is only closed when a ratio is sent to its own tab', () => {
+    const { store, navigation, sheet, back } = openSheet();
+
+    expect(navigation.send(ratio(6, 4), 'from')).toBe(false);
+
+    expect(store.state.from.ratio).toEqual({ numerator: '6', denominator: '4' });
+    expect(location.hash).toBe('#/from');
+    expect(sheet.close).toHaveBeenCalledTimes(1);
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('is forgotten after stopping', () => {

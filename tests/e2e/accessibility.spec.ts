@@ -28,6 +28,14 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const VIEWS: readonly (readonly [name: string, hash: string, state: object, text: string])[] = [
   ['From Ratio', '#/from', { from: { ratio: { numerator: '45', denominator: '32' } } }, '45 = 3 to the power of 2 · 5'],
   ['From Ratio, invalid', '#/from', { from: { ratio: { numerator: '45', denominator: '' } } }, 'Enter a number.'],
+  ['Operations', '#/operations', {}, '15/8'],
+  ['Operations, power', '#/operations', { operations: { operation: 'power', exponent: '6' } }, '729/64'],
+  [
+    'Operations, invalid',
+    '#/operations',
+    { operations: { operation: 'power', exponent: '1000' } },
+    'Complete the exponent.',
+  ],
 ];
 
 /**

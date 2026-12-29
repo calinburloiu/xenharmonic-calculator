@@ -58,6 +58,16 @@ describe('xc-from-tab', () => {
     await expect.element(page.getByText('red step')).toBeInTheDocument();
   });
 
+  it('offers to send the ratio to the other tabs that take one (RAT-7)', async () => {
+    show('6', '4');
+    await expect.element(page.getByRole('button', { name: 'Ratio menu' })).toBeInTheDocument();
+
+    (page.getByRole('button', { name: 'Ratio menu' }).element() as HTMLElement).click();
+
+    await expect.element(page.getByRole('button', { name: 'Send to Operations' })).toBeVisible();
+    expect(page.getByRole('button', { name: /^Send to/ }).elements()).toHaveLength(1);
+  });
+
   it.each([
     ['', '4'],
     ['6', '0'],
@@ -66,7 +76,7 @@ describe('xc-from-tab', () => {
 
     const text = 'Prime factors and names appear when the ratio is valid.';
     await expect.element(page.getByText(text)).toBeInTheDocument();
-    expect(page.getByRole('heading').elements()).toEqual([]);
+    expect(page.getByRole('heading', { name: /^(Prime factors|Names)$/ }).elements()).toEqual([]);
   });
 
   describe('the search by name (FROM-4)', () => {

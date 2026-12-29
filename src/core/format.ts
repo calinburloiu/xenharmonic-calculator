@@ -25,9 +25,11 @@ import type { SizeUnit } from './state/app-state.ts';
 
 const MINUS = '\u2212';
 const THIN_SPACE = '\u2009';
+const NO_BREAK_SPACE = '\u00a0';
 
 const MIN_GROUPED_DIGITS = 5;
 const MAX_SHORT_DIGITS = 9;
+const MAX_WHOLE_DIGITS = 60;
 const MAX_SPOKEN_DIGITS = 12;
 const MAX_QUOTED_CHARACTERS = 20;
 
@@ -88,6 +90,19 @@ export function formatShortInteger(n: bigint): string {
     return groups.join(THIN_SPACE);
   }
   return `${groups.slice(0, 2).join(THIN_SPACE)}…${groups.at(-1)}`;
+}
+
+/**
+ * For the numbers of a result. Over 60 digits, only the first five groups, the last three and the length:
+ * "265 613 988 875 874 … 699 044 001 (96 digits)".
+ */
+export function formatLongInteger(n: bigint): string {
+  const { length } = n.toString();
+  if (length <= MAX_WHOLE_DIGITS) {
+    return formatInteger(n);
+  }
+  const groups = groupsOf(n);
+  return `${groups.slice(0, 5).join(THIN_SPACE)} … ${groups.slice(-3).join(THIN_SPACE)} (${length}${NO_BREAK_SPACE}digits)`;
 }
 
 /** Over 12 digits, only the length: "39-digit number". */

@@ -33,3 +33,11 @@ export const TABS: readonly Tab[] = [
 export function tabById(id: TabId): Tab {
   return TABS.find((tab) => tab.id === id)!;
 }
+
+/** The tabs that a ratio can be sent to, in the order of the menu. A tab joins them as soon as it takes a ratio. */
+export const SEND_TARGETS: readonly TabId[] = ['from', 'operations'];
+
+/** What the menu of a ratio in this tab offers: the others. */
+export function targetsFrom(tab: TabId): readonly TabId[] {
+  return SEND_TARGETS.filter((target) => target !== tab);
+}

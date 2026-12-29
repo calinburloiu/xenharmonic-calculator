@@ -16,6 +16,13 @@
 
 import { css } from 'lit';
 
+/** Declarations for a control that shows that it has the focus. */
+export const FOCUS_RING = css`
+  outline: 3px solid var(--xc-accent);
+  outline-offset: 2px;
+  scroll-margin: 6px; /* the ring, and up to 1 px that browsers round away */
+`;
+
 /** What every component starts with. */
 export const baseStyles = css`
   *,
@@ -25,9 +32,7 @@ export const baseStyles = css`
   }
 
   :focus-visible {
-    outline: 3px solid var(--xc-accent);
-    outline-offset: 2px;
-    scroll-margin: 6px; /* the ring, and up to 1 px that browsers round away */
+    ${FOCUS_RING}
   }
 
   button,
@@ -105,6 +110,31 @@ export const VISUALLY_HIDDEN = css`
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+`;
+
+/** What is wrong with a number, on the line where its size would be. The container `ratio` is around both. */
+export const errorStyles = css`
+  .error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--xc-error);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  @container ratio (width < 260px) {
+    .error {
+      font-size: var(--xc-text-s);
+    }
+  }
+
+  @container ratio (width < 136px) {
+    .error xc-icon {
+      display: none;
+    }
+  }
 `;
 
 /** A tab fills its place and scrolls by itself. */
