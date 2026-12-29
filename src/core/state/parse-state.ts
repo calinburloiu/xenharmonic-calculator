@@ -34,7 +34,7 @@ type Fields = Readonly<Record<string, unknown>>;
 
 /** Reads what was stored. Never throws: whatever is missing or damaged gets its initial value. */
 export function parseState(json: string | null): AppState {
-  const stored = fieldsOf(parseJson(json));
+  const stored = fromVersion1(fieldsOf(parseJson(json)));
   const { version } = INITIAL_STATE;
   if (typeof stored.version === 'number' && stored.version > version) {
     return INITIAL_STATE;
@@ -48,6 +48,13 @@ export function parseState(json: string | null): AppState {
     operations: parseOperations(fieldsOf(stored.operations), INITIAL_STATE.operations),
     chord: { ratios: parseChordRatios(fieldsOf(stored.chord).ratios) },
   };
+}
+
+/** Version 1 saved a play mode although nobody could choose it, so it counts as missing. Leaves other versions alone. */
+function fromVersion1(stored: Fields): Fields {
+  return stored.version === 1
+    ? { ...stored, version: 2, settings: { ...fieldsOf(stored.settings), playMode: undefined } }
+    : stored;
 }
 
 function parseSettings(stored: Fields, initial: Settings): Settings {

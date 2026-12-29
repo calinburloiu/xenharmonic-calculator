@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatCents,
   formatEdoSize,
+  formatFrequency,
   formatInteger,
   formatLongInteger,
   formatRatioText,
@@ -49,6 +50,16 @@ const TINY_COMMA = centsOf(ratio(10n ** 60n - 1n, 10n ** 60n - 2n));
 function thin(text: string): string {
   return text.replaceAll('_', '\u2009');
 }
+
+describe('frequency (SND-3)', () => {
+  it.each([
+    [261.6255653, '261.63 Hz'],
+    [16.3516, '16.35 Hz'],
+    [440, '440.00 Hz'],
+  ])('has two decimals: %d', (frequency, text) => {
+    expect(formatFrequency(frequency)).toBe(text);
+  });
+});
 
 describe('size in cents (RAT-5)', () => {
   it.each([

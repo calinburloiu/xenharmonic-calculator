@@ -33,7 +33,7 @@ export interface Settings {
 
 /** What is kept between launches, as JSON. What the user types stays text, because invalid input stays visible. */
 export interface AppState {
-  readonly version: 1;
+  readonly version: 2;
   readonly tab: TabId;
   readonly settings: Settings;
   readonly from: { readonly ratio: RatioText; readonly nameSearch: string };
@@ -58,13 +58,13 @@ export interface AppState {
 
 /** On first launch. */
 export const INITIAL_STATE: AppState = {
-  version: 1,
+  version: 2,
   tab: 'from',
   settings: {
     unit: { kind: 'cents' },
     recentEdos: [12, 31, 72],
     baseNote: { kind: 'note', note: 'C', octave: 4, a4: 440, frequency: 261.63 },
-    playMode: 'together',
+    playMode: 'oneAtATime',
   },
   from: { ratio: { numerator: '3', denominator: '2' }, nameSearch: '' },
   to: {
