@@ -29,8 +29,9 @@ import { ignoreHeldEnter } from './held-enter.ts';
 import { isKeyboardInUse } from './last-input.ts';
 import { keepInPlace, OpenRow } from './open-row.ts';
 import { showFocusedBox } from './show-box.ts';
-import { baseStyles, ONLY_BOX, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
+import { baseStyles, LOW, ONE_LINE, tabStyles, VISUALLY_HIDDEN, WIDE } from './styles.ts';
 import { targetsFrom } from './tabs.ts';
+import './xc-chord-ratio.ts';
 import './xc-icon.ts';
 import './xc-ratio-row.ts';
 import type { XcRatioRow } from './xc-ratio-row.ts';
@@ -54,7 +55,7 @@ export class XcChordTab extends LitElement {
       .tab {
         flex: 1;
         display: grid;
-        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
         min-height: 0;
       }
 
@@ -168,10 +169,9 @@ export class XcChordTab extends LitElement {
         cursor: default;
       }
 
-      /* The second column is for the chord ratio */
       @container app ${WIDE} {
         .tab:not(.keyboard) {
-          grid-template-columns: minmax(0, 644fr) minmax(0, 396fr);
+          grid-template: minmax(0, 1fr) / minmax(0, 644fr) minmax(0, 396fr);
           column-gap: clamp(20px, 3cqi, 32px);
           width: 100%;
           max-width: 1088px;
@@ -190,23 +190,29 @@ export class XcChordTab extends LitElement {
         }
 
         .add {
-          padding: 6px max(24px, var(--xc-safe-right)) 24px max(24px, var(--xc-safe-left));
+          padding-bottom: 24px;
+        }
+
+        /* Level with the text above the list */
+        .tab:not(.keyboard) xc-chord-ratio {
+          align-self: start;
+          margin-top: 24px;
+        }
+
+        @container app ${LOW} {
+          .tab:not(.keyboard) xc-chord-ratio {
+            margin-top: 8px;
+          }
         }
       }
 
+      /* The line with the chord ratio has a button for it */
       .keyboard .add {
-        padding-bottom: 8px;
+        display: none;
       }
 
-      /* It is 44 px high then, which leaves as much for the box in use */
-      @container app ${VERY_LOW} {
-        .keyboard .add {
-          padding-block: 0;
-        }
-      }
-
-      @container app ${ONLY_BOX} {
-        .keyboard .add {
+      @container app ${ONE_LINE} {
+        .add {
           display: none;
         }
       }
@@ -284,17 +290,18 @@ export class XcChordTab extends LitElement {
     this._editor!.focus({ preventScroll: true }); // the box scrolls by itself
   }
 
-  readonly #add = (event: Event): void => {
+  /** `button` is the one that was pressed: under the list, or in the line with the chord ratio. */
+  #add(button: HTMLElement): void {
     const { ratios } = this.value;
     if (ratios.length >= MAX_CHORD_RATIOS) {
       return;
     }
-    this.#doubleClick.start((event.currentTarget as HTMLElement).getBoundingClientRect());
+    this.#doubleClick.start(button.getBoundingClientRect());
     this.#change([...ratios, NEW_RATIO]);
     this._removed = undefined;
     this.#openRow.index = ratios.length;
     void this.#edit();
-  };
+  }
 
   /** Of the open row. The row with Undo takes its place, and gets the focus. */
   async #remove(index: number, event: Event): Promise<void> {
@@ -403,7 +410,7 @@ export class XcChordTab extends LitElement {
           class=${classMap({ button: true, primary: length === 0 })}
           aria-disabled=${isFull ? 'true' : nothing}
           @mousedown=${this.#keepFocus}
-          @click=${this.#add}
+          @click=${(event: Event) => this.#add(event.currentTarget as HTMLElement)}
         >
           ${isFull ? `${MAX_CHORD_RATIOS} ratios is the most` : html`<xc-icon name="plus"></xc-icon>Add ratio`}
         </button>
@@ -427,6 +434,10 @@ export class XcChordTab extends LitElement {
           </div>
           ${this.#renderAdd()}
         </div>
+        <xc-chord-ratio
+          .ratios=${this.value.ratios}
+          @xc-add=${(event: Event) => this.#add(event.composedPath()[0] as HTMLElement)}
+        ></xc-chord-ratio>
       </div>
     `;
   }
