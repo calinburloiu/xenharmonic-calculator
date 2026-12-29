@@ -44,7 +44,7 @@ src/
     state/            app-state.ts, parse-state.ts
   platform/           ports.ts, local-storage-state.ts, web-clipboard.ts, web-audio-player.ts, ...
   ui/                 one file per component, xc-ratio.ts, with *.browser.test.ts; tokens.css, styles.ts, tabs.ts
-  app/                main.ts, page.css, xc-app.ts, store.ts, save-changes.ts, navigation.ts, visible-area.ts
+  app/                main.ts, page.css, xc-app.ts, store.ts, save-changes.ts, load-names.ts, navigation.ts, ...
 tests/
   e2e/                Playwright, against the built web app
   ios/                Maestro flows, against the app in a simulator
