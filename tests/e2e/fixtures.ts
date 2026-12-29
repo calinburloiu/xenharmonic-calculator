@@ -18,12 +18,30 @@ import { test as base, type BrowserContext, type Locator, type Page } from '@pla
 
 export { expect } from '@playwright/test';
 
-/** `press` taps on a phone and clicks on desktop, as a user does. */
+/**
+ * `press` taps on a phone and clicks on desktop, as a user does. Whatever a test plays goes on until something stops it:
+ * see `keepSounding`.
+ */
 export const test = base.extend<{ press: (locator: Locator) => Promise<void> }>({
+  context: async ({ context }, use) => {
+    await context.addInitScript(keepSounding);
+    await use(context);
+  },
   press: async ({ hasTouch }, use) => {
     await use((locator) => (hasTouch ? locator.tap() : locator.click()));
   },
 });
+
+/**
+ * Makes the sound independent of the computer. Without an audio output, as in CI's container, a context never runs in
+ * Firefox, and the player gives up after 3 s. With one, a sound ends by itself after some seconds, which a slow test can
+ * miss. So every context reports that it runs, and no note ends. The tests of `WebAudioPlayer` check both cases.
+ */
+function keepSounding(): void {
+  AudioContext.prototype.resume = () => Promise.resolve();
+  Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'running' });
+  OscillatorNode.prototype.stop = () => {}; // a sound that the app stops fades out all the same
+}
 
 /**
  * Whenever the app opens in the page or in the context, it finds this as the saved part of its state. It has no version,

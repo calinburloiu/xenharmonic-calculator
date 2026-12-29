@@ -34,9 +34,6 @@ async function recordNotes(page: Page): Promise<() => Promise<(readonly [frequen
       start.call(this, when);
     };
     Object.assign(window, { notes });
-    // Firefox runs a context only with an audio output, which CI's container doesn't have: the player would give up
-    AudioContext.prototype.resume = () => Promise.resolve();
-    Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'running' });
   });
   return async () => {
     await page.waitForFunction(() => (window as unknown as { notes: unknown[] }).notes.length === 2);
