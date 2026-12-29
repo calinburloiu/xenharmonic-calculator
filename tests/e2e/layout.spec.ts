@@ -135,7 +135,7 @@ for (const [width, height] of [
 
     for (const name of TABS) {
       await page.getByRole('link', { name }).evaluate((link: HTMLElement) => link.click());
-      await expect(page.getByRole('heading', { name })).toBeAttached();
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeAttached();
       await page.locator('.scroller').evaluate((scroller) => {
         const content = document.createElement('div');
         content.style.height = '3000px';
@@ -208,7 +208,7 @@ test('no container is named on a host, where Safari on iOS 27.3 finds it only in
 
   for (const name of TABS) {
     await page.getByRole('link', { name }).evaluate((link: HTMLElement) => link.click());
-    await expect(page.getByRole('heading', { name })).toBeAttached();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeAttached();
     const named = await page.evaluate(() => {
       const hostsIn = (root: ParentNode): Element[] =>
         [...root.querySelectorAll('*')].flatMap((element) =>
