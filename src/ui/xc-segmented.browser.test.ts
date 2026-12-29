@@ -63,6 +63,22 @@ describe('xc-segmented', () => {
     await expect.element(radio('Second')).not.toBeChecked();
   });
 
+  it('has its options one below the other, or beside each other with the same width', async () => {
+    const { segmented } = await show('b');
+    const boxes = () => ['First', 'Second', 'Third'].map((name) => radio(name).element().getBoundingClientRect());
+    expect(new Set(boxes().map(({ left }) => left)).size).toBe(1);
+
+    segmented.isHorizontal = true;
+    await segmented.updateComplete;
+
+    const [first, second, third] = boxes();
+    expect(new Set(boxes().map(({ top }) => top)).size).toBe(1);
+    expect(second!.left).toBeGreaterThan(first!.right);
+    expect(third!.left).toBeGreaterThan(second!.right);
+    expect(third!.width).toBeCloseTo(first!.width, 1);
+    expect(first!.height).toBeGreaterThanOrEqual(44);
+  });
+
   it('follows its value', async () => {
     const { segmented, values } = await show('b');
 

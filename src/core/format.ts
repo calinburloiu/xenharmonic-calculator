@@ -19,6 +19,7 @@
  * depends on the system's language.
  */
 
+import { SEARCH_PRIMES, type SearchSettings } from './approximation.ts';
 import { edoSizeOf } from './interval-size.ts';
 import type { Ratio } from './ratio.ts';
 import type { SizeUnit } from './state/app-state.ts';
@@ -60,8 +61,12 @@ export function formatEdoSize(cents: number, edo: number): string {
 /** "18 steps of 31-EDO, +5.2 cents" */
 export function speakEdoSize(cents: number, edo: number): string {
   const { steps, offset } = edoSizeOf(cents, edo);
-  const count = Math.abs(steps);
-  return `${minusOf(steps)}${count} ${count === 1 ? 'step' : 'steps'} of ${edo}-EDO, ${speakSignedCents(offset)}`;
+  return `${speakSteps(steps, edo)}, ${speakSignedCents(offset)}`;
+}
+
+/** "18 steps of 31-EDO" */
+export function speakSteps(steps: number, edo: number): string {
+  return `${minusOf(steps)}${Math.abs(steps)} ${Math.abs(steps) === 1 ? 'step' : 'steps'} of ${edo}-EDO`;
 }
 
 /** "Cents" or "31-EDO" */
@@ -76,6 +81,15 @@ export function formatSize(cents: number, unit: SizeUnit): string {
 
 export function speakSize(cents: number, unit: SizeUnit): string {
   return unit.kind === 'cents' ? speakCents(cents) : speakEdoSize(cents, unit.edo);
+}
+
+/** What a search looks for: "±15¢, primes 2–13, up to 128". */
+export function formatSearch({ tolerance, primes, maximum }: SearchSettings): string {
+  return `±${tolerance}¢, ${primesText(primes, '–')}, up to ${maximum}`;
+}
+
+export function speakSearch({ tolerance, primes, maximum }: SearchSettings): string {
+  return `tolerance ${tolerance} cents, ${primesText(primes, ' to ')}, up to ${maximum}`;
 }
 
 /** A computed integer, in groups of three from 5 digits on: "531 441". */
@@ -121,6 +135,15 @@ export function quote(text: string): string {
   const characters = [...text.trim().replace(/\s+/g, ' ')];
   const start = characters.slice(0, MAX_QUOTED_CHARACTERS).join('');
   return `“${start}${characters.length > MAX_QUOTED_CHARACTERS ? '…' : ''}”`;
+}
+
+/** "primes 2–13" if none is left out in between, or "primes 3, 5, 7". */
+function primesText(primes: readonly number[], to: string): string {
+  if (primes.length === 1) {
+    return `prime ${primes[0]}`;
+  }
+  const isFullRun = primes.every((prime, i) => prime === SEARCH_PRIMES[i]);
+  return `primes ${isFullRun ? `${primes[0]}${to}${primes.at(-1)}` : primes.join(', ')}`;
 }
 
 function sizeText(cents: number): string {

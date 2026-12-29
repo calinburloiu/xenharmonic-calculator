@@ -112,6 +112,36 @@ export const VISUALLY_HIDDEN = css`
   clip-path: inset(50%);
 `;
 
+/** The large box of a number that is typed. Its focus ring is inside. */
+export const numberBoxStyles = css`
+  input {
+    --ring-inset: 5px;
+
+    border: 0;
+    background: none;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    text-align: center;
+  }
+
+  input:focus {
+    outline: 3px solid var(--xc-accent);
+    outline-offset: calc(-1 * var(--ring-inset));
+    scroll-margin: 0;
+  }
+
+  input[aria-invalid='true'] {
+    outline: 2px dashed var(--xc-error);
+    outline-offset: calc(-1 * var(--ring-inset) - 1px);
+    color: var(--xc-error);
+  }
+
+  input[aria-invalid='true']:focus {
+    outline: 3px solid var(--xc-error);
+    outline-offset: calc(-1 * var(--ring-inset));
+  }
+`;
+
 /** What is wrong with a number, on the line where its size would be. The container `ratio` is around both. */
 export const errorStyles = css`
   .error {
@@ -169,6 +199,57 @@ export const tabStyles = css`
     .scroller {
       margin-top: 0;
       padding-block: 8px;
+    }
+  }
+`;
+
+/** The input of a tab and its results: beside each other where the app is wide. For use with `tabStyles`. */
+export const columnStyles = css`
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .input,
+  .results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    position: relative; /* for what is visually hidden in it */
+  }
+
+  @container app ${WIDE} {
+    .columns {
+      grid-template-columns: minmax(264px, 420fr) minmax(0, 572fr);
+      column-gap: clamp(24px, 4.6cqi, 48px);
+      max-width: 1040px;
+      margin-inline: auto;
+    }
+
+    /* Each column is as high as the visible area and scrolls by itself, so the line with the size stays */
+    @container app ${VERY_LOW} {
+      .keyboard {
+        overflow: hidden;
+        padding-block: 0;
+      }
+
+      .keyboard .columns {
+        grid-template-rows: minmax(0, 1fr);
+        height: 100%;
+      }
+
+      .keyboard .input {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        min-height: 0;
+      }
+
+      .keyboard .results {
+        overflow: auto;
+      }
     }
   }
 `;

@@ -16,7 +16,7 @@
 
 import { bitLength, type Ratio } from './ratio.ts';
 
-const CENTS_PER_OCTAVE = 1200;
+export const CENTS_PER_OCTAVE = 1200;
 /** In cents. Smaller differences between calculated sizes are rounding errors. */
 export const PRECISION = 1e-9;
 /** Bits of the quotient of two numbers: more than the 53 of a double. */

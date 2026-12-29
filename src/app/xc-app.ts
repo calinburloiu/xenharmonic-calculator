@@ -33,6 +33,7 @@ import type { XcSettingsSheet } from '../ui/xc-settings-sheet.ts';
 import type { XcSheet } from '../ui/xc-sheet.ts';
 import '../ui/xc-tab-bar.ts';
 import '../ui/xc-to-tab.ts';
+import type { XcToTabChange } from '../ui/xc-to-tab.ts';
 import '../ui/xc-toolbar.ts';
 import type { XcToolbar } from '../ui/xc-toolbar.ts';
 import '../ui/xc-unit-sheet.ts';
@@ -199,6 +200,10 @@ export class XcApp extends LitElement {
     this.store.update((state) => ({ ...state, from: event.detail.value }));
   };
 
+  readonly #onToChange = (event: XcToTabChange): void => {
+    this.store.update((state) => ({ ...state, to: event.detail.value }));
+  };
+
   readonly #onOperationsChange = (event: XcOperationsTabChange): void => {
     this.store.update((state) => ({ ...state, operations: event.detail.value }));
   };
@@ -215,7 +220,7 @@ export class XcApp extends LitElement {
       case 'from':
         return html`<xc-from-tab .value=${this.store.state.from} @xc-change=${this.#onFromChange}></xc-from-tab>`;
       case 'to':
-        return html`<xc-to-tab></xc-to-tab>`;
+        return html`<xc-to-tab .value=${this.store.state.to} @xc-change=${this.#onToChange}></xc-to-tab>`;
       case 'operations':
         return html`<xc-operations-tab
           .value=${this.store.state.operations}

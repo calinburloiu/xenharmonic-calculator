@@ -26,7 +26,12 @@ const options = [
 const segmented = (value: string) =>
   html`<xc-segmented label="Operation" .options=${options} .value=${value}></xc-segmented>`;
 
+const kinds = ['Cents', 'EDO steps', 'Ratio'].map((name) => ({ value: name, label: name, content: name }));
+const horizontal = html`<xc-segmented horizontal label="Input" .options=${kinds} value="Cents"></xc-segmented>`;
+
 export const segmentedStates: readonly ComponentState[] = [
   { title: 'The first', width: 48, template: segmented('multiply'), isOnGround: true },
   { title: 'The last', width: 48, template: segmented('power'), isOnGround: true },
+  { title: 'Horizontal', width: 358, template: horizontal, isOnGround: true },
+  { title: 'Horizontal, narrow', width: 264, template: horizontal, isOnGround: true },
 ];

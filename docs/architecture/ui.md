@@ -19,13 +19,14 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-ratio` | Editable ratio | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
-| `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)` | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
+| `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
-| `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio` | |
+| `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio`, or empty for a size that doesn't come from one | |
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±`. `focus()` goes to the box | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
+| `xc-number-field` | Large box for a number without steppers, with its unit inside | `value: string`, `label`, `mode: 'numeric' \| 'decimal'`, `unit`, `error?` | `xc-change` `{ value: string }` |
 | `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button. `select()` goes to the box and selects its text | `value: string`, `label`, `label-hidden`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
-| `xc-segmented` | Radio group that looks like buttons, one below the other | `options: SegmentedOption[]`: what each shows and its name, `value`, `label` | `xc-change` `{ value: string }` |
+| `xc-segmented` | Radio group that looks like buttons, one below the other or beside each other | `options: SegmentedOption[]`: what each shows and its name, `value`, `label`, `horizontal` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio: Ratio` | |
 | `xc-interval-names` | Names, with the wiki link | `ratio` | |
 | `xc-name-search-sheet` | Find an interval by name. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
@@ -57,9 +58,10 @@ Rules:
   focus stays.
 - What a polite live region says comes from a `SpokenText`, in `src/ui/spoken-text.ts`: it waits for 500 ms without a
   change.
-- `xc-stepper-field` doesn't show its `error`, only marks the box: whoever uses the field shows the text. Where it is
-  narrow, `steppersBelow` puts the steppers under the box, as the denominator has them. For fields that stand together,
-  the parent sets `--xc-digits` to the digits of the longest number; without it, each counts its own.
+- `xc-stepper-field` and `xc-number-field` don't show their `error`, only mark the box: whoever uses the field shows the
+  text. Where `xc-stepper-field` is narrow, `steppersBelow` puts the steppers under the box, as the denominator has
+  them. For fields that stand together, the parent sets `--xc-digits` to the digits of the longest number; without it,
+  each counts its own.
 - `xc-ruler` is 26 px high. Whoever uses it sets another height, and leaves 9 px free at both sides for the arrowhead.
 - `xc-fraction` shows `?` for a number that is missing or wrong. One over 60 digits isn't: results can be that long.
 - `xc-stepper-field` fires `xc-separator` when `/` is typed, and leaves the character out. `xc-ratio` then moves the
@@ -75,7 +77,10 @@ Rules:
   ratio, the last selected prime) gets `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops
   the focus to `<body>`.
 - `xc-size-button` stops its sound when `cents` or `name` changes. In a container named `ratio` under 260 px, which
-  `xc-ratio` has, it gets the smaller text and the two lines of the narrow variant.
+  `xc-ratio` has, it gets the smaller text and the two lines of the narrow variant. In one named `row`, which
+  `xc-ratio-row` has around its line but not around its details, it follows the width of the list. How much room the
+  other parts of the row need is written there in px: change it with them.
+- `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
@@ -259,13 +264,13 @@ browser's top layer, so they work inside any component.
   `overflow: auto`.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
-- `xc-stepper-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when it gets the focus.
-  It scrolls to the box, with its label and its error as far as there is room. WebKit leaves a box partly cut off when
-  the focus comes with the Tab key. A listener further up isn't enough: `focusin` doesn't leave a shadow root when the
-  focus moves within it.
-- A box that gets an error calls `showNewError`, which scrolls to it; `xc-stepper-field` not for an error that it has
-  from the start, as after a restart. If another box has the focus, it scrolls to that one instead, because the line of
-  the error may have pushed it out of view.
+- `xc-stepper-field`, `xc-number-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when
+  it gets the focus. It scrolls to the box, with its label and its error as far as there is room. WebKit leaves a box
+  partly cut off when the focus comes with the Tab key. A listener further up isn't enough: `focusin` doesn't leave a
+  shadow root when the focus moves within it.
+- A box that gets an error calls `showNewError`, which scrolls to it; `xc-stepper-field` and `xc-number-field` not for
+  an error that they have from the start, as after a restart. If another box has the focus, it scrolls to that one
+  instead, because the line of the error may have pushed it out of view.
 - **A scroller cuts off the focus rings of its controls**, which reach 5 px outside them:
   - At rest, the scroller needs a padding of at least 5 px, or 6 px as in `xc-sheet`. Where the layout has no room for
     it, a negative margin of the same size makes up for it.
@@ -346,11 +351,12 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `errorStyles` (what is wrong with a
-  number, on the line of its size), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `VERY_LOW`,
-  `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is
-  for the open keyboard, but alone it also matches a low desktop window: combine it with `keyboardContext`, or in
-  `xc-app` with `data-keyboard`.
+  `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `columnStyles` (the two columns of
+  From Ratio and To Ratio), `numberBoxStyles` (the large box of a number), `errorStyles` (what is wrong with a number,
+  on the line of its size), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `VERY_LOW`, `LOWEST`
+  and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the
+  open keyboard, but alone it also matches a low desktop window: combine it with `keyboardContext`, or in `xc-app` with
+  `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

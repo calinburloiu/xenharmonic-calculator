@@ -1,0 +1,147 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import '@fontsource-variable/archivo/standard.css';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { provideContexts } from '../../tests/support/contexts.ts';
+import { focusedElement } from '../../tests/support/focus.ts';
+import type { SizeUnit } from '../core/state/app-state.ts';
+import './tokens.css';
+import './xc-ratio-row.ts';
+
+beforeAll(async () => {
+  await Promise.all([400, 600].map((weight) => document.fonts.load(`${weight} 16px 'Archivo Variable'`)));
+});
+afterEach(() => document.body.replaceChildren());
+
+const CENTS: SizeUnit = { kind: 'cents' };
+const inEdo = (edo: number): SizeUnit => ({ kind: 'edo', edo });
+
+/** `textSize` is the factor by which the user has made the text larger. */
+async function show(
+  numerator: number,
+  denominator: number,
+  error: number,
+  { width = 358, unit = CENTS, textSize = 1 } = {},
+) {
+  const parent = document.createElement('xc-app'); // only for the tokens: it isn't defined here
+  parent.style.cssText = `
+    display: block; width: ${width}px; --xc-u: ${textSize}px;
+    font: 400 var(--xc-text-m) / 1.35 'Archivo Variable'; font-variant-numeric: tabular-nums`;
+  const contexts = provideContexts(parent);
+  contexts.chooseUnit(unit);
+  const row = Object.assign(document.createElement('xc-ratio-row'), {
+    value: { numerator: `${numerator}`, denominator: `${denominator}` },
+    error,
+    tolerance: 15,
+  });
+  document.body.append(parent);
+  parent.append(row);
+  await row.updateComplete;
+  await new Promise(requestAnimationFrame);
+  return { ...contexts, row };
+}
+
+const size = (name: string | RegExp = /cents/) => page.getByRole('button', { name });
+
+describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
+  it('shows the ratio, its error and its size', async () => {
+    const { row } = await show(5, 4, -13.686);
+
+    await expect.element(size('Play 5/4, 386.3 cents')).toHaveTextContent('386.3¢');
+    await expect.element(page.getByText('−13.7¢', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('5/4', { exact: true })).toBeInTheDocument();
+    await expect.element(page.getByText('error −13.7 cents')).toBeInTheDocument();
+    const needle = row.shadowRoot!.querySelector('xc-ruler')!.shadowRoot!.querySelector<HTMLElement>('.needle')!;
+    expect(parseFloat(needle.style.left)).toBeCloseTo((100 * (15 - 13.686)) / 30, 2);
+    expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(60);
+  });
+
+  it('plays the candidate', async () => {
+    const { player } = await show(5, 4, -13.686);
+
+    (size().element() as HTMLElement).click();
+
+    expect(player.requests).toHaveLength(1);
+    await expect.element(size()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('passes the focus on to its first control', async () => {
+    const { row } = await show(5, 4, -13.686);
+
+    row.focus();
+
+    expect(focusedElement()).toBe(size().element());
+  });
+
+  it.each([
+    [359, true],
+    [361, false],
+  ])('has a size in an EDO on two lines in a list under 360 px: %i px', async (width, isBroken) => {
+    await show(5, 4, -13.686, { width, unit: inEdo(31) });
+
+    await expect.element(size(/steps/)).toBeVisible();
+    const [steps, offset] = [...size(/steps/).element().querySelectorAll('.line')].map((line) =>
+      line.getBoundingClientRect(),
+    );
+    expect(offset!.top >= steps!.bottom - 1).toBe(isBroken);
+  });
+
+  // The widest that a search can find: 5 digits in a number, 14 octaves, an error of ±100¢
+  const WIDEST: readonly (readonly [number, number])[] = [
+    [5, 4],
+    [10000, 9999],
+    [1, 10000],
+    [10000, 1],
+    [9604, 5],
+  ];
+  for (const width of [264, 288, 328, 358, 361, 398, 437, 572]) {
+    for (const textSize of [1, 1.15, 1.35]) {
+      it(`has room for all its parts at ${width} px, text at ${Math.round(textSize * 100)}%`, async () => {
+        const problems: string[] = [];
+        for (const [numerator, denominator] of WIDEST) {
+          for (const unit of [CENTS, inEdo(31), inEdo(9999)]) {
+            const { row } = await show(numerator, denominator, -100, { width, unit, textSize });
+            const root = row.shadowRoot!;
+            const boxOf = (element: Element) => element.getBoundingClientRect();
+            const rowBox = boxOf(row);
+            const fraction = boxOf(root.querySelector('xc-fraction')!);
+            const error = boxOf(root.querySelector('.error')!);
+            const ruler = boxOf(root.querySelector('xc-ruler')!);
+            const button = root.querySelector('xc-size-button')!.shadowRoot!.querySelector('button')!;
+            const texts = [...button.querySelectorAll('.line, small')].map(boxOf);
+            const name = `${numerator}/${denominator}, ${JSON.stringify(unit)}`;
+            if (fraction.right > ruler.left || fraction.right > error.left) {
+              problems.push(`${name}: the fraction reaches into the error`);
+            }
+            if (ruler.width < 48) {
+              problems.push(`${name}: the ruler has only ${ruler.width} px`);
+            }
+            if (Math.max(ruler.right, error.right) > boxOf(button).left + 0.5) {
+              problems.push(`${name}: the error reaches into the size`);
+            }
+            if ([...texts, boxOf(button)].some(({ right }) => right > rowBox.right + 0.5)) {
+              problems.push(`${name}: the size sticks out`);
+            }
+            document.body.replaceChildren();
+          }
+        }
+        expect(problems).toEqual([]);
+      });
+    }
+  }
+});

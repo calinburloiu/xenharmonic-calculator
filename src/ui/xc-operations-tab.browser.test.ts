@@ -132,9 +132,9 @@ describe('xc-operations-tab', () => {
   });
 
   it.each([
-    ['First ratio', ['Send to From Ratio']],
-    ['Second ratio', ['Send to From Ratio']],
-    ['Result', ['Send to From Ratio', 'Send to Operations']],
+    ['First ratio', ['Send to From Ratio', 'Send to To Ratio']],
+    ['Second ratio', ['Send to From Ratio', 'Send to To Ratio']],
+    ['Result', ['Send to From Ratio', 'Send to To Ratio', 'Send to Operations']],
   ])('offers where the %s can be sent to (RAT-7)', async (name, targets) => {
     await show();
 

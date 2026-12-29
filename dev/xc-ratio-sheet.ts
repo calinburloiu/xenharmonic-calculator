@@ -20,7 +20,7 @@ import type { TabId } from '../src/core/state/app-state.ts';
 import '../src/ui/xc-ratio-sheet.ts';
 import type { ComponentState } from './component-state.ts';
 
-const targets: readonly TabId[] = ['from', 'operations'];
+const targets: readonly TabId[] = ['from', 'to', 'operations'];
 
 /** A sheet covers the page, so each state is a button that opens it. */
 const menu = (text: string, isReadOnly = false) => {

@@ -17,6 +17,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
+import { focusedElement } from '../../tests/support/focus.ts';
 import { centsOf } from '../core/interval-size.ts';
 import { ratio } from '../core/ratio.ts';
 import './xc-size-button.ts';
@@ -52,6 +53,19 @@ describe('the size on xc-size-button (RAT-5)', () => {
     chooseUnit({ kind: 'edo', edo: 31 });
 
     await expect.element(button('Play 5/4, 10 steps of 31-EDO, −0.8 cents')).toHaveTextContent('10\\31 −0.8¢');
+  });
+});
+
+describe('a size without a ratio on xc-size-button (TO-5)', () => {
+  it.each([
+    [400, 'Play 400.0 cents'],
+    [12000, '12000.0 cents, too high to play'],
+  ])('is named by itself: %d', async (cents, name) => {
+    const { size } = await show();
+
+    Object.assign(size, { cents, name: '' });
+
+    await expect.element(button(/cents/)).toHaveAccessibleName(name);
   });
 });
 
@@ -159,6 +173,14 @@ describe('playback with xc-size-button (RAT-9, SND-1)', () => {
     button().element().dispatchEvent(mouseDown);
 
     expect(mouseDown.defaultPrevented).toBe(true);
+  });
+
+  it('passes the focus on to its button', async () => {
+    const { size } = await show();
+
+    size.focus();
+
+    expect(focusedElement()).toBe(button().element());
   });
 
   it("isn't pressed again and again while Enter is held", async () => {

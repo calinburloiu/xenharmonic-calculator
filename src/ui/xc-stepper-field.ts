@@ -22,8 +22,9 @@ import { live } from 'lit/directives/live.js';
 import { changeSign, stepInteger } from '../core/input.ts';
 import { keyboardContext } from './contexts.ts';
 import { emit } from './emit.ts';
+import { SelectOnFocus } from './select-on-focus.ts';
 import { showBox, showNewError } from './show-box.ts';
-import { baseStyles, VERY_LOW } from './styles.ts';
+import { baseStyles, numberBoxStyles, VERY_LOW } from './styles.ts';
 import './xc-icon.ts';
 
 export type XcStepperFieldChange = CustomEvent<{ readonly value: string }>;
@@ -50,6 +51,7 @@ function holdDelay(steps: number): number {
 export class XcStepperField extends LitElement {
   static override styles = [
     baseStyles,
+    numberBoxStyles,
     css`
       :host {
         display: grid;
@@ -164,31 +166,9 @@ export class XcStepperField extends LitElement {
         margin: 0;
         /* In a row of 44 px, the number moves up to make room for its count */
         padding: 0 6px clamp(0px, var(--overflow), (60px - var(--row)) * 0.625);
-        border: 0;
         border-radius: var(--xc-r-control);
-        background: none;
         font-size: clamp(var(--min-size), calc(var(--room) / (var(--digits) * var(--digit-width))), var(--max-size));
-        font-weight: 550;
         font-stretch: clamp(75%, calc((7 - var(--digits)) * 100%), 100%);
-        letter-spacing: -0.01em;
-        text-align: center;
-      }
-
-      input:focus {
-        outline: 3px solid var(--xc-accent);
-        outline-offset: -5px;
-        scroll-margin: 0; /* the ring is inside */
-      }
-
-      input[aria-invalid='true'] {
-        outline: 2px dashed var(--xc-error);
-        outline-offset: -6px;
-        color: var(--xc-error);
-      }
-
-      input[aria-invalid='true']:focus {
-        outline: 3px solid var(--xc-error);
-        outline-offset: -5px;
       }
 
       /* It has a width only if the digits don't fit */
@@ -224,10 +204,10 @@ export class XcStepperField extends LitElement {
 
   @query('input') private readonly _input!: HTMLInputElement;
 
+  readonly #selection = new SelectOnFocus();
   #holdTimer: ReturnType<typeof setTimeout> | undefined;
   #holdPointer: number | undefined;
   #hasSteppedWhileHeld = false;
-  #hadFocus = false;
   #isErrorNew = false;
 
   override disconnectedCallback(): void {
@@ -321,24 +301,9 @@ export class XcStepperField extends LitElement {
     }
   };
 
-  readonly #onFocus = (): void => {
-    this._input.select();
+  readonly #onFocus = (event: Event): void => {
+    this.#selection.onFocus(event);
     showBox(this._input);
-  };
-
-  readonly #onBoxPointerDown = (): void => {
-    this.#hadFocus = this.shadowRoot!.activeElement === this._input;
-  };
-
-  /** The press that brings the focus also places the cursor, some browsers only after this event. */
-  readonly #onBoxMouseUp = (event: MouseEvent): void => {
-    if (this.#hadFocus) {
-      return;
-    }
-    event.preventDefault();
-    if (this._input.selectionStart === this._input.selectionEnd) {
-      this._input.select(); // unless a part was selected with the mouse
-    }
   };
 
   override willUpdate(changed: PropertyValues<this>): void {
@@ -395,8 +360,8 @@ export class XcStepperField extends LitElement {
               @input=${this.#onInput}
               @keydown=${this.#onKeyDown}
               @focus=${this.#onFocus}
-              @pointerdown=${this.#onBoxPointerDown}
-              @mouseup=${this.#onBoxMouseUp}
+              @pointerdown=${this.#selection.onPointerDown}
+              @mouseup=${this.#selection.onMouseUp}
             />
             ${isCounted ? html`<span class="count" aria-hidden="true">${digits} digits</span>` : nothing}
           </div>

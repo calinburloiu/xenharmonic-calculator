@@ -1,0 +1,39 @@
+# Cents, steps of an EDO and a ratio are typed with the on-screen keyboard, and the box in use and its size stay visible,
+# also with the phone on its side. A ratio is sent here (TO-1, TO-2, TO-5, RAT-7, PLT-5)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "To Ratio"
+- assertVisible: "Play 5/4, 386\\.3 cents"
+- waitForAnimationToEnd
+- takeScreenshot: to-ratio
+- tapOn: "Cents"
+- inputText: "702"
+- waitForAnimationToEnd
+- tapOn: { point: "50%,18%" } # typing hides the keyboard for a moment
+- waitForAnimationToEnd
+- assertVisible: "Play 702\\.0 cents"
+- assertVisible: "Play 3/2, 702\\.0 cents"
+- takeScreenshot: to-ratio-typing
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- assertVisible: "Play 702\\.0 cents"
+- takeScreenshot: to-ratio-typing-on-its-side
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- tapOn: "Done"
+- waitForAnimationToEnd
+- tapOn: "EDO steps"
+- tapOn: "Steps"
+- inputText: "1"
+- waitForAnimationToEnd
+- assertVisible: "Play 38\\.7 cents"
+- takeScreenshot: to-ratio-steps
+- tapOn: "From Ratio"
+- tapOn: "Ratio menu"
+- tapOn: "Send to To Ratio"
+- assertVisible: "No simpler ratio near 3/2"
+- waitForAnimationToEnd
+- takeScreenshot: to-ratio-from-ratio

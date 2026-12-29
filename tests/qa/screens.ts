@@ -98,13 +98,22 @@ export const AREAS: readonly Area[] = [
   { name: 'unit sheet', opener: 'Interval size unit: cents', boxes: ['Another EDO'], sketch: 'unit-picker.html' },
   { name: 'name search', opener: 'Find an interval by name', boxes: ['Interval name'], sketch: 'name-search.html' },
   { name: 'settings', opener: 'Settings', boxes: [], sketch: 'settings.html' },
+  { name: 'To Ratio', hash: '#/to', boxes: ['Cents'], sketch: 'to-ratio.html' },
   { name: 'Operations', hash: '#/operations', boxes: ['Numerator', 'Denominator'], sketch: 'operations.html' },
 ];
 
-/** For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, more search results than fit. */
+/**
+ * For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, more search results than fit, more
+ * candidates than are shown at first.
+ */
 export const FULL_STATE = {
   settings: { unit: { kind: 'cents' }, recentEdos: [5, 7, 12, 19, 22, 24, 31, 41, 53, 72] },
   from: { ratio: { numerator: '81', denominator: '80' }, nameSearch: 'comma' },
+  to: {
+    kind: 'cents',
+    cents: '400',
+    search: { tolerance: 15, primes: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31], maximum: 1000, sort: 'simplest' },
+  },
   operations: {
     operation: 'multiply',
     first: { numerator: '81', denominator: '80' },

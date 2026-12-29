@@ -23,7 +23,7 @@ import type { AppState } from '../core/state/app-state.ts';
 import { keyboardContext, servicesContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
-import { baseStyles, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
+import { baseStyles, columnStyles, tabStyles, VERY_LOW, VISUALLY_HIDDEN } from './styles.ts';
 import { targetsFrom } from './tabs.ts';
 import './xc-factorization.ts';
 import './xc-icon.ts';
@@ -42,21 +42,8 @@ export class XcFromTab extends LitElement {
   static override styles = [
     baseStyles,
     tabStyles,
+    columnStyles,
     css`
-      .columns {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 20px;
-      }
-
-      .input,
-      .results {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-content: start;
-        gap: 16px;
-      }
-
       p {
         margin: 0;
         color: var(--xc-ink-2);
@@ -80,47 +67,10 @@ export class XcFromTab extends LitElement {
 
       /* Hidden only from the eye: the search may close while the keyboard is open, and the focus returns here */
       @container app ${VERY_LOW} {
-        .keyboard .input {
-          position: relative;
-        }
-
         .keyboard .find {
           ${VISUALLY_HIDDEN}
           min-height: 0;
           padding: 0;
-        }
-      }
-
-      @container app ${WIDE} {
-        .columns {
-          grid-template-columns: minmax(264px, 420fr) minmax(0, 572fr);
-          column-gap: clamp(24px, 4.6cqi, 48px);
-          max-width: 1040px;
-          margin-inline: auto;
-        }
-
-        /* Each column is as high as the visible area and scrolls by itself, so the line with the size stays */
-        @container app ${VERY_LOW} {
-          .keyboard {
-            overflow: hidden;
-            padding-block: 0;
-          }
-
-          .keyboard .columns {
-            grid-template-rows: minmax(0, 1fr);
-            height: 100%;
-          }
-
-          .keyboard .input {
-            display: flex;
-            flex-direction: column;
-            gap: 0;
-            min-height: 0;
-          }
-
-          .keyboard .results {
-            overflow: auto;
-          }
         }
       }
     `,
