@@ -179,6 +179,11 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
 
     expect(await isVisibleAbove(candidate(page, 9), 155)).toBe(true);
     expect(await isVisibleAbove(box(page, 'Cents'), 155)).toBe(true);
+
+    await box(page, 'Cents').fill('702');
+
+    await expect(candidate(page, 0)).toHaveAccessibleName('Play 3/2, 702.0 cents');
+    await expect.poll(() => isVisibleAbove(candidate(page, 0), 155)).toBe(true);
   });
 });
 

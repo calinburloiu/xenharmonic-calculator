@@ -27,6 +27,7 @@ type To = AppState['to'];
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   document.body.replaceChildren();
 });
 
@@ -163,6 +164,25 @@ describe('the results of xc-to-tab (TO-2)', () => {
     await expect.element(page.getByText('error −13.7 cents')).toBeInTheDocument();
   });
 
+  it('are a list for VoiceOver, too, which Safari drops without its style (GEN-1)', async () => {
+    const { tab } = await show();
+
+    expect(tab.shadowRoot!.querySelector('ul')!.getAttribute('role')).toBe('list');
+  });
+
+  it('start at the top again for a new search', async () => {
+    const { tab } = await show();
+    const results = tab.shadowRoot!.querySelector<HTMLElement>('.results')!;
+    results.style.cssText = 'height: 80px; overflow: auto'; // as on a phone on its side while the keyboard is open
+    results.scrollTop = 100;
+    expect(results.scrollTop).toBe(100);
+
+    await box('Cents').fill('702');
+
+    await expect.element(button('Play 3/2, 702.0 cents')).toBeInTheDocument();
+    expect(results.scrollTop).toBe(0);
+  });
+
   it('lists only simpler ones near 729/512', async () => {
     await show({ kind: 'ratio' });
 
@@ -272,6 +292,23 @@ describe('a long list in xc-to-tab', () => {
 
     await expect.poll(() => plays().length).toBe(100);
     await expect.poll(focusedElement).toBe(plays()[50]);
+  });
+
+  it.each([
+    ['ignores the second click of a double click on the button', 300, 1, 0],
+    ['plays a new one with a later tap', 600, 1, 1],
+    ['plays a new one with the keyboard at once', 300, 0, 1],
+  ])('%s', async (_, delay, detail, count) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { player } = await show(MANY);
+    await expect.element(more()).toBeVisible();
+    press(more());
+    await expect.poll(() => plays().length).toBe(100);
+
+    now.mockReturnValue(1000 + delay);
+    plays()[50]!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail }));
+
+    expect(player.requests).toHaveLength(count);
   });
 
   it('starts with 50 again for a new search', async () => {

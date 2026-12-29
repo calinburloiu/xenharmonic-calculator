@@ -81,6 +81,7 @@ Rules:
   `xc-ratio-row` has around its line but not around its details, it follows the width of the list. How much room the
   other parts of the row need is written there in px: change it with them.
 - `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
+  For 500 ms after **Show 50 more**, it ignores clicks in the list: the second one of a double click lands on a new row.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
@@ -261,7 +262,7 @@ browser's top layer, so they work inside any component.
 - While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
-  `overflow: auto`.
+  `overflow: auto`. In To Ratio, it starts at the top again for a new search.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field`, `xc-number-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when

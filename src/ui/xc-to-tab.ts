@@ -16,7 +16,7 @@
 
 import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { findCandidates, type Candidate, type SearchTarget } from '../core/approximation.ts';
 import { formatInteger, formatSearch, speakRatio, speakSearch, speakSteps } from '../core/format.ts';
@@ -37,6 +37,7 @@ import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
 import './xc-segmented.ts';
 import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
+import { DOUBLE_CLICK } from './xc-sheet.ts';
 import './xc-size-button.ts';
 
 type Input = AppState['to'];
@@ -152,9 +153,12 @@ export class XcToTab extends LitElement {
 
   @state() private _shown = PAGE;
 
+  @query('.results') private readonly _results!: HTMLElement;
+
   #target!: Parsed<SearchTarget, TargetError>;
   #candidates: readonly Candidate[] = [];
   readonly #spoken = new SpokenText(this);
+  #shownMoreAt = -Infinity;
 
   #change(changed: Partial<Input>): void {
     emit(this, 'xc-change', { value: { ...this.value, ...changed } });
@@ -190,9 +194,21 @@ export class XcToTab extends LitElement {
     const first = this._shown;
     this._shown += PAGE;
     await this.updateComplete;
+    this.#shownMoreAt = performance.now();
     const row = this.shadowRoot!.querySelectorAll('xc-ratio-row')[first];
     await row?.updateComplete;
     row?.focus({ focusVisible: isKeyboardInUse() });
+  };
+
+  /** The second click of a double click on "Show 50 more" lands on a new row. */
+  readonly #ignoreDoubleClick = {
+    capture: true,
+    handleEvent: (event: MouseEvent): void => {
+      const isByKeyboard = event.detail === 0;
+      if (!isByKeyboard && performance.now() - this.#shownMoreAt < DOUBLE_CLICK) {
+        event.stopPropagation();
+      }
+    },
   };
 
   /** Only for a new search, because one with the widest settings takes some milliseconds. */
@@ -204,6 +220,13 @@ export class XcToTab extends LitElement {
       this.#spoken.follow(
         this.#target.ok ? this.#headingOf(this.#target.value, spokenInputOf(this.value, this.#target.value)) : '',
       );
+    }
+  }
+
+  /** The results scroll by themselves on a phone on its side while the keyboard is open. */
+  override updated(changed: PropertyValues<this>): void {
+    if (changed.has('value')) {
+      this._results.scrollTop = 0;
     }
   }
 
@@ -284,7 +307,7 @@ export class XcToTab extends LitElement {
 
   #renderList(): TemplateResult {
     return html`
-      <ul>
+      <ul role="list" @click=${this.#ignoreDoubleClick}>
         ${this.#candidates.slice(0, this._shown).map(
           ({ ratio, error }) => html`
             <li>

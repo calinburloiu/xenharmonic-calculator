@@ -14,18 +14,24 @@
  *    limitations under the License.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import '@fontsource-variable/archivo/standard.css';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
 import type { XcNumberField, XcNumberFieldChange } from './xc-number-field.ts';
 import './xc-number-field.ts';
 
+beforeAll(async () => {
+  await document.fonts.load("550 16px 'Archivo Variable'");
+});
 afterEach(() => document.body.replaceChildren());
 
 /** In an app of the height, which is that of a phone upright by default. */
 async function show(properties: Partial<XcNumberField>, { width = 358, height = 844 } = {}) {
   const app = document.createElement('div');
-  app.style.cssText = `width: ${width}px; height: ${height}px; container: app / size; font: 15px sans-serif`;
+  app.style.cssText = `
+    width: ${width}px; height: ${height}px; container: app / size;
+    font: 15px 'Archivo Variable'; font-variant-numeric: tabular-nums`;
   const contexts = provideContexts(app);
   const field = Object.assign(document.createElement('xc-number-field'), { label: 'Cents', ...properties });
   document.body.append(app);
