@@ -100,7 +100,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
   `clipboard-read` nor `clipboard-write`, WebKit doesn't know `clipboard-write`, and an unknown permission throws.
 - The axe scan uses the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` (`GEN-1`); without the last one
   it skips the size of touch targets. It finds only part of the problems. QA checks by hand: the order and visibility of
-  the focus, a focused box hidden behind a pinned result, and text at 200%.
+  the focus, a focused box hidden behind a pinned result, and text at 200%. To scan another tab or another state of one,
+  add a line to `VIEWS` in `tests/e2e/accessibility.spec.ts`.
 
 ## Browsers
 

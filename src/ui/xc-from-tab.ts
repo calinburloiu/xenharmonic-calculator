@@ -18,10 +18,12 @@ import { consume } from '@lit/context';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { parseRatioText } from '../core/input.ts';
 import type { AppState } from '../core/state/app-state.ts';
 import { keyboardContext } from './contexts.ts';
 import { emit } from './emit.ts';
 import { baseStyles, tabStyles, VERY_LOW, WIDE } from './styles.ts';
+import './xc-factorization.ts';
 import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
 
@@ -36,6 +38,12 @@ export class XcFromTab extends LitElement {
       .columns {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+      }
+
+      p {
+        margin: 0;
+        color: var(--xc-ink-2);
       }
 
       @container app ${WIDE} {
@@ -46,7 +54,7 @@ export class XcFromTab extends LitElement {
           margin-inline: auto;
         }
 
-        /* The column of the ratio is as high as the visible area, so the line with its size stays */
+        /* Each column is as high as the visible area and scrolls by itself, so the line with the size stays */
         @container app ${VERY_LOW} {
           .keyboard {
             overflow: hidden;
@@ -62,6 +70,10 @@ export class XcFromTab extends LitElement {
             display: flex;
             flex-direction: column;
             min-height: 0;
+          }
+
+          .keyboard .results {
+            overflow: auto;
           }
         }
       }
@@ -80,11 +92,19 @@ export class XcFromTab extends LitElement {
   };
 
   override render() {
+    const ratio = parseRatioText(this.value.ratio);
     return html`
       <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })}>
         <div class="columns">
           <div class="input">
             <xc-ratio .value=${this.value.ratio} @xc-change=${this.#onRatioChange}></xc-ratio>
+          </div>
+          <div class="results">
+            ${
+              ratio.ok
+                ? html`<xc-factorization .ratio=${ratio.value}></xc-factorization>`
+                : html`<p>Prime factors appear when the ratio is valid.</p>`
+            }
           </div>
         </div>
       </div>

@@ -57,6 +57,25 @@ test('a number that is wrong is there after a reload, and says why (RAT-4)', asy
   await expect(numerator(page)).toHaveAttribute('aria-invalid', 'true');
 });
 
+test('the prime factors follow what is typed, also where a number is too hard to factor (FROM-2)', async ({ page }) => {
+  const line = (text: string) => page.getByText(text, { exact: true });
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Prime factors' })).toBeVisible();
+
+  await numerator(page).fill('45');
+  await denominator(page).fill('32');
+  await expect(line('45 = 3 to the power of 2 · 5')).toBeAttached();
+  await expect(line('32 = 2 to the power of 5')).toBeAttached();
+
+  // A product with two large primes
+  await numerator(page).fill((56n * (10n ** 18n + 3n) * (10n ** 40n + 121n)).toString());
+  await expect(line('60-digit number = 2 to the power of 3 · 7 · 59-digit number (not factored)')).toBeAttached();
+
+  await numerator(page).fill('');
+  await expect(line('Prime factors appear when the ratio is valid.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prime factors' })).toBeHidden();
+});
+
 /** Whether all of it can be seen above `height`, and nothing cuts it off. */
 async function isVisibleAbove(locator: Locator, height: number): Promise<boolean> {
   const { y, height: own } = (await locator.boundingBox())!;
@@ -104,6 +123,26 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
       await expect.poll(() => isVisibleAbove(page.getByRole('alert'), visible)).toBe(hasRoomForSize);
     });
   }
+});
+
+test('the keyboard is open on a phone on its side: the prime factors scroll by themselves (PLT-5)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 326 });
+  await page.goto('./');
+  await numerator(page).fill('9'.repeat(60));
+  await denominator(page).fill('8'.repeat(60));
+  await openKeyboard(page, 91);
+  const lastLine = page.locator('xc-factorization p').last();
+  const isAtEnd = () => lastLine.evaluate((line) => line.getBoundingClientRect().bottom <= 91 + 1);
+  await expect.poll(() => isVisibleAbove(denominator(page), 91)).toBe(true);
+  expect(await isAtEnd()).toBe(false);
+
+  await page.locator('.results').evaluate((results) => (results.scrollTop = results.scrollHeight));
+
+  expect(await isAtEnd()).toBe(true);
+  expect(await isVisibleAbove(denominator(page), 91)).toBe(true);
+  expect(await isVisibleAbove(size(page), 91)).toBe(true);
 });
 
 for (const [width, height, column] of [

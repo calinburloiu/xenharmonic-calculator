@@ -22,20 +22,41 @@ import type { XcFromTabChange } from './xc-from-tab.ts';
 
 afterEach(() => document.body.replaceChildren());
 
+function show(numerator: string, denominator: string) {
+  const parent = document.createElement('div');
+  provideContexts(parent);
+  const value = { ratio: { numerator, denominator }, nameSearch: 'third' };
+  parent.append(Object.assign(document.createElement('xc-from-tab'), { value }));
+  document.body.append(parent);
+  return parent;
+}
+
 describe('xc-from-tab', () => {
   it('edits the ratio and keeps the rest of its state (FROM-1)', async () => {
-    const parent = document.createElement('div');
-    provideContexts(parent);
-    const value = { ratio: { numerator: '3', denominator: '2' }, nameSearch: 'third' };
-    const tab = Object.assign(document.createElement('xc-from-tab'), { value });
+    const parent = show('3', '2');
     const values: unknown[] = [];
     parent.addEventListener('xc-change', (event) => values.push((event as XcFromTabChange).detail.value));
-    parent.append(tab);
-    document.body.append(parent);
 
     await expect.element(page.getByRole('button', { name: 'Play 3/2, 702.0 cents' })).toBeInTheDocument();
     await page.getByRole('textbox', { name: 'Numerator' }).fill('5');
 
     expect(values).toEqual([{ ratio: { numerator: '5', denominator: '2' }, nameSearch: 'third' }]);
+  });
+
+  it('shows the prime factors of the ratio as typed (FROM-2)', async () => {
+    show('6', '4');
+
+    await expect.element(page.getByText('6 = 2 · 3').first()).toBeInTheDocument();
+    await expect.element(page.getByText('4 = 2 to the power of 2')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['', '4'],
+    ['6', '0'],
+  ])('says when the prime factors appear while the ratio is invalid: "%s"/"%s" (RAT-4)', async (n, d) => {
+    show(n, d);
+
+    await expect.element(page.getByText('Prime factors appear when the ratio is valid.')).toBeInTheDocument();
+    expect(page.getByRole('heading').elements()).toEqual([]);
   });
 });

@@ -17,6 +17,7 @@
 import { html, render } from 'lit';
 import { provideContexts } from '../tests/support/contexts.ts';
 import type { ComponentState } from './component-state.ts';
+import { factorizationStates } from './xc-factorization.ts';
 import { fractionStates } from './xc-fraction.ts';
 import { ratioStates } from './xc-ratio.ts';
 import { ratioSheetStates } from './xc-ratio-sheet.ts';
@@ -29,6 +30,7 @@ const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
   'xc-stepper-field': stepperFieldStates,
   'xc-ruler': rulerStates,
   'xc-fraction': fractionStates,
+  'xc-factorization': factorizationStates,
 };
 
 const app = document.querySelector('xc-app')!;

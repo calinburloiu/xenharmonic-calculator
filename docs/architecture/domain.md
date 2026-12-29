@@ -132,6 +132,9 @@ tested with Miller–Rabin using the first 24 primes as bases: a prime goes to `
 test is proven for numbers up to 3.3 × 10^24 and has a negligible chance of error above. There is no slower algorithm
 behind it: numbers in just intonation have small factors, and every number under 10^12 is always factored completely.
 
+Measured in WebKit, Chromium and Firefox on an Apple silicon Mac: at most 18 ms the first time, with the sieve, and then
+at most 4 ms for a number of 60 digits. So it runs on every key press, on the main thread.
+
 ## To Ratio search: `approximation.ts`
 
 ```ts
