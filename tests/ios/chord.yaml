@@ -1,5 +1,6 @@
-# Add ratio opens the on-screen keyboard at once and keeps it open, also from the box of another ratio and with the phone
-# on its side. A ratio is removed and comes back, and one is sent here (CHD-1, CHD-2, RAT-7, PLT-5)
+# Add ratio opens the on-screen keyboard at once. 4:5:6:7 is built and played without closing it, and it stays open from
+# the box of another ratio and with the phone on its side. A ratio is removed and comes back, the chord ratio is copied,
+# and a ratio is sent here (CHD-1 to CHD-6, RAT-7, PLT-5)
 appId: org.calinburloiu.xenharmoniccalculator
 ---
 - launchApp:
@@ -20,13 +21,26 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Done"
 - inputText: "3"
 - waitForAnimationToEnd
-- assertVisible: "Play 3/1, 1902\\.0 cents"
-- takeScreenshot: chord-typing
-- tapOn: "5/4" # its box gets the focus
+- tapOn: "Denominator"
+- inputText: "2"
+- assertVisible: "Play 3/2, 702\\.0 cents"
 - waitForAnimationToEnd
+- tapOn: "Add ratio"
 - assertVisible: "Done"
 - inputText: "7"
-- assertVisible: "Play 7/4, 968\\.8 cents"
+- waitForAnimationToEnd
+- tapOn: "Denominator"
+- inputText: "4"
+- assertVisible: "4 to 5 to 6 to 7, 1/1 is 4"
+- waitForAnimationToEnd
+- tapOn: "Play chord"
+- takeScreenshot: chord-playing-while-typing
+- assertVisible: "Done"
+- tapOn: "3/2" # its box gets the focus
+- waitForAnimationToEnd
+- assertVisible: "Done"
+- inputText: "9"
+- assertVisible: "Play 9/2, 2603\\.9 cents"
 - waitForAnimationToEnd
 - takeScreenshot: chord-opened-typing
 - setOrientation: LANDSCAPE_LEFT
@@ -47,6 +61,8 @@ appId: org.calinburloiu.xenharmoniccalculator
 - takeScreenshot: chord-removed
 - tapOn: "Undo"
 - assertVisible: "9/1"
+- tapOn: "Copy chord ratio"
+- assertVisible: "Copied"
 - waitForAnimationToEnd
 - takeScreenshot: chord-restored
 - tapOn: "From Ratio"

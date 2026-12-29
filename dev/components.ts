@@ -18,6 +18,7 @@ import { html, render } from 'lit';
 import { provideContexts } from '../tests/support/contexts.ts';
 import type { ComponentState } from './component-state.ts';
 import { candidateDetailsStates } from './xc-candidate-details.ts';
+import { chordRatioStates } from './xc-chord-ratio.ts';
 import { factorizationStates } from './xc-factorization.ts';
 import { fractionStates } from './xc-fraction.ts';
 import { intervalNamesStates } from './xc-interval-names.ts';
@@ -42,6 +43,7 @@ const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
   'xc-ratio-row': ratioRowStates,
   'xc-candidate-details': candidateDetailsStates,
   'xc-search-settings': searchSettingsStates,
+  'xc-chord-ratio': chordRatioStates,
   'xc-ruler': rulerStates,
   'xc-fraction': fractionStates,
   'xc-factorization': factorizationStates,

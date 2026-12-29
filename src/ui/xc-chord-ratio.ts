@@ -128,6 +128,11 @@ export class XcChordRatio extends LitElement {
         min-width: 0;
       }
 
+      /* The text for screen readers comes after the pane. Below it, the app would scroll by its pixel */
+      .pane ~ .spoken {
+        top: 0;
+      }
+
       .pane {
         display: flex;
         flex-direction: column;

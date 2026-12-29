@@ -95,6 +95,30 @@ describe('timbre (SND-1)', () => {
   });
 });
 
+describe('the longest chord, 1/1 and 32 ratios (CHD-6)', () => {
+  it('has every note at its time, one after the other, and never clips', async () => {
+    const onEnded = vi.fn();
+    const samples = await render(schedule({ frequencies: CHORD, mode: 'oneAtATime' }), 21, undefined, onEnded);
+
+    expect(peak(samples)).toBeLessThanOrEqual(0.8);
+    CHORD.forEach((frequency, i) => {
+      const alone = between(samples, 0.1 + i * 0.6 + 0.2, 0.1 + i * 0.6 + 0.5); // the one before has ended
+      expect(amplitudeOf(frequency, alone), `note ${i}`).toBeGreaterThan(0.15);
+    });
+    expect(peak(between(samples, 0.1 + 33 * 0.6 + 0.11, 21))).toBe(0);
+    await expect.poll(() => onEnded.mock.calls.length).toBe(1);
+  });
+
+  it('has all notes at once, equally loud', async () => {
+    const samples = between(await render(schedule({ frequencies: CHORD, mode: 'together' }), 4), 0.5, 2.9);
+
+    // Of the lowest ones, no other note has a partial at the same frequency
+    const amplitudes = CHORD.slice(0, 8).map((frequency) => amplitudeOf(frequency, samples));
+    expect(Math.min(...amplitudes)).toBeGreaterThan(0.005);
+    expect(Math.max(...amplitudes) / Math.min(...amplitudes)).toBeLessThan(1.1);
+  });
+});
+
 describe('the end of a sound', () => {
   it.each([
     ['together', 3.1, 3.25],
