@@ -145,6 +145,12 @@ export class XcRatioRow extends LitElement {
     this._opener.focus(options);
   }
 
+  /** Scrolls to the row as far as there is room, its line first: the row may be higher than the visible part. */
+  show(): void {
+    this.scrollIntoView({ block: 'nearest' });
+    this._opener.scrollIntoView({ block: 'nearest' });
+  }
+
   /** For the menu of the ratio, which closes: the size button shows and stops the sound. */
   play(mode: PlayRequest['mode']): void {
     this._sizeButton?.play(mode);
