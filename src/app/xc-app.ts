@@ -36,6 +36,7 @@ import type { XcToolbar } from '../ui/xc-toolbar.ts';
 import '../ui/xc-unit-sheet.ts';
 import type { XcUnitSheet, XcUnitSheetChange } from '../ui/xc-unit-sheet.ts';
 import { Navigation } from './navigation.ts';
+import { showFocusOnTab } from './show-focus.ts';
 import type { Store } from './store.ts';
 import { watchVisibleArea, type VisibleArea } from './visible-area.ts';
 
@@ -138,6 +139,7 @@ export class XcApp extends LitElement {
       this.store.subscribe(() => this.requestUpdate()),
       this.#navigation.start(() => void this.#focusHeading()),
       watchVisibleArea(this.#onVisibleAreaChange),
+      showFocusOnTab(),
     ];
   }
 

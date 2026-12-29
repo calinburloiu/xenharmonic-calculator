@@ -231,8 +231,6 @@ browser's top layer, so they work inside any component.
 - `xc-name-search-sheet` moves the focus on from Close to its field in the same step, still inside the tap. Otherwise
   iOS doesn't open the keyboard. It has rows only while it is open, because an empty field lists every interval.
   `content-visibility: auto` would draw them faster, but their heights then change while the list scrolls.
-- The list of `xc-name-search-sheet` has a margin, a padding and a `scroll-padding`, which give room to the focus rings
-  of its rows, also at its edges. Firefox doesn't scroll to a focused row that is partly visible, so the list does.
 - The dialog also covers the part of the window behind the keyboard. Only its grid row, in which the sheet stands, is
   `--xc-visible-height` high, so the sheet ends above the keyboard.
 
@@ -261,6 +259,15 @@ browser's top layer, so they work inside any component.
 - A box that gets an error calls `showNewError`, which scrolls to it; `xc-stepper-field` not for an error that it has
   from the start, as after a restart. If another box has the focus, it scrolls to that one instead, because the line of
   the error may have pushed it out of view.
+- **A scroller cuts off the focus rings of its controls**, which reach 5 px outside them:
+  - At rest, the scroller needs a padding of at least 5 px, or 6 px as in `xc-sheet`. Where the layout has no room for
+    it, a negative margin of the same size makes up for it.
+  - After scrolling, nothing is needed: `baseStyles` gives the control that shows its ring a `scroll-margin`, so browsers
+    scroll to the ring, too. A tap shows no ring, so it doesn't scroll. A control whose ring is inside, such as the box
+    of `xc-stepper-field`, sets the margin to 0.
+  - Firefox doesn't scroll to a focused control that is partly visible. `src/app/show-focus.ts` does it after the Tab key.
+  - Firefox lets the keyboard focus the scroller itself, too. If something around it would cut off its ring, put the ring
+    inside, as in `tabStyles`.
 - All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.
 
 ## On-screen keyboard
