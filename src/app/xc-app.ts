@@ -26,6 +26,8 @@ import '../ui/xc-chord-tab.ts';
 import '../ui/xc-from-tab.ts';
 import type { XcFromTabChange } from '../ui/xc-from-tab.ts';
 import '../ui/xc-operations-tab.ts';
+import type { XcOperationsTabChange } from '../ui/xc-operations-tab.ts';
+import type { XcRatioSheetSend } from '../ui/xc-ratio-sheet.ts';
 import '../ui/xc-settings-sheet.ts';
 import type { XcSettingsSheet } from '../ui/xc-settings-sheet.ts';
 import type { XcSheet } from '../ui/xc-sheet.ts';
@@ -197,6 +199,17 @@ export class XcApp extends LitElement {
     this.store.update((state) => ({ ...state, from: event.detail.value }));
   };
 
+  readonly #onOperationsChange = (event: XcOperationsTabChange): void => {
+    this.store.update((state) => ({ ...state, operations: event.detail.value }));
+  };
+
+  readonly #onSend = (event: XcRatioSheetSend): void => {
+    const { ratio, target } = event.detail;
+    if (this.#navigation.send(ratio, target)) {
+      void this.#focusHeading();
+    }
+  };
+
   #renderTab(tab: TabId): TemplateResult {
     switch (tab) {
       case 'from':
@@ -204,7 +217,10 @@ export class XcApp extends LitElement {
       case 'to':
         return html`<xc-to-tab></xc-to-tab>`;
       case 'operations':
-        return html`<xc-operations-tab></xc-operations-tab>`;
+        return html`<xc-operations-tab
+          .value=${this.store.state.operations}
+          @xc-change=${this.#onOperationsChange}
+        ></xc-operations-tab>`;
       case 'chord':
         return html`<xc-chord-tab></xc-chord-tab>`;
     }
@@ -218,7 +234,12 @@ export class XcApp extends LitElement {
     const { tab, settings } = this.store.state;
     const tabBar = html`<xc-tab-bar current=${tab} @click=${this.#onTabBarClick}></xc-tab-bar>`;
     return html`
-      <div class="app" @xc-sheet-open=${this.#onSheetOpen} @xc-sheet-close=${this.#onSheetClose}>
+      <div
+        class="app"
+        @xc-sheet-open=${this.#onSheetOpen}
+        @xc-sheet-close=${this.#onSheetClose}
+        @xc-send=${this.#onSend}
+      >
         <xc-toolbar
           heading=${tabById(tab).name}
           @xc-open-unit=${this.#onOpenUnit}

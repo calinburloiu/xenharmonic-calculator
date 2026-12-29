@@ -14,16 +14,316 @@
  *    limitations under the License.
  */
 
-import { html, LitElement } from 'lit';
-import { customElement } from 'lit/decorators.js';
-import { baseStyles, tabStyles } from './styles.ts';
+import { consume } from '@lit/context';
+import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
+import { type IntegerError, parseIntegerInRange, type Parsed } from '../core/input.ts';
+import { MAX_EXPONENT } from '../core/limits.ts';
+import { calculate, type Operand } from '../core/operations.ts';
+import type { Ratio } from '../core/ratio.ts';
+import type { AppState } from '../core/state/app-state.ts';
+import { keyboardContext } from './contexts.ts';
+import { emit } from './emit.ts';
+import { baseStyles, errorStyles, LOW, ONLY_BOX, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
+import { SEND_TARGETS, targetsFrom } from './tabs.ts';
+import './xc-icon.ts';
+import './xc-ratio.ts';
+import type { XcRatioChange } from './xc-ratio.ts';
+import './xc-result-ratio.ts';
+import './xc-segmented.ts';
+import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
+import './xc-stepper-field.ts';
+import type { XcStepperFieldChange } from './xc-stepper-field.ts';
+
+type Operations = AppState['operations'];
+type Operation = Operations['operation'];
+
+export type XcOperationsTabChange = CustomEvent<{ readonly value: Operations }>;
+
+const OPERATIONS: readonly (SegmentedOption & { readonly value: Operation; readonly meaning: string })[] = [
+  {
+    value: 'multiply',
+    label: 'Multiply: add the intervals',
+    content: '×',
+    meaning: 'Multiplying adds the intervals.',
+  },
+  {
+    value: 'divide',
+    label: 'Divide: subtract the intervals',
+    content: '÷',
+    meaning: 'Dividing subtracts the second interval from the first.',
+  },
+  {
+    value: 'power',
+    label: 'Power: repeat the interval',
+    content: html`x<sup>n</sup>`,
+    meaning: 'A power repeats the interval, downward if negative.',
+  },
+];
+
+const MISSING: Record<Operand, string> = {
+  first: 'Complete the first ratio.',
+  second: 'Complete the second ratio.',
+  exponent: 'Complete the exponent.',
+};
+
+const EXPONENT_ERRORS: Partial<Record<IntegerError, string>> = {
+  empty: 'Enter a number.',
+  notDigits: 'Use digits only.',
+  outOfRange: `Use \u2212${MAX_EXPONENT} to ${MAX_EXPONENT}.`,
+};
+
+const OPERAND_TARGETS = targetsFrom('operations');
 
 @customElement('xc-operations-tab')
 export class XcOperationsTab extends LitElement {
-  static override styles = [baseStyles, tabStyles];
+  static override styles = [
+    baseStyles,
+    tabStyles,
+    errorStyles,
+    css`
+      .container {
+        max-width: 760px;
+        margin-inline: auto;
+        container: operands / inline-size;
+      }
+
+      .operands {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+        gap: 6px;
+        align-items: start;
+      }
+
+      /* As high as the numbers of the ratios, so that its middle is level with their rulers */
+      .operation {
+        display: grid;
+        align-content: center;
+        height: 198px;
+      }
+
+      .exponent {
+        container: ratio / inline-size;
+      }
+
+      .box {
+        display: grid;
+        height: 146px;
+        border-radius: var(--xc-r-body);
+        background: var(--xc-surface);
+      }
+
+      .line {
+        display: grid;
+        align-items: center;
+        justify-items: center;
+        min-height: var(--xc-touch);
+        margin-top: 4px;
+      }
+
+      @container ratio (width < 260px) {
+        .box {
+          height: 198px;
+        }
+
+        .line {
+          justify-items: start;
+        }
+      }
+
+      /* Both ratios are 260 px wide then */
+      @container operands (width >= 580px) {
+        .operation {
+          height: 146px;
+        }
+      }
+
+      .meaning {
+        max-width: 760px;
+        margin: 16px auto;
+        color: var(--xc-ink-2);
+        text-align: center;
+      }
+
+      xc-result-ratio {
+        max-width: 760px;
+        margin-inline: auto;
+      }
+
+      /* Only the operands scroll then, and the result stays below them */
+      .keyboard {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0;
+      }
+
+      .keyboard .input {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 5px max(16px, var(--xc-safe-right)) 8px max(16px, var(--xc-safe-left));
+      }
+
+      .keyboard xc-result-ratio {
+        flex: none;
+        width: 100%;
+        max-width: none;
+      }
+
+      @container app ${WIDE} {
+        .keyboard .input {
+          padding-top: 24px;
+        }
+      }
+
+      @container app ${LOW} {
+        .keyboard .input {
+          padding-top: 8px;
+        }
+      }
+
+      /* The rows are lower then, and the exponent needs no more than them: the box in use has to be visible */
+      @container app ${VERY_LOW} {
+        .keyboard .operation,
+        .keyboard .box {
+          height: auto;
+        }
+
+        .keyboard .line {
+          margin-top: 0;
+        }
+      }
+
+      @container app ${ONLY_BOX} {
+        .keyboard .input {
+          position: relative;
+        }
+
+        .keyboard .line {
+          ${VISUALLY_HIDDEN}
+          min-height: 0;
+        }
+      }
+    `,
+  ];
+
+  @property({ attribute: false }) value!: Operations;
+
+  @consume({ context: keyboardContext, subscribe: true })
+  @state()
+  private _isKeyboardOpen = false;
+
+  #result!: Parsed<Ratio, Operand>;
+
+  #change(changed: Partial<Operations>): void {
+    emit(this, 'xc-change', { value: { ...this.value, ...changed } });
+  }
+
+  readonly #onFirstChange = (event: XcRatioChange): void => {
+    event.stopPropagation(); // the change of this tab is another one
+    this.#change({ first: event.detail.value });
+  };
+
+  readonly #onSecondChange = (event: XcRatioChange): void => {
+    event.stopPropagation();
+    this.#change({ second: event.detail.value });
+  };
+
+  readonly #onExponentChange = (event: XcStepperFieldChange): void => {
+    event.stopPropagation();
+    this.#change({ exponent: event.detail.value });
+  };
+
+  readonly #onOperationChange = (event: XcSegmentedChange): void => {
+    event.stopPropagation();
+    this.#change({ operation: event.detail.value as Operation });
+  };
+
+  #renderSecond(): TemplateResult {
+    return html`
+      <xc-ratio
+        label="Second ratio"
+        .value=${this.value.second}
+        .targets=${OPERAND_TARGETS}
+        @xc-change=${this.#onSecondChange}
+      ></xc-ratio>
+    `;
+  }
+
+  #renderExponent(): TemplateResult {
+    const parsed = parseIntegerInRange(this.value.exponent, -MAX_EXPONENT, MAX_EXPONENT);
+    const error = parsed.ok ? undefined : EXPONENT_ERRORS[parsed.error];
+    return html`
+      <div class="exponent" role="group" aria-label="Exponent">
+        <div class="box">
+          <xc-stepper-field
+            label="Exponent"
+            signed
+            .min=${-MAX_EXPONENT}
+            .max=${MAX_EXPONENT}
+            .value=${this.value.exponent}
+            .error=${error}
+            @xc-change=${this.#onExponentChange}
+          ></xc-stepper-field>
+        </div>
+        <div class="line">
+          ${
+            error === undefined
+              ? nothing
+              : html`<p class="error" role="alert"><xc-icon name="warning"></xc-icon>${error}</p>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  /** Only then, because a power of long numbers takes some milliseconds. */
+  override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('value')) {
+      this.#result = calculate(this.value);
+    }
+  }
 
   override render() {
-    return html`<div class="scroller"></div>`;
+    const { first, operation } = this.value;
+    const result = this.#result;
+    return html`
+      <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })}>
+        <div class="input">
+          <div class="container">
+            <div class="operands">
+              <xc-ratio
+                label="First ratio"
+                .value=${first}
+                .targets=${OPERAND_TARGETS}
+                @xc-change=${this.#onFirstChange}
+              ></xc-ratio>
+              <div class="operation">
+                <xc-segmented
+                  label="Operation"
+                  .options=${OPERATIONS}
+                  .value=${operation}
+                  @xc-change=${this.#onOperationChange}
+                ></xc-segmented>
+              </div>
+              ${operation === 'power' ? this.#renderExponent() : this.#renderSecond()}
+            </div>
+          </div>
+        </div>
+        ${
+          this._isKeyboardOpen
+            ? nothing
+            : html`<p class="meaning">${OPERATIONS.find(({ value }) => value === operation)!.meaning}</p>`
+        }
+        <xc-result-ratio
+          .ratio=${result.ok ? result.value : undefined}
+          .missing=${result.ok ? '' : MISSING[result.error]}
+          .targets=${SEND_TARGETS}
+        ></xc-result-ratio>
+      </div>
+    `;
   }
 }
 

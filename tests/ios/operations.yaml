@@ -1,0 +1,45 @@
+# Two ratios and an exponent are typed with the on-screen keyboard, and the box in use and the result stay visible, also
+# with the phone on its side. The result is sent to From Ratio (OPS-1, OPS-2, OPS-3, RAT-7, PLT-5)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Operations"
+- assertVisible: "Play 15/8, 1088\\.3 cents"
+- tapOn: { text: "Numerator", index: 0 }
+- inputText: "7"
+- tapOn: { text: "Denominator", index: 1 }
+- inputText: "3"
+- waitForAnimationToEnd
+- tapOn: { text: "Denominator", index: 1 } # typing hides the keyboard for a moment
+- waitForAnimationToEnd
+- assertVisible: "Play 35/6, 3053\\.2 cents"
+- takeScreenshot: operations-typing
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: operations-typing-on-its-side
+- assertVisible: "Play 35/6, 3053\\.2 cents"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- tapOn: "Power: repeat the interval"
+- tapOn: "Exponent"
+- inputText: "3"
+- tapOn: "Change sign" # the keyboard stays open
+- waitForAnimationToEnd
+- assertVisible: "8/343, −6506\\.5 cents, too low to play"
+- takeScreenshot: operations-power-typing
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: operations-power-on-its-side
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- tapOn: "Done"
+- waitForAnimationToEnd
+- takeScreenshot: operations-power
+- tapOn: { text: "Ratio menu", index: 1 }
+- waitForAnimationToEnd
+- takeScreenshot: operations-menu
+- tapOn: "Send to From Ratio"
+- assertVisible: { text: "From Ratio", childOf: { text: "banner" } }
+- assertVisible: "8/343, −6506\\.5 cents, too low to play"

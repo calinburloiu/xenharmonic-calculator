@@ -15,7 +15,7 @@
  */
 
 import { ContextEvent } from '@lit/context';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { INITIAL_STATE, type SizeUnit, type TabId } from '../core/state/app-state.ts';
 import { WebAudioPlayer } from '../platform/web-audio-player.ts';
@@ -23,6 +23,7 @@ import { WebClipboard } from '../platform/web-clipboard.ts';
 import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
 import { fakeViewport } from '../../tests/support/fake-viewport.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
+import { tabById } from '../ui/tabs.ts';
 import '../ui/tokens.css';
 import { Store } from './store.ts';
 import './xc-app.ts';
@@ -31,19 +32,18 @@ const TAB_TAGS = ['xc-from-tab', 'xc-to-tab', 'xc-operations-tab', 'xc-chord-tab
 
 const SERVICES: Services = { clipboard: new WebClipboard(), player: new WebAudioPlayer(), names: undefined };
 
-let address: string;
-
-beforeEach(() => {
-  address = location.href;
-});
+const address = location.href;
 
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.replaceChildren();
-  history.replaceState(null, '', address);
 });
 
+/** Not after each test: WebKit allows 100 changes of the history in 10 s, for all test files together. */
+afterAll(() => history.replaceState(null, '', address));
+
 async function start(tab: TabId) {
+  history.replaceState(null, '', tabById(tab).href);
   const app = document.createElement('xc-app');
   app.store = new Store({ ...INITIAL_STATE, tab });
   app.services = SERVICES;
@@ -107,6 +107,50 @@ describe('xc-app', () => {
       from: { ...INITIAL_STATE.from, ratio: { numerator: '7', denominator: '2' } },
     });
     await expect.element(page.getByRole('button', { name: 'Play 7/2, 2168.8 cents' })).toBeInTheDocument();
+  });
+
+  it('keeps the operands of Operations in the store (SET-1)', async () => {
+    const { store } = await start('operations');
+
+    (page.getByRole('radio', { name: 'Divide: subtract the intervals' }).element() as HTMLElement).click();
+
+    expect(store.state).toEqual({
+      ...INITIAL_STATE,
+      tab: 'operations',
+      operations: { ...INITIAL_STATE.operations, operation: 'divide' },
+    });
+    await expect.element(page.getByRole('button', { name: 'Play 6/5, 315.6 cents' })).toBeInTheDocument();
+  });
+
+  it('sends a ratio to another tab, and focuses its heading (RAT-7)', async () => {
+    const { store, openTabs } = await start('from');
+    const button = page.getByRole('button', { name: 'Ratio menu' });
+    await expect.element(button).toBeVisible();
+    (button.element() as HTMLElement).click();
+    await expect.element(page.getByRole('dialog', { name: 'Ratio 3/2' })).toBeVisible();
+
+    (page.getByRole('button', { name: 'Send to Operations' }).element() as HTMLElement).click();
+
+    await expect.poll(openTabs).toEqual(['xc-operations-tab']);
+    expect(store.state.operations.first).toEqual({ numerator: '3', denominator: '2' });
+    await expect.poll(focusedElement).toBe(heading('Operations').element());
+  });
+
+  it('sends the result of Operations to its own first ratio, and the focus returns to the menu button', async () => {
+    const back = vi.spyOn(history, 'back').mockReturnValue(); // see docs/architecture/tooling.md#tests
+    const { store, openTabs } = await start('operations');
+    const button = page.getByRole('group', { name: 'Result' }).getByRole('button', { name: 'Ratio menu' });
+    await expect.element(button).toBeVisible();
+    (button.element() as HTMLElement).click();
+    await expect.element(page.getByRole('dialog', { name: 'Ratio 15/8' })).toBeVisible();
+
+    (page.getByRole('button', { name: 'Send to Operations' }).element() as HTMLElement).click();
+
+    await expect.element(page.getByRole('button', { name: 'Play 75/32, 1474.6 cents' })).toBeInTheDocument();
+    expect(store.state.operations.first).toEqual({ numerator: '15', denominator: '8' });
+    expect(openTabs()).toEqual(['xc-operations-tab']);
+    expect(focusedElement()).toBe(button.element());
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a tap with %s to the browser', async (key) => {

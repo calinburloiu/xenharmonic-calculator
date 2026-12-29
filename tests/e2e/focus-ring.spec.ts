@@ -19,12 +19,13 @@ import { expect, storeState, test } from './fixtures.ts';
 
 const recentEdos = [5, 7, 12, 19, 22, 24, 31, 41, 53, 72];
 
-/** The scrolling areas, how to get there, and a control in the area to start from. */
-const AREAS: readonly (readonly [name: string, opener: string | undefined, last: string])[] = [
-  ['the tab', undefined, 'xc-from-tab .find'],
-  ['the ratio menu', 'Ratio menu', 'xc-ratio-sheet .play button:last-child'],
-  ['the unit sheet', 'Interval size unit: cents', 'xc-unit-sheet li:last-child button'],
-  ['the settings', 'Settings', 'xc-settings-sheet .external'],
+/** The scrolling areas, the tab and the button that lead there, and a control in the area to start from. */
+const AREAS: readonly (readonly [name: string, hash: string, opener: string | undefined, last: string])[] = [
+  ['From Ratio', '#/from', undefined, 'xc-from-tab .find'],
+  ['Operations', '#/operations', undefined, 'xc-result-ratio .menu'],
+  ['the ratio menu', '#/from', 'Ratio menu', 'xc-ratio-sheet .targets button:last-child'],
+  ['the unit sheet', '#/from', 'Interval size unit: cents', 'xc-unit-sheet li:last-child button'],
+  ['the settings', '#/from', 'Settings', 'xc-settings-sheet .external'],
 ];
 
 interface Focused {
@@ -36,10 +37,10 @@ interface Focused {
 }
 
 /** With ten recent EDOs and larger text. */
-async function open(page: Page, width: number, height: number): Promise<void> {
+async function open(page: Page, width: number, height: number, hash = ''): Promise<void> {
   await page.setViewportSize({ width, height });
   await storeState(page, { settings: { unit: { kind: 'cents' }, recentEdos } });
-  await page.goto('./');
+  await page.goto(`./${hash}`);
   await page.addStyleTag({ content: 'html { font-size: 135% }' });
 }
 
@@ -90,14 +91,14 @@ for (const [width, height] of [
   [844, 390],
   [1280, 800],
 ] as const) {
-  for (const [area, opener, last] of AREAS) {
+  for (const [area, hash, opener, last] of AREAS) {
     test(`${width}×${height}, larger text: the whole focus ring is visible in ${area} (GEN-1)`, async ({
       page,
       press,
       browserName,
     }) => {
       const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
-      await open(page, width, height);
+      await open(page, width, height, hash);
       if (opener !== undefined) {
         await press(page.getByRole('button', { name: opener }));
       }

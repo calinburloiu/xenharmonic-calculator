@@ -98,7 +98,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
   with only a link. Touch works. So end-to-end tests use `press` from `tests/e2e/fixtures.ts`, which taps on the phone
   projects and clicks on the others, and component tests call `click()` of the element, not of the locator.
 - What is in the slot of `xc-sheet` isn't inside its dialog for a chained locator such as
-  `getByRole('dialog').getByRole('button')`. Look for it on the page.
+  `getByRole('dialog').getByRole('button')`. Look for it on the page. In WebKit, a locator of Vitest also finds it while
+  the sheet is closed.
 - `toHaveFocus` of Vitest stops at the outermost shadow root; use `focusedElement()` from `tests/support/focus.ts`.
   Don't call `history.back()` in a component test: if the entry is missing, it closes the page of the test runner.
 - A component test that measures text has to load the font of the app and set it, as `xc-ratio.browser.test.ts` does. The

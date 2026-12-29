@@ -60,6 +60,14 @@ export function centsOfSteps(steps: number, edo: number): number;
   zero".
 - `steps` is never `-0`, which `Intl.NumberFormat` prints as `-0`.
 
+## Operations: `operations.ts`
+
+```ts
+export type Operand = 'first' | 'second' | 'exponent';
+/** The result, reduced, or the first operand in use that isn't valid. */
+export function calculate(operations: AppState['operations']): Parsed<Ratio, Operand>;
+```
+
 ## Limits: `limits.ts`
 
 | Limit | Value | Reason |
@@ -235,6 +243,7 @@ export function formatSize(cents: number, unit: SizeUnit): string; // formatCent
 export function speakSize(cents: number, unit: SizeUnit): string;
 export function formatInteger(n: bigint): string; // "531 441"
 export function formatShortInteger(n: bigint): string; // over 9 digits "147 808…601", for small fractions
+export function formatLongInteger(n: bigint): string; // of a result; over 60 digits it is shortened
 export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
 export function speakRatio(r: Ratio): string; // "5/4", "39-digit number/38-digit number"
 export function quote(text: string): string; // “hello”, at most 20 characters, for a message about a pasted text

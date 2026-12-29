@@ -17,7 +17,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-settings-sheet` | Base note, play mode, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
-| `xc-result-ratio` | Read-only ratio; one line while the keyboard is open | `ratio: Ratio`, `label`, `targets: TabId[]` | |
+| `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
 | `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)` | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
@@ -25,7 +25,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio` | |
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±`. `focus()` goes to the box | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
 | `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button. `select()` goes to the box and selects its text | `value: string`, `label`, `label-hidden`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
-| `xc-segmented` | Radio group | `options`, `value`, `label` | `xc-change` `{ value: string }` |
+| `xc-segmented` | Radio group that looks like buttons, one below the other | `options: SegmentedOption[]`: what each shows and its name, `value`, `label` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio: Ratio` | |
 | `xc-interval-names` | Names, with the wiki link | `ratio` | |
 | `xc-name-search-sheet` | Find an interval by name. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
@@ -47,10 +47,16 @@ Rules:
   the sheet.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
-- `xc-send` is not stopped by anyone: `xc-app` handles it. The tab sets `targets`, the tabs that the menu offers: all
-  others, and for the result in Operations also Operations itself.
+- `xc-send` is not stopped by anyone: `xc-app` handles it, and closes the sheet, because the history depends on the
+  target. The tab sets `targets`, the tabs that the menu offers: `targetsFrom(tab)` from `src/ui/tabs.ts` for all others,
+  and `SEND_TARGETS` for the result in Operations, which has Operations itself, too. A tab that takes a ratio is added to
+  `SEND_TARGETS`, and nowhere else.
 - `xc-result-ratio` takes a `Ratio` and not text, because results may be longer than what the parsers accept. For the
   same reason `xc-ratio-sheet` doesn't parse a read-only ratio; it asks `canBeInput` whether to offer Send to.
+- `xc-result-ratio` keeps the same size button and menu when it becomes one line and back, so the sound goes on and the
+  focus stays.
+- What a polite live region says comes from a `SpokenText`, in `src/ui/spoken-text.ts`: it waits for 500 ms without a
+  change.
 - `xc-stepper-field` doesn't show its `error`, only marks the box: whoever uses the field shows the text. Where it is
   narrow, `steppersBelow` puts the steppers under the box, as the denominator has them. For fields that stand together,
   the parent sets `--xc-digits` to the digits of the longest number; without it, each counts its own.
@@ -243,9 +249,10 @@ browser's top layer, so they work inside any component.
   container that is named on the host from nested shadow roots. Playwright's WebKit 27.2 does, so the tests of the
   layout don't notice; one in `tests/e2e/layout.spec.ts` looks for such names. That is why `xc-app` has a
   `<div class="app">` with `container: app / size`.
-- **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part
-  (`min-height: 0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord
-  ratio. In Chord, the list is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`.
+- **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part (`min-height:
+  0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord ratio. In
+  Operations, that is so only while the keyboard is open; otherwise the result scrolls with the rest. In Chord, the list
+  is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`.
 - While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
@@ -267,7 +274,7 @@ browser's top layer, so they work inside any component.
     of `xc-stepper-field`, sets the margin to 0.
   - Firefox doesn't scroll to a focused control that is partly visible. `src/app/show-focus.ts` does it after the Tab key.
   - WebKit doesn't either when an arrow key moves the focus to a native radio button, and `show-focus.ts` doesn't handle
-    that. A radio group in a scroller has to scroll to the focused button itself.
+    that. So `xc-segmented` scrolls to the focused button itself.
   - Firefox lets the keyboard focus the scroller itself, too. If something around it would cut off its ring, put the ring
     inside, as in `tabStyles`.
 - All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.
@@ -313,6 +320,8 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   of the system's language.
 - The bar above the keyboard has previous, next and Done, which blurs the box. Nothing may depend on Enter.
 - Boxes need a font of at least 16 px, or Safari zooms the page. Use `max(16px, …)`.
+- A radio button with `appearance: none` keeps the size of the system's own one, also with `inset: 0`, until it gets a
+  `width` and a `height`. Playwright's WebKit doesn't show this.
 - Never use `type="number"`: it drops invalid text, which we must show.
 
 ## Pasting
@@ -337,10 +346,11 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `VISUALLY_HIDDEN` (what only screen
-  readers get), and `WIDE`, `LOW`, `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the
-  [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the open keyboard, but alone it also matches
-  a low desktop window: combine it with `keyboardContext`, or in `xc-app` with `data-keyboard`.
+  `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `errorStyles` (what is wrong with a
+  number, on the line of its size), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `VERY_LOW`,
+  `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is
+  for the open keyboard, but alone it also matches a low desktop window: combine it with `keyboardContext`, or in
+  `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

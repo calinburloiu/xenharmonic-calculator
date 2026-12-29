@@ -14,8 +14,8 @@
  *    limitations under the License.
  */
 
-import type { Locator, Page } from '@playwright/test';
-import { closeKeyboard, expect, openKeyboard, test } from './fixtures.ts';
+import type { Page } from '@playwright/test';
+import { closeKeyboard, expect, isVisibleAbove, openKeyboard, test } from './fixtures.ts';
 
 const numerator = (page: Page) => page.getByRole('textbox', { name: 'Numerator' });
 const denominator = (page: Page) => page.getByRole('textbox', { name: 'Denominator' });
@@ -75,24 +75,6 @@ test('the prime factors follow what is typed, also where a number is too hard to
   await expect(line('Prime factors and names appear when the ratio is valid.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Prime factors' })).toBeHidden();
 });
-
-/** Whether all of it can be seen above `height`, and nothing cuts it off. */
-async function isVisibleAbove(locator: Locator, height: number): Promise<boolean> {
-  const { y, height: own } = (await locator.boundingBox())!;
-  const isInside = await locator.evaluate((element) => {
-    const { top, bottom } = element.getBoundingClientRect();
-    for (let node: Node | null = element; node !== null; node = node.parentNode ?? (node as ShadowRoot).host ?? null) {
-      if (node instanceof HTMLElement && getComputedStyle(node).overflowY !== 'visible') {
-        const outer = node.getBoundingClientRect();
-        if (top < outer.top - 1 || bottom > outer.bottom + 1) {
-          return false;
-        }
-      }
-    }
-    return true;
-  });
-  return isInside && y >= -1 && y + own <= height + 1;
-}
 
 test.describe('the on-screen keyboard (PLT-5)', () => {
   // The heights that were measured on an iPhone: docs/architecture/ui.md
