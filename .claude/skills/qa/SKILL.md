@@ -92,3 +92,9 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - To check that there is sound, add an init script that also connects whatever goes to `context.destination` to an
   `AnalyserNode`, and read its level.
 - This Mac has no `timeout` command. Use `perl -e 'alarm shift; exec @ARGV' 300 <command>`.
+- Don't run the Maestro flows and the end-to-end tests at the same time: taps then land in the wrong place.
+- To paste text from another app while a sheet is open, copy it in the other app and come back with `xcrun simctl launch`,
+  which keeps the sheet. For the app, mobile Safari is another app, and the other way round.
+- A Maestro flow that waits in `evalScript` still counts as running. Start the next one only when its process has ended.
+- Taps sent straight to Maestro's driver use the points of the screen as it is turned, 844×390 on its side. For a double
+  tap, send one after the other: of two at once, the second is refused.
