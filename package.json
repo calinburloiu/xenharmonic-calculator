@@ -10,7 +10,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "check": "npm run lint && prettier --check . && npm run typecheck && npm test && npm run build && npm run e2e",
+    "check": "npm run check:static && npm test && npm run build && npm run e2e",
+    "check:static": "npm run lint && prettier --check . && npm run typecheck",
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "typecheck": "tsc && tsc -p tsconfig.core.json",

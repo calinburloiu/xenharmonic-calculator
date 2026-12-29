@@ -9,9 +9,13 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [noble, resolute, with-deps, webkit-deps, no-deps]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,31 +23,73 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npm run check
-      - uses: actions/upload-artifact@v7
-        if: failure()
+      - run: time docker pull -q mcr.microsoft.com/playwright:v1.66.1-${{ matrix.what }}
+        if: matrix.what == 'noble' || matrix.what == 'resolute'
+      - run: docker image ls; docker info | grep -i driver
+      - run: time npx playwright install --with-deps chromium webkit firefox
+        if: matrix.what == 'with-deps'
+      - run: time npx playwright install --with-deps webkit
+        if: matrix.what == 'webkit-deps'
+      - run: time npx playwright install chromium firefox webkit; npx playwright install-deps --dry-run
+        if: matrix.what == 'no-deps'
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
         with:
           path: dist/web
 
-  deploy:
-    needs: check
-    if: github.ref == 'refs/heads/main'
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency: pages
+    timeout-minutes: 10
     steps:
-      - uses: actions/deploy-pages@v5
-        id: deployment
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:static
+      - run: scripts/playwright-image.sh pull
+      - run: scripts/playwright-image.sh run npm test
+
+  e2e:
+    name: e2e ${{ matrix.part }} w${{ matrix.workers }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        workers: [2, 4]
+        part:
+          - chromium-phone
+          - chromium-desktop
+          - webkit-phone --shard=1/2
+          - webkit-phone --shard=2/2
+          - firefox-desktop --shard=1/2
+          - firefox-desktop --shard=2/2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: dist
+      - run: mkdir dist/web && tar -xf dist/artifact.tar -C dist/web && find dist
+      - run: scripts/playwright-image.sh pull
+      - run: scripts/playwright-image.sh run node -v
+      - run: scripts/playwright-image.sh run npm run e2e -- --project=${{ matrix.part }} --workers=${{ matrix.workers }}
