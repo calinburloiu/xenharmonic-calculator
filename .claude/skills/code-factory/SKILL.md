@@ -40,7 +40,8 @@ the next one when the previous one has reported.
 3. **QA.** Spawn a fresh `qa` with the PR number. If it finds problems, the same `developer` fixes them, the same
    `reviewer` looks at the new commits, and the same `qa` checks again. If the review needed no `developer`, spawn one
    now. Replace an agent by a fresh one only if it is stuck. An issue without anything to see or hear, such as pure
-   `core` code, needs no QA: say so in a `[Manager]` comment.
+   `core` code, needs no QA: say so in a `[Manager]` comment. CI doesn't build the iPhone app:
+   `docs/architecture/tooling.md` lists the files whose change needs a build on this Mac even then.
 4. **Merge** when the conditions in `github-workflow` hold. The owner has approved merging without asking.
 5. **Close.** Check that `main` is green and deployed, that the issue is closed, and any "After the merge" point. Close
    the agents of this issue. If QA reported a lesson, add it to the `qa` skill in a small PR of its own, which needs no
