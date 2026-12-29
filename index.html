@@ -4,26 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script>
-      // If a new version takes over while this page loads, the files of this one are gone: reload, but only once.
-      // See docs/architecture/tooling.md#pwa
-      {
-        const RELOADED = 'xenharmonic-calculator/reloaded';
-        let failed = false;
-        const onError = ({ target }) => {
-          // Without a worker, as in the iPhone app, this can't happen
-          if (target === window || !navigator.serviceWorker?.controller) {
-            return;
-          }
-          failed = true;
+      // If a new version takes over while this page loads, the files of this one are gone: reload, but only once for each
+      // file. Without a worker, as in the iPhone app, this can't happen. See docs/architecture/tooling.md#pwa
+      addEventListener(
+        'error',
+        ({ target }) => {
+          const file = String(target.src || target.href);
+          const isOurs = file.startsWith(new URL('assets/', location.href).href);
+          const hasStarted = document.querySelector('xc-app') !== null;
+          const key = `xenharmonic-calculator/reloaded/${file}`;
           // Where storage is refused, this throws, so the page doesn't reload
-          if (!sessionStorage.getItem(RELOADED)) {
-            sessionStorage.setItem(RELOADED, 'true');
+          if (isOurs && !hasStarted && navigator.serviceWorker?.controller && !sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, 'true');
             location.reload();
           }
-        };
-        addEventListener('error', onError, true);
-        addEventListener('load', () => failed || sessionStorage.removeItem(RELOADED));
-      }
+        },
+        true,
+      );
     </script>
     <title>Xenharmonic Calculator</title>
     <meta

@@ -186,9 +186,14 @@ the service worker `sw.js`. Both are configured in `vite.config.ts`. The native 
   script no longer exists. So the worker has a hash of every file (`integrity`), except of `manifest.webmanifest`, which
   the plugin adds later. An old one can stay until the manifest changes again: at worst an old name or icon.
 - **A page that loads while a new version takes over** has the old `index.html`, but its script is gone. An inline script
-  in `index.html` then reloads it, only once: `sessionStorage` has a mark until a page has loaded with all its files.
-  Without a worker, as in the iPhone app, or where storage is refused, it doesn't reload. A content security policy, if
-  the site ever gets one, has to allow this script by its hash.
+  in `index.html` then reloads it:
+  - It reacts only to files in `assets/`, and only until the app has started. So neither what a browser extension adds,
+    nor anything that fails while the app is in use, reloads the page.
+  - It reloads at most once for each file: a mark with the file's address stays in `sessionStorage` until the tab is
+    closed, so there can't be a loop. The next version has files with other names, so a later takeover in the same tab
+    is no problem.
+  - Without a worker, as in the iPhone app, or where storage is refused, it doesn't reload.
+  - A content security policy, if the site ever gets one, has to allow this script by its hash.
 - `public/sw-cache-errors.js` is a part of the worker. Without it, Firefox installs a version whose download broke off.
 - `tests/e2e/offline.spec.ts` tests all this with the site as it was built, on a server that can deploy, fail and go away
   (`tests/support/site.ts`). To try it by hand, also in the simulator's Safari: `npm run build`, then

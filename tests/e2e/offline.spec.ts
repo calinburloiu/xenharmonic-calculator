@@ -47,10 +47,10 @@ const isSaved = (page: Page, text: string) =>
   page.waitForFunction((text) => localStorage.getItem('xenharmonic-calculator/state')?.includes(`"${text}"`), text);
 const typed = (page: Page) => page.getByRole('textbox', { name: 'Numerator' });
 /** Only a `changedVersion` has its name in the page. */
-const expectVersion = (page: Page, name: 'first' | 'second') =>
-  name === 'second'
-    ? expect(page.locator('html')).toHaveAttribute('data-version', 'second')
-    : expect(page.locator('html')).not.toHaveAttribute('data-version');
+const expectVersion = (page: Page, name: 'first' | 'second' | 'third') =>
+  name === 'first'
+    ? expect(page.locator('html')).not.toHaveAttribute('data-version')
+    : expect(page.locator('html')).toHaveAttribute('data-version', name);
 const workerReplaced = (page: Page) =>
   page.evaluate(
     () => new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(true))),
@@ -168,51 +168,78 @@ for (const [name, fail] of [
   });
 }
 
-test('a page that loads while a new version takes over comes back with that one (PLT-6)', async ({ context, site }) => {
-  site.maxAge = 0; // users have the old version for longer than the browser keeps its files
-  const open = await visit(context, site);
-  await typed(open).fill('7');
-  await isSaved(open, '7');
-  // Playwright can't hold back what comes from the worker, so the page in its cache waits for the test
-  await open.evaluate(async () => {
+/** Playwright can't hold back what comes from the worker, so the page in its cache doesn't ask for the script itself. */
+const holdScript = (page: Page) =>
+  page.evaluate(async () => {
     const cache = await caches.open((await caches.keys())[0]!);
     const key = (await cache.keys()).find(({ url }) => url.includes('/index.html'))!;
     const html = await (await cache.match(key))!.text();
     const held = html.replace('type="module"', 'type="held"');
     await cache.put(key, new Response(held, { headers: { 'Content-Type': 'text/html' } }));
   });
-  const page = await context.newPage();
-  await page.goto(site.url);
 
-  const replaced = workerReplaced(page);
-  site.deploy(changedVersion(builtVersion(), 'second'));
-  await open.evaluate(async () => void (await navigator.serviceWorker.ready).update());
-  await replaced;
-  await page.evaluate(() => {
+const releaseScript = (page: Page) =>
+  page.evaluate(() => {
     const script = document.createElement('script');
     script.type = 'module';
     script.src = document.querySelector<HTMLScriptElement>('script[type=held]')!.src;
     document.head.append(script);
   });
 
-  await expectVersion(page, 'second');
-  await expect(typed(page)).toHaveValue('7');
+test('a page that loads while a new version takes over comes back with that one, each time (PLT-6)', async ({
+  context,
+  site,
+}) => {
+  site.maxAge = 0; // users have the old version for longer than the browser keeps its files
+  const open = await visit(context, site);
+  await typed(open).fill('7');
+  await isSaved(open, '7');
+  const page = await context.newPage();
+
+  for (const version of ['second', 'third'] as const) {
+    await open.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+    await holdScript(open);
+    await page.goto(site.url);
+
+    const replaced = [workerReplaced(open), workerReplaced(page)];
+    site.deploy(changedVersion(builtVersion(), version));
+    await open.evaluate(async () => void (await navigator.serviceWorker.ready).update());
+    await Promise.all(replaced);
+    await releaseScript(page);
+
+    await expectVersion(page, version);
+    await expect(typed(page)).toHaveValue('7');
+  }
 });
 
-for (const [name, loads, refuseStorage] of [
-  ['reloads only once', 2, false],
-  ['does not reload where storage is refused', 1, true],
+/** How often the page loads within a second after it was opened. */
+async function countLoads(page: Page, site: Site): Promise<number> {
+  let loads = 0;
+  page.on('console', (message) => (loads += Number(message.text() === 'loading')));
+  await page.addInitScript(() => console.log('loading')); // `framenavigated` also tells when the app changes the address
+  await page.goto(site.url).catch(() => {}); // rejects if a reload comes first
+  await page.waitForTimeout(1000);
+  return loads;
+}
+
+for (const [name, missing, loads, refuseStorage] of [
+  ['script is really missing reloads only once', /^assets\/index-.*\.js$/, 2, false],
+  ['stylesheet is really missing reloads only once', /^assets\/index-.*\.css$/, 2, false],
+  ['script is really missing does not reload where storage is refused', /^assets\/index-.*\.js$/, 1, true],
 ] as const) {
-  test(`a page whose script is really missing ${name} (PLT-6)`, async ({ context, site }) => {
+  test(`a page whose ${name} (PLT-6)`, async ({ context, site }) => {
     site.maxAge = 0;
     const visited = await visit(context, site);
-    await visited.evaluate(async () => {
-      const cache = await caches.open((await caches.keys())[0]!);
-      const scripts = (await cache.keys()).filter(({ url }) => /assets\/index-[^/]+\.js/.test(url));
-      await Promise.all(scripts.map((script) => cache.delete(script)));
-    });
+    await visited.evaluate(
+      async (missing) => {
+        const cache = await caches.open((await caches.keys())[0]!);
+        const files = (await cache.keys()).filter(({ url }) => missing.test(url.slice(url.indexOf('assets/'))));
+        await Promise.all(files.map((file) => cache.delete(file)));
+      },
+      new RegExp(missing.source.replace('$', '')),
+    );
     await visited.close();
-    site.deploy(new Map([...builtVersion()].filter(([path]) => !/^assets\/index-.*\.js$/.test(path))));
+    site.deploy(new Map([...builtVersion()].filter(([path]) => !missing.test(path))));
 
     const page = await context.newPage();
     if (refuseStorage) {
@@ -224,14 +251,43 @@ for (const [name, loads, refuseStorage] of [
         }),
       );
     }
-    let loaded = 0;
-    page.on('framenavigated', () => loaded++);
-    await page.goto(site.url).catch(() => {}); // rejects if the reload comes first
-    await page.waitForTimeout(1000);
-    expect(loaded).toBe(loads);
+    expect(await countLoads(page, site)).toBe(loads);
 
     site.deploy(builtVersion());
     await page.reload();
+    await expect(typed(page)).toBeVisible();
+  });
+}
+
+for (const [name, waitsFor] of [
+  ['before the app has started', 'head'],
+  ['once the app has started', 'xc-app'],
+] as const) {
+  test(`what a browser extension adds ${name} never reloads the page (PLT-6)`, async ({ context, site }) => {
+    await (await visit(context, site)).close();
+    const page = await context.newPage();
+    // Runs at every load, as an extension does
+    await page.addInitScript((waitsFor) => {
+      const add = () => {
+        if (document.querySelector(waitsFor) === null) {
+          return;
+        }
+        observer.disconnect();
+        // Once the app runs, not even a file of our own may reload the page
+        const paths = waitsFor === 'xc-app' ? ['/broken.png', 'assets/missing.png'] : ['/broken.png'];
+        for (const path of paths) {
+          const image = new Image();
+          image.onerror = () => (document.documentElement.dataset.broken = path);
+          image.src = path;
+          document.querySelector('head')!.append(image);
+        }
+      };
+      const observer = new MutationObserver(add);
+      observer.observe(document, { childList: true, subtree: true });
+    }, waitsFor);
+
+    expect(await countLoads(page, site)).toBe(1);
+    await expect(page.locator('html')).toHaveAttribute('data-broken');
     await expect(typed(page)).toBeVisible();
   });
 }
