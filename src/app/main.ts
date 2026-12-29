@@ -18,6 +18,7 @@ import { parseState } from '../core/state/parse-state.ts';
 import { LocalStorageState } from '../platform/local-storage-state.ts';
 import type { StatePort } from '../platform/ports.ts';
 import { WebAudioPlayer } from '../platform/web-audio-player.ts';
+import { WebClipboard } from '../platform/web-clipboard.ts';
 import { saveChanges } from './save-changes.ts';
 import { Store } from './store.ts';
 import './xc-app.ts';
@@ -32,5 +33,5 @@ saveChanges(store, statePort);
 
 const app = document.createElement('xc-app');
 app.store = store;
-app.services = { player: new WebAudioPlayer() };
+app.services = { clipboard: new WebClipboard(), player: new WebAudioPlayer() };
 document.body.append(app);

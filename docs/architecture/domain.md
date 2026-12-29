@@ -234,6 +234,7 @@ export function formatInteger(n: bigint): string; // "531 441"
 export function formatShortInteger(n: bigint): string; // over 9 digits "147 808…601", for small fractions
 export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
 export function speakRatio(r: Ratio): string; // "5/4", "39-digit number/38-digit number"
+export function quote(text: string): string; // “hello”, at most 20 characters, for a message about a pasted text
 ```
 
 For the clipboard there are `formatRatio` and `formatChordRatio`. Components never format numbers themselves.

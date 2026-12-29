@@ -50,7 +50,7 @@ export interface PlayerPort {
 | Where | Behaviour |
 | ----- | --------- |
 | Chrome, Edge | A permission prompt the first time, then none. If blocked, `NotAllowedError` |
-| Safari, Firefox, the iPhone app | No prompt for text copied in the app itself. Otherwise a small **Paste** bubble at the tap: tapping it gives the text, tapping elsewhere gives `NotAllowedError` |
+| Safari, Firefox, the iPhone app | No prompt for text copied in the app itself. Otherwise a small **Paste** bubble at the tap: tapping it gives the text, tapping elsewhere gives `NotAllowedError`, and also presses what is there |
 
 - Any error, and a missing `navigator.clipboard`, is `refused`. An empty or blank text is `empty`.
 - The other way in is the system's paste gesture in a number box. It needs no permission: see

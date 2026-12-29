@@ -60,6 +60,7 @@ Rules:
   focus from the numerator to the denominator, and ignores it in the denominator.
 - `xc-chord-ratio`, `xc-size-button` and `xc-ratio-sheet` find out themselves whether their notes are audible, from
   their properties and `settingsContext`.
+- `xc-ratio-sheet` has `Copied` beside the button and not in it: a status inside a button isn't announced.
 - **Playback from the menu**: the component that opened `xc-ratio-sheet` handles `xc-play` by calling `play(mode)` on
   the `xc-size-button` of the ratio that the menu is about. So the sheet can close, and that button shows the playing
   state and stops the sound. For an open candidate in To Ratio, that is not the button of the input: `xc-to-tab` calls
@@ -302,6 +303,11 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   numbers. Otherwise let the browser paste the text; the box then says what is wrong with it.
 - **From the menu**: call `clipboard.readText()` directly in the click handler, before any `await`, or the browser
   refuses.
+- **A refusal comes in the middle of a tap.** On iOS, a tap beside the [Paste bubble](platform.md#clipboard) refuses when
+  the finger comes down, and the same tap then also presses what is under it. The error makes the sheet higher, so shown
+  at once it would move another item, such as Copy, under the finger. So `xc-ratio-sheet` waits for `pressEnd()` from
+  `src/ui/last-input.ts`, and drops the answer if the tap was another choice.
+- An answer that comes after the menu was closed, or after another choice, is ignored.
 
 ## Styles
 
@@ -309,10 +315,10 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `tabStyles` (the scroller of a tab), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `VERY_LOW`,
-  `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is
-  for the open keyboard, but alone it also matches a low desktop window: combine it with `keyboardContext`, or in
-  `xc-app` with `data-keyboard`.
+  `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `VISUALLY_HIDDEN` (what only screen
+  readers get), and `WIDE`, `LOW`, `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the
+  [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the open keyboard, but alone it also matches
+  a low desktop window: combine it with `keyboardContext`, or in `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

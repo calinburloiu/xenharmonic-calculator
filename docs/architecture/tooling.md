@@ -95,7 +95,7 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
   Don't call `history.back()` in a component test: if the entry is missing, it closes the page of the test runner.
 - A component test that measures text has to load the font of the app and set it, as `xc-ratio.browser.test.ts` does. The
   default fonts of Linux, in CI, are wider than those of a Mac.
-- Headless WebKit always refuses the clipboard, so successful copy and paste is tested in Chromium and Firefox, and the
+- Headless WebKit always refuses to read the clipboard, so copy and paste is tested in Chromium and Firefox, and the
   refusal in WebKit. Call `grantPermissions` for the clipboard only in Chromium, which needs it: Firefox knows neither
   `clipboard-read` nor `clipboard-write`, WebKit doesn't know `clipboard-write`, and an unknown permission throws.
 - The axe scan uses the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` (`GEN-1`); without the last one
@@ -204,6 +204,12 @@ What to know:
 - **The Paste bubble hangs Maestro**, coordinates included. It appears when the menu's Paste reads text from outside the
   app. So test the menu's Paste with text copied in the app, where there is no bubble. Test text from outside with
   `xcrun simctl pbcopy xc-qa`, a long press on a box, and the system's **Paste**.
+- If `pbcopy` changes nothing (`xcrun simctl pbpaste xc-qa` shows the old text), copy the text in mobile Safari, on a
+  small page of your own with a button that calls `navigator.clipboard.writeText`.
+- **To tap the bubble or beside it**: let the flow end, after the tap on Paste, with an `evalScript` that runs for some
+  seconds. Meanwhile, send the tap to Maestro's driver, whose port is in `lsof -nP -iTCP -sTCP:LISTEN` under `maestro-d`:
+  `curl -m 3 localhost:<port>/touch -H 'Content-Type: application/json' -d '{"x":199,"y":516}'`, in points. Take
+  screenshots with `xcrun simctl io xc-qa screenshot <file>`.
 - Give every run a time limit. After a hang, end the Maestro process that you started, its `xcodebuild` child, and the
   app (`simctl terminate`); an open bubble also blocks the next run.
 - Look at the screenshots. An assertion passes on text that is present but badly laid out.

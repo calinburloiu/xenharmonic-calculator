@@ -16,10 +16,11 @@
 
 import { createContext } from '@lit/context';
 import type { Settings } from '../core/state/app-state.ts';
-import type { PlayerPort } from '../platform/ports.ts';
+import type { ClipboardPort, PlayerPort } from '../platform/ports.ts';
 
 /** What components need from the platform. `xc-app` provides it. */
 export interface Services {
+  readonly clipboard: ClipboardPort;
   readonly player: PlayerPort;
 }
 

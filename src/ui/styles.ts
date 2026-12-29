@@ -46,6 +46,32 @@ export const baseStyles = css`
   }
 `;
 
+/** A list of buttons in a sheet, one in each line. */
+export const listStyles = css`
+  ul {
+    margin: 0;
+    padding: 0;
+    border-radius: var(--xc-r-body);
+    background: var(--xc-surface);
+    list-style: none;
+  }
+
+  li + li {
+    border-top: 1px solid var(--xc-control);
+  }
+
+  li button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 4px 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+`;
+
 /** Sizes of the app, for `@container app`: see "Layout" in docs/ux/README.md. */
 export const WIDE = css`((width >= 840px) or ((width >= 640px) and (height < 440px)))`;
 export const LOW = css`(height < 440px)`;

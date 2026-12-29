@@ -14,6 +14,17 @@
  *    limitations under the License.
  */
 
+export type ClipboardRead =
+  { readonly ok: true; readonly text: string } | { readonly ok: false; readonly reason: 'empty' | 'refused' };
+
+/** Call both methods inside a tap, before anything is awaited, or the browser refuses. */
+export interface ClipboardPort {
+  /** Returns whether the browser has allowed it. */
+  writeText(text: string): Promise<boolean>;
+  /** A blank text is `empty`. */
+  readText(): Promise<ClipboardRead>;
+}
+
 /** Where the state is kept between launches. Neither method fails: if storage is refused, nothing is kept. */
 export interface StatePort {
   /** `null` if nothing was saved, or if it can't be read. */

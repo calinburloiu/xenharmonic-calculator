@@ -14,8 +14,8 @@
  *    limitations under the License.
  */
 
-import { describe, expect, it } from 'vitest';
-import { isKeyboardInUse } from './last-input.ts';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { isKeyboardInUse, pressEnd } from './last-input.ts';
 
 const input = (type: string) => document.body.dispatchEvent(new Event(type, { bubbles: true }));
 
@@ -38,5 +38,70 @@ describe('isKeyboardInUse', () => {
     input('keydown');
 
     expect(isKeyboardInUse()).toBe(true);
+  });
+});
+
+describe('pressEnd', () => {
+  it('comes after a moment when nothing is pressed', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(1000);
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('waits for the click of a quick tap, which is over already', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(10);
+    input('pointerdown');
+    await vi.advanceTimersByTimeAsync(50);
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(399);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('also waits for a press that is reported a moment later', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(50);
+    input('pointerdown');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it.each(['pointerup', 'pointercancel'])('comes after %s, and after the click that may follow it', async (type) => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    input(type);
+    await vi.advanceTimersByTimeAsync(399);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onEnd).toHaveBeenCalledOnce();
   });
 });

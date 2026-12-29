@@ -84,6 +84,7 @@ export class XcSheet extends LitElement {
         font-size: var(--xc-text-xl);
         font-weight: 600;
         line-height: 1.35;
+        overflow-wrap: anywhere;
       }
 
       header button {
