@@ -15,6 +15,9 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 - The chord ratio pane is at the bottom, above the tabs. With two columns it is on the right.
 - **While the keyboard is open**, one line replaces both. It is pinned to the bottom of the visible area and has the
   chord ratio, ▶ and `+`. So a chord can be built and heard without closing the keyboard.
+- On a small phone on its side (under 640 px wide and 440 px high), the same line replaces both also while the keyboard
+  is closed. Copy and the choice between **Harmonic** and **Melodic** are then not available: ▶ plays in the default
+  mode.
 
 ## List
 
@@ -39,6 +42,8 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 - Under the number that stands for `1/1` there is a small `1/1` in the needle's colour. It is not always the first:
   `5/6`, `5/4`, `3/2` give `10:12:15:18`, where 12 is `1/1`.
 - 32 px, or 24 px from 18 characters on. It wraps after a `:`. Over three lines, it scrolls inside the pane.
+  In a low app it scrolls earlier, so that the list keeps some room: with one column under 510 px of height, down to one
+  line.
 - When a number has more than 12 digits: 20 px with a `font-stretch` of 75%, and the number wraps between its groups.
   Over 60 digits it is shortened like a [read-only number](ratio-component.md#numbers). Chord ratios can get much longer
   than the ratios in them.
@@ -52,7 +57,7 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 | No ratios | `Only 1/1 so far.` Copy is hidden, playback is disabled. The list says `Add ratios to build a chord. For a major triad, add 5/4 and 3/2.` and Add ratio has the accent colour |
 | An invalid ratio | `Complete the ratio 3/? first.` in the error colour. Copy is hidden, playback is disabled |
 | A note is not audible | Playback is disabled. Under the buttons: `Some notes are too high to play.` or `Some notes are too low to play.` |
-| Keyboard open | One line, 52 px high (44 px in low [landscape](README.md#on-screen-keyboard)): the chord ratio at 22 px, which scrolls sideways and fades out at the right (after a change, the number of the changed ratio scrolls to the middle), then ▶, which plays in the default mode, and `+`. Without ratios or with an invalid one, it has the texts above, and ▶ is disabled. Heading, Copy and the text above the list are hidden |
+| Keyboard open | One line, 52 px high (44 px in low [landscape](README.md#on-screen-keyboard)): the chord ratio at 22 px (20 px where the line is 44 px high; with larger text they grow only to 26 px and 22 px, so that the line keeps its height), which scrolls sideways and fades out at the right (after a change, the number of the changed ratio scrolls to the middle), then ▶, which plays in the default mode, and `+`. Without ratios or with an invalid one, it has the texts above, and ▶ is disabled. If a note is not audible, ▶ is disabled, too, and only screen readers get the reason: there is no room for it, and the row of the ratio says it. Heading, Copy and the text above the list are hidden |
 
 On first launch the list is empty. An "enumerated chord" is the Xenharmonic Wiki's name for the chord ratio; the copy
 button's description may mention it.
