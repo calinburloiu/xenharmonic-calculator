@@ -204,10 +204,8 @@ describe('parseState (SET-1)', () => {
   });
 
   it.each([null, [], 'none'])('reads the rest of version 1 if its settings are %j', (settings) => {
-    const { settings: _, ...rest } = STORED;
-
-    expect(parseState(JSON.stringify({ ...rest, version: 1, settings }))).toEqual({
-      ...rest,
+    expect(parseState(JSON.stringify({ ...STORED, version: 1, settings }))).toEqual({
+      ...STORED,
       settings: INITIAL_STATE.settings,
     });
   });

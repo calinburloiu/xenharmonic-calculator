@@ -17,10 +17,11 @@
 import { ContextEvent } from '@lit/context';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { type AppState, INITIAL_STATE, type SizeUnit, type TabId } from '../core/state/app-state.ts';
+import { type AppState, INITIAL_STATE, type Settings, type SizeUnit, type TabId } from '../core/state/app-state.ts';
 import { WebAudioPlayer } from '../platform/web-audio-player.ts';
 import { WebClipboard } from '../platform/web-clipboard.ts';
 import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
+import { FakePlayer } from '../../tests/support/fake-player.ts';
 import { fakeViewport } from '../../tests/support/fake-viewport.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
 import { tabById } from '../ui/tabs.ts';
@@ -42,11 +43,11 @@ afterEach(() => {
 /** Not after each test: WebKit allows 100 changes of the history in 10 s, for all test files together. */
 afterAll(() => history.replaceState(null, '', address));
 
-async function start(tab: TabId, changed: Partial<AppState> = {}) {
+async function start(tab: TabId, changed: Partial<AppState> = {}, player = SERVICES.player) {
   history.replaceState(null, '', tabById(tab).href);
   const app = document.createElement('xc-app');
   app.store = new Store({ ...INITIAL_STATE, ...changed, tab });
-  app.services = SERVICES;
+  app.services = { ...SERVICES, player };
   document.body.append(app);
   await app.updateComplete;
   return {
@@ -225,7 +226,7 @@ describe('xc-app', () => {
 
     element.dispatchEvent(new ContextEvent(servicesContext, element, (value) => (services = value)));
 
-    expect(services).toBe(SERVICES);
+    expect(services).toEqual(SERVICES);
   });
 
   it('changes the unit in the state and in what the components get (UNIT-1)', async () => {
@@ -262,6 +263,34 @@ describe('xc-app', () => {
 
     await expect.element(page.getByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
     expect(focusedElement()).toBe(element);
+  });
+
+  it.each([
+    ['from', 'Play 3/2, 702.0 cents'],
+    ['to', 'Play 400.0 cents'],
+    ['to', 'Play 5/4, 386.3 cents'],
+    ['operations', 'Play 15/8, 1088.3 cents'],
+    ['chord', 'Harmonic'],
+  ] as const)('stops the sound when the base note changes: in the tab %s, %s (SND-3)', async (tab, name) => {
+    const player = new FakePlayer();
+    const { app, store } = await start(tab, { chord: { ratios: [{ numerator: '5', denominator: '4' }] } }, player);
+    const { settings } = store.state;
+    const sheet = app.shadowRoot!.querySelector('xc-settings-sheet')!;
+    const change = (value: Settings) =>
+      sheet.dispatchEvent(new CustomEvent('xc-change', { detail: { value }, bubbles: true, composed: true }));
+    const play = page.getByRole('button', { name, exact: true }).last();
+    await expect.element(play).toBeVisible();
+    (play.element() as HTMLElement).click();
+    const { current } = player;
+    expect(current).toBeDefined();
+
+    change({ ...settings, playMode: 'together' });
+    change({ ...settings, baseNote: { ...settings.baseNote, frequency: 100 } }); // isn't in use
+    expect(player.current).toBe(current);
+
+    change({ ...settings, baseNote: { ...settings.baseNote, a4: 441 } });
+    expect(player.current).toBeUndefined();
+    expect(store.state.settings.baseNote.a4).toBe(441);
   });
 
   it('stops following the address when it is removed', async () => {

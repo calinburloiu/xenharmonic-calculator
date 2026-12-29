@@ -21,6 +21,7 @@ import { DEFAULT_SEARCH, SEARCH_PRIMES, type SearchSettings } from '../core/appr
 import { parseDecimalInRange, parseIntegerInRange } from '../core/input.ts';
 import { SEARCH_MAXIMUM_RANGE, TOLERANCE_RANGE } from '../core/limits.ts';
 import { emit } from './emit.ts';
+import { keepFocusInBox } from './keep-focus.ts';
 import { baseStyles } from './styles.ts';
 import './xc-segmented.ts';
 import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
@@ -167,13 +168,6 @@ export class XcSearchSettings extends LitElement {
   /** Keeps the focus in the box: when the on-screen keyboard closes, the app scrolls to it, away from what is tapped. */
   readonly #keepFocus = (event: Event): void => event.preventDefault();
 
-  /** From one option to the other, the focus goes along: otherwise its ring would stay at the one not chosen. */
-  readonly #keepFocusOutside = (event: Event): void => {
-    if (!(event.currentTarget as Element).matches(':focus-within')) {
-      event.preventDefault();
-    }
-  };
-
   /** A number that has changed from outside replaces the text, unless that means the same. */
   override willUpdate(changed: PropertyValues<this>): void {
     if (!changed.has('value')) {
@@ -244,7 +238,7 @@ export class XcSearchSettings extends LitElement {
           label="Sort"
           .options=${SORTS}
           .value=${sort}
-          @mousedown=${this.#keepFocusOutside}
+          @mousedown=${keepFocusInBox}
           @xc-change=${this.#onSortChange}
         ></xc-segmented>
       </div>
