@@ -1,0 +1,151 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import type { Page } from '@playwright/test';
+import { expect, storeState, test } from './fixtures.ts';
+
+const recentEdos = [5, 7, 12, 19, 22, 24, 31, 41, 53, 72];
+
+/** The scrolling areas, how to get there, and a control in the area to start from. */
+const AREAS: readonly (readonly [name: string, opener: string | undefined, last: string])[] = [
+  ['the tab', undefined, 'xc-from-tab .find'],
+  ['the ratio menu', 'Ratio menu', 'xc-ratio-sheet .play button:last-child'],
+  ['the unit sheet', 'Interval size unit: cents', 'xc-unit-sheet li:last-child button'],
+  ['the settings', 'Settings', 'xc-settings-sheet .external'],
+];
+
+interface Focused {
+  readonly name: string;
+  /** Whether it is in a scrolling area, or one itself. */
+  readonly isInside: boolean;
+  /** By how many px the ring is cut off, at the sides where it is. */
+  readonly cutOff: Readonly<Record<string, number>>;
+}
+
+/** With ten recent EDOs and larger text. */
+async function open(page: Page, width: number, height: number): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await storeState(page, { settings: { unit: { kind: 'cents' }, recentEdos } });
+  await page.goto('./');
+  await page.addStyleTag({ content: 'html { font-size: 135% }' });
+}
+
+function focused(page: Page): Promise<Focused> {
+  return page.evaluate(async () => {
+    for (let i = 0; i < 2; i++) {
+      await new Promise(requestAnimationFrame); // the app scrolls in the next frame
+    }
+    let element = document.activeElement!;
+    while (element.shadowRoot?.activeElement) {
+      element = element.shadowRoot.activeElement;
+    }
+    const { outlineOffset, outlineWidth, outlineStyle } = getComputedStyle(element);
+    const reach = outlineStyle === 'none' ? 0 : parseFloat(outlineOffset) + parseFloat(outlineWidth);
+    const ring = element.getBoundingClientRect();
+    const cutOff: Record<string, number> = {};
+    let isInside = getComputedStyle(element).overflowY === 'auto'; // Firefox stops at the area, too
+    const parentOf = (node: Element): Element | null =>
+      node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
+    for (let area = parentOf(element); area !== null; area = parentOf(area)) {
+      const { overflowY } = getComputedStyle(area);
+      isInside ||= overflowY === 'auto';
+      if (overflowY !== 'visible') {
+        const { left, top } = area.getBoundingClientRect();
+        const rooms = {
+          left: ring.left - reach - left,
+          right: left + area.clientWidth - ring.right - reach,
+          top: ring.top - reach - top,
+          bottom: top + area.clientHeight - ring.bottom - reach,
+        };
+        for (const [side, room] of Object.entries(rooms)) {
+          if (room < -0.5) {
+            cutOff[side] = Math.max(cutOff[side] ?? 0, Math.round(-room * 10) / 10);
+          }
+        }
+      }
+      if (area.tagName === 'DIALOG') {
+        break; // the top layer: nothing further up cuts it off
+      }
+    }
+    const name = (element.getAttribute('aria-label') ?? element.textContent).trim().replace(/\s+/g, ' ');
+    return { name: `${element.tagName} ${name}`, isInside, cutOff };
+  });
+}
+
+for (const [width, height] of [
+  [320, 640],
+  [844, 390],
+  [1280, 800],
+] as const) {
+  for (const [area, opener, last] of AREAS) {
+    test(`${width}×${height}, larger text: the whole focus ring is visible in ${area} (GEN-1)`, async ({
+      page,
+      press,
+      browserName,
+    }) => {
+      const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
+      await open(page, width, height);
+      if (opener !== undefined) {
+        await press(page.getByRole('button', { name: opener }));
+      }
+      const wrong: Record<string, unknown> = {};
+      const names = new Set<string>();
+      /** Goes on until the focus leaves the area. */
+      const go = async (key: string) => {
+        for (let i = 0; i < 40; i++) {
+          await page.keyboard.press(key);
+          const { name, isInside, cutOff } = await focused(page);
+          if (!isInside) {
+            return;
+          }
+          names.add(name);
+          if (Object.keys(cutOff).length > 0) {
+            wrong[`${key}, ${name}`] = cutOff;
+          }
+        }
+      };
+
+      const end = page.locator(last);
+      await end.focus();
+      await go(`Shift+${tab}`);
+      await go(tab);
+
+      expect(names.size).toBeGreaterThan(2);
+      expect(wrong).toEqual({});
+    });
+  }
+}
+
+test('a tap on a row that is partly visible chooses it and scrolls nothing', async ({ page, press, hasTouch }) => {
+  await open(page, 320, 640);
+  await press(page.getByRole('button', { name: 'Interval size unit: cents' }));
+  const content = page.locator('xc-unit-sheet .content');
+  const row = page.getByRole('button', { name: /^31-EDO/ });
+  const lowerEdge = await content.evaluate((element) => element.getBoundingClientRect().bottom);
+  const { x, y, height } = (await row.boundingBox())!;
+  expect(y).toBeLessThan(lowerEdge - 10);
+  expect(y + height).toBeGreaterThan(lowerEdge + 10);
+  const scrolled = await content.evaluateHandle((element) => {
+    const positions: number[] = [];
+    element.addEventListener('scroll', () => positions.push(element.scrollTop));
+    return positions;
+  });
+
+  await (hasTouch ? page.touchscreen.tap(x + 20, y + 5) : page.mouse.click(x + 20, y + 5));
+
+  await expect(page.getByRole('button', { name: 'Interval size unit: 31-EDO' })).toBeVisible();
+  expect(await scrolled.jsonValue()).toEqual([]);
+});

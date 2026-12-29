@@ -27,6 +27,7 @@ export const baseStyles = css`
   :focus-visible {
     outline: 3px solid var(--xc-accent);
     outline-offset: 2px;
+    scroll-margin: 6px; /* the ring, and up to 1 px that browsers round away */
   }
 
   button,
@@ -117,18 +118,26 @@ export const tabStyles = css`
   .scroller {
     flex: 1;
     min-height: 0;
+    margin-top: -1px; /* room for a focus ring at the top */
     overflow: auto;
-    padding: 4px max(16px, var(--xc-safe-right)) 16px max(16px, var(--xc-safe-left));
+    padding: 5px max(16px, var(--xc-safe-right)) 16px max(16px, var(--xc-safe-left));
+  }
+
+  /* Only Firefox lets the keyboard focus it. The app would cut off a ring outside it */
+  .scroller:focus-visible {
+    outline-offset: -3px;
   }
 
   @container app ${WIDE} {
     .scroller {
+      margin-top: 0;
       padding: 24px max(24px, var(--xc-safe-right)) 24px max(24px, var(--xc-safe-left));
     }
   }
 
   @container app ${LOW} {
     .scroller {
+      margin-top: 0;
       padding-block: 8px;
     }
   }

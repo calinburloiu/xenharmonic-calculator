@@ -177,6 +177,7 @@ export class XcStepperField extends LitElement {
       input:focus {
         outline: 3px solid var(--xc-accent);
         outline-offset: -5px;
+        scroll-margin: 0; /* the ring is inside */
       }
 
       input[aria-invalid='true'] {

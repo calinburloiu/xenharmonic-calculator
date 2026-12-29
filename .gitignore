@@ -11,6 +11,9 @@ coverage/
 playwright-report/
 test-results/
 
+# Tests that a QA agent writes for one PR
+tests/qa/local/
+
 # iOS
 DerivedData/
 xcuserdata/

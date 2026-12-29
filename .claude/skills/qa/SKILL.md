@@ -19,14 +19,55 @@ Test the web with Chromium and WebKit: iPhones use WebKit.
 
 ## Web
 
-Run `npm run build` and `npx vite preview`, and drive the page with a Playwright script in a temporary folder outside the
-repository. Find elements by role and accessible name; the names are in `docs/ux/`. Take screenshots and look at them.
+Use `npm run qa`. It builds and serves the app and the commit of `main` that the PR starts from, and runs the Playwright
+tests of `tests/qa/` in parallel, each on 4 sizes × 2 text sizes × light and dark × Chromium, WebKit and Firefox. It
+prints its progress and each finding at once.
+
+- `npm run qa -- compare` compares every tab and sheet with `main`, in about a minute: pixels and scroll positions at
+  rest, and with the on-screen keyboard open and closed again; only the scroll positions after a tap on a control that is
+  partly visible, of a list at most 4 rows at each edge. A finding about pixels names an image: `main`, the PR, and what
+  differs, in red. Look at it and decide whether the PR wants it.
+  `BASE=<branch>` compares with something else.
+- It doesn't check the keyboard focus, what has to be scrolled to at every size, whether a tap does the right thing, or
+  the on-screen keyboard with the second of two boxes of the same name. Check that yourself.
+- A tab or sheet that `main` doesn't have is reported as "new, not compared": the run opens it, looks for errors
+  in the console and for controls that are cut off where nothing scrolls, and saves its pictures. The rest is up to you.
+- A test that FAILED, for example because the browser crashed twice, hasn't checked everything: run it again.
+- Only one run at a time works on this Mac. If another agent's is going on, wait for its end.
+- `npm run qa -- overview` puts each tab and sheet at each size into one image: its sketch, then the app in both text
+  sizes and themes. The images are `test-results/qa/overview-*/overview.png`. Every run empties that folder.
+- What they cover is in `AREAS` in `tests/qa/screens.ts`. If something is missing there, that is a finding.
+- To narrow it down, add `--project=webkit`, or a part of the titles: `-g "320x640, text 135%, light unit sheet"`.
+- For your own checks, write tests in `tests/qa/local/`, which git ignores, and run `npm run qa -- local`. Don't write
+  the matrix, the taps or the waiting yourself: `tests/qa/screens.ts` has them, and `openKeyboard`, which acts like the
+  on-screen keyboard as a smaller window doesn't. The console is checked, too: any error or warning is a finding.
+
+```ts
+import { AREAS, expect, forEachScreen, FULL_STATE, openArea, settled, storeState, test } from '../screens.ts';
+
+forEachScreen((screen) => {
+  test('unit sheet', async ({ page, press }, testInfo) => {
+    await storeState(page, FULL_STATE); // or another part of the state
+    await openArea(page, AREAS.find(({ name }) => name === 'unit sheet')!, screen, press);
+    await page.screenshot({ path: testInfo.outputPath('open.png') }); // in test-results/qa/
+    await press(page.getByRole('button', { name: /^12-EDO/ })); // taps or clicks
+    await settled(page); // instead of a fixed time
+    await expect(page.getByRole('button', { name: 'Interval size unit: 12-EDO' })).toBeVisible();
+  });
+});
+```
+
+Find elements by role and accessible name; the names are in `docs/ux/`. Look at the screenshots.
+
+Whatever runs for more than a minute or two, runs in the background, prints its progress, and is split into independent
+parts that run in parallel. Wait for its end or for a line of its output, never with a fixed `sleep`.
 
 Components that no tab uses yet are only on the component page, which the build leaves out: run `npm run dev` and open
 `/xenharmonic-calculator/dev/components.html`.
 
-Compare each screen with its sketch in `docs/ux/sketches/`, opened in the browser at the same size. Don't read the sketch
-files as text: they contain a font. If a sketch and a document disagree, the document is right.
+Compare each screen with its sketch in `docs/ux/sketches/`: the overviews have the main one, and for another state, open
+its sketch in the browser at the same size. Don't read the sketch files as text: they contain a font. If a sketch and a
+document disagree, the document is right.
 
 ## iPhone
 
@@ -57,12 +98,10 @@ owner if the PR affects them; they don't affect the verdict.
 
 What cost earlier QA agents time, in a line or two each. The Manager keeps this list and removes what is no longer true.
 
-- WebKit on the owner's Mac gets mouse clicks in a wrong place. Use a context with `hasTouch` and `tap()`, and in keyboard
-  tests reach links with Alt+Tab.
+- WebKit on the owner's Mac gets mouse clicks in a wrong place: use `press`. In its keyboard tests, reach links with
+  Alt+Tab.
 - To test a larger text size of the browser, use the CDP call `Page.setFontSizes` in Chromium. In mobile Safari, run
   `xcrun simctl ui xc-qa content_size accessibility-medium`, and set it back to `large` afterwards.
-- To compare with a sketch, take screenshots of the app and the sketch at the same size, put them side by side in one
-  page, and look at that one image.
 - In a Maestro flow, press Home before `killApp` or `stopApp`. The app saves 300 ms after a change and at once when it is
   hidden, so otherwise the last change is lost, which looks like a bug.
 - Run one Maestro command at a time on `xc-qa`. Of two at once, one hangs.
@@ -80,11 +119,9 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   it. Typing with Maestro shows the low bar for about half a second: wait, or tap the box again.
 - Maestro's `scrollUntilVisible` counts a row behind the keyboard as visible, and `tapOn` then presses a key. Swipe inside
   the sheet instead.
-- On the web, a smaller window doesn't act like a keyboard. Override `visualViewport.height`, as `openKeyboard` in
-  `tests/e2e/fixtures.ts` does.
 - For 500 ms after a sheet opens, it ignores clicks where its opener is, against double clicks. Wait before tapping there.
-- `vite preview` refuses a second server for the project. Serve a copy of the build with `python3 -I -m http.server`, in a
-  folder named `xenharmonic-calculator/`. The web build is in `dist/web/`.
+- `vite preview` refuses a second server for the project, unless it gets `--bypass-lock`. To serve a changed copy of the
+  build, which is in `dist/web/`, add `--outDir <copy> --port <port>`.
 - `forcedColors` in Playwright changes the colors only in Chromium, although WebKit matches the media query.
 - On the component page, Maestro's `tapOn` by name takes the first match. Tap by point to reach a particular state.
 - In a Maestro flow, tapping a box that already has the focus doesn't select its content, so `inputText` appends.
@@ -102,6 +139,11 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - After Maestro types, the on-screen keyboard is away for a moment, and a swipe is undone when it comes back. Tap the box
   again and wait before you swipe.
 - In a Playwright script, drop the focus with `document.activeElement.blur()`. A click on `body` waits 30 s and fails.
+- To check that a focus ring is whole, sample the screenshot for its colour just inside its outer edge, on pills and round
+  buttons only in the middle of each side. Look at links on two lines by eye. Run the same test with a build that has the
+  bug, to see that it catches it.
+- Headless Firefox moves the focus on Meta+Tab, which a real Mac never passes to the page. Compare with `main` before you
+  report such a thing.
 - In mobile Safari with the keyboard open, a tap in the lowest 20 px of the page only closes the keyboard: the page gets
   no event. Tap higher before you call it a bug.
 - To see which events a page gets in the simulator, serve a copy of the build with a script that sends them with

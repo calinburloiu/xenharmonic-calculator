@@ -58,7 +58,6 @@ export class XcNameSearchSheet extends LitElement {
         margin: -5px -6px 0;
         padding: 5px 6px calc(var(--xc-safe-bottom) + 16px);
         overflow: auto;
-        scroll-padding-block: 5px;
         list-style: none;
       }
 
@@ -163,14 +162,6 @@ export class XcNameSearchSheet extends LitElement {
     emit(this, 'xc-change', { value: event.detail.value });
   };
 
-  /** Firefox doesn't scroll to a row that is partly visible already. */
-  readonly #onListFocus = (event: FocusEvent): void => {
-    const target = event.target as HTMLElement;
-    if (target !== event.currentTarget && target.matches(':focus-visible')) {
-      target.scrollIntoView({ block: 'nearest' });
-    }
-  };
-
   #select(ratio: Ratio): void {
     emit(this, 'xc-select', { ratio });
     this.close();
@@ -188,7 +179,7 @@ export class XcNameSearchSheet extends LitElement {
       ${
         intervals.length === 0
           ? nothing
-          : html`<ul role="list" @focusin=${this.#onListFocus}>
+          : html`<ul role="list">
               ${intervals.map((interval) => this.#renderInterval(interval))}
             </ul>`
       }

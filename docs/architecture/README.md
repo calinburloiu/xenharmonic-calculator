@@ -48,6 +48,7 @@ src/
 tests/
   e2e/                Playwright, against the built web app
   ios/                Maestro flows, against the app in a simulator
+  qa/                 tools for QA: comparison with `main`, helpers for tests that a QA agent writes
   support/            fake services, shared by component tests and the component page; test helpers
 index.html
 capacitor.config.ts
