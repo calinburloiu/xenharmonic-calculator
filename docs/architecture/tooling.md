@@ -183,7 +183,12 @@ the service worker `sw.js`. Both are configured in `vite.config.ts`. The native 
 - **A version is installed as a whole or not at all.** If a file is missing, breaks off, or isn't the one of this build,
   the old version goes on, and the next visit tries again. GitHub Pages lets browsers and its own servers keep files for
   10 minutes. Browsers ask for `sw.js` itself every time, but the page that comes with it may still be the old one, whose
-  script no longer exists. So the worker has a hash of every file (`integrity`).
+  script no longer exists. So the worker has a hash of every file (`integrity`), except of `manifest.webmanifest`, which
+  the plugin adds later. An old one can stay until the manifest changes again: at worst an old name or icon.
+- **A page that loads while a new version takes over** has the old `index.html`, but its script is gone. An inline script
+  in `index.html` then reloads it, only once: `sessionStorage` has a mark until a page has loaded with all its files.
+  Without a worker, as in the iPhone app, or where storage is refused, it doesn't reload. A content security policy, if
+  the site ever gets one, has to allow this script by its hash.
 - `public/sw-cache-errors.js` is a part of the worker. Without it, Firefox installs a version whose download broke off.
 - `tests/e2e/offline.spec.ts` tests all this with the site as it was built, on a server that can deploy, fail and go away
   (`tests/support/site.ts`). To try it by hand, also in the simulator's Safari: `npm run build`, then
@@ -203,16 +208,22 @@ things to mind:
   saves over it. Keep `parse-state.ts` as it is when you revert.
 - **Never delete or rename `sw.js`.** Without it, browsers keep the worker that they have, and the old app with it.
 
-If the worker itself is wrong, or the site shouldn't have one anymore, deploy the one that does nothing in its place, by
-changing `build` in `package.json`:
+If the worker itself is wrong, or the site shouldn't have one anymore, deploy the one that does nothing in its place:
 
-```json
-"build": "vite build && cp scripts/pass-through-worker.js dist/web/sw.js"
-```
+1. In `package.json`, change `build`:
 
-It deletes our cache, but nothing of the other sites on this host, and everything comes from the network again. An
-end-to-end test checks that it takes over. Don't use `selfDestroying` of the plugin: it deletes the caches of the whole host, and
-reloads windows that are in use.
+   ```json
+   "build": "vite build && cp scripts/pass-through-worker.js dist/web/sw.js"
+   ```
+
+2. Run `npm run build`, then `npm run e2e -- offline.spec.ts`. The tests that need the real worker are skipped, and
+   nothing fails.
+3. Open a PR and merge it. No test has to change for CI to deploy it.
+4. Once the real worker is repaired, restore `build`. The tests then run again by themselves.
+
+It deletes our cache, but nothing of the other sites on this host, and everything comes from the network again. While
+the site has the real worker, an end-to-end test checks that this one can take over. Don't use `selfDestroying` of the
+plugin: it deletes the caches of the whole host, and reloads windows that are in use.
 
 ## Icons
 

@@ -25,8 +25,11 @@ const PASS_THROUGH = readFileSync(join(import.meta.dirname, '../../scripts/pass-
 /** `vite preview` has no real worker, so these tests have a server of their own. */
 const test = base.extend<{ site: Site }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright asks for it
-  site: async ({}, use) => {
-    const site = await Site.start(builtVersion());
+  site: async ({}, use, testInfo) => {
+    const files = builtVersion();
+    // The steps in docs/architecture/tooling.md#if-a-bad-version-is-deployed have to get through CI
+    testInfo.skip(files.get('sw.js')!.equals(PASS_THROUGH), 'The site is built with the worker that does nothing');
+    const site = await Site.start(files);
     await use(site);
     await site.stop();
   },
@@ -161,6 +164,74 @@ for (const [name, fail] of [
       await page.reload(); // each visit tries again
       await expectVersion(page, 'second');
     }).toPass();
+    await expect(typed(page)).toBeVisible();
+  });
+}
+
+test('a page that loads while a new version takes over comes back with that one (PLT-6)', async ({ context, site }) => {
+  site.maxAge = 0; // users have the old version for longer than the browser keeps its files
+  const open = await visit(context, site);
+  await typed(open).fill('7');
+  await isSaved(open, '7');
+  // Playwright can't hold back what comes from the worker, so the page in its cache waits for the test
+  await open.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0]!);
+    const key = (await cache.keys()).find(({ url }) => url.includes('/index.html'))!;
+    const html = await (await cache.match(key))!.text();
+    const held = html.replace('type="module"', 'type="held"');
+    await cache.put(key, new Response(held, { headers: { 'Content-Type': 'text/html' } }));
+  });
+  const page = await context.newPage();
+  await page.goto(site.url);
+
+  const replaced = workerReplaced(page);
+  site.deploy(changedVersion(builtVersion(), 'second'));
+  await open.evaluate(async () => void (await navigator.serviceWorker.ready).update());
+  await replaced;
+  await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = document.querySelector<HTMLScriptElement>('script[type=held]')!.src;
+    document.head.append(script);
+  });
+
+  await expectVersion(page, 'second');
+  await expect(typed(page)).toHaveValue('7');
+});
+
+for (const [name, loads, refuseStorage] of [
+  ['reloads only once', 2, false],
+  ['does not reload where storage is refused', 1, true],
+] as const) {
+  test(`a page whose script is really missing ${name} (PLT-6)`, async ({ context, site }) => {
+    site.maxAge = 0;
+    const visited = await visit(context, site);
+    await visited.evaluate(async () => {
+      const cache = await caches.open((await caches.keys())[0]!);
+      const scripts = (await cache.keys()).filter(({ url }) => /assets\/index-[^/]+\.js/.test(url));
+      await Promise.all(scripts.map((script) => cache.delete(script)));
+    });
+    await visited.close();
+    site.deploy(new Map([...builtVersion()].filter(([path]) => !/^assets\/index-.*\.js$/.test(path))));
+
+    const page = await context.newPage();
+    if (refuseStorage) {
+      await page.addInitScript(() =>
+        Object.defineProperty(window, 'sessionStorage', {
+          get: () => {
+            throw new DOMException('Refused', 'SecurityError');
+          },
+        }),
+      );
+    }
+    let loaded = 0;
+    page.on('framenavigated', () => loaded++);
+    await page.goto(site.url).catch(() => {}); // rejects if the reload comes first
+    await page.waitForTimeout(1000);
+    expect(loaded).toBe(loads);
+
+    site.deploy(builtVersion());
+    await page.reload();
     await expect(typed(page)).toBeVisible();
   });
 }

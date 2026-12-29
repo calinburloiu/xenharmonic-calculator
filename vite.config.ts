@@ -38,7 +38,8 @@ const SERVICE_WORKER: VitePWAOptions['workbox'] = {
   navigateFallback: null, // the app has only one address
   inlineWorkboxRuntime: true,
   manifestTransforms: [
-    // So a version is installed only if every file is the one of this build, and not one that some server still had
+    // So a version is installed only if every file is the one of this build, and not one that some server still had.
+    // Only the manifest gets no hash: the plugin adds it later
     (entries) => ({
       manifest: entries.map((entry) => ({ ...entry, integrity: integrityOf(join(builtInto, entry.url)) })),
     }),

@@ -42,7 +42,7 @@ Taken in December 2026. The first group was set by the project owner.
 | `@capacitor/preferences` on iOS | iOS may delete a web view's `localStorage` | `localStorage` everywhere |
 | Update only while the page is hidden, and only if nothing would be lost | Nobody loses what they are typing | The plugin's immediate reload; a prompt to update |
 | The browser's `controllerchange` tells of a new version | No library, and it can listen before the app starts | `registerSW` of the plugin, with `workbox-window`: 5.6 KB more, and Chromium told it a second later |
-| Workbox generates the service worker, with a hash of every file | A stale or partial download can't replace a version that works | Without hashes, an old `index.html` from a cache on the way was installed as the new version. A worker of our own: more code that is hard to take back |
+| Workbox generates the service worker, with a hash of every file but the manifest | A stale or partial download can't replace a version that works | Without hashes, an old `index.html` from a cache on the way was installed as the new version. A worker of our own: more code that is hard to take back |
 | `navigator.audioSession` for the mute switch | Works in Safari and in the app | Native code that sets `AVAudioSession`: app only |
 | Archivo from npm, 100 KB | No font tools and no binaries in the repository | A 34 KB subset of our own |
 | Names as a separate file, loaded at startup | Its license, CC BY-NC-SA, must not mix with the code's (`NAME-5`) | Importing the JSON into the bundle. Preloading it in `index.html`: 0.5 s faster on a slow first visit in Chromium, but WebKit doesn't use the preloaded file and requests it again |

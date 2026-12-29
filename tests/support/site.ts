@@ -90,6 +90,8 @@ export class Site {
   brokenOff: RegExp | undefined;
   /** Files that are still served as they were before the last deployment. */
   outdated: RegExp | undefined;
+  /** For how many seconds the browser may keep a file. */
+  maxAge = 600;
 
   private constructor(files: Version, server: Server) {
     this.#files = this.#filesBefore = files;
@@ -135,7 +137,7 @@ export class Site {
     response.writeHead(200, {
       'Content-Type': TYPES[extname(path)]!,
       'Content-Length': file.length,
-      'Cache-Control': 'max-age=600',
+      'Cache-Control': this.maxAge > 0 ? `max-age=${this.maxAge}` : 'no-store',
     });
     if (this.brokenOff?.test(path)) {
       response.write(file.subarray(0, file.length / 2), () => response.destroy());
