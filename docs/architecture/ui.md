@@ -307,6 +307,10 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   the finger comes down, and the same tap then also presses what is under it. The error makes the sheet higher, so shown
   at once it would move another item, such as Copy, under the finger. So `xc-ratio-sheet` waits for `pressEnd()` from
   `src/ui/last-input.ts`, and drops the answer if the tap was another choice.
+- **An error stays until the next answer**, for the same reason: without it the sheet would be lower, and a second tap on
+  Paste, or a tap beside the bubble, would press Copy and replace what the user wants to paste. Every error waits for
+  `pressEnd()`, because it may be longer or shorter than the one before. It is a new element each time, so that screen
+  readers announce the same error again.
 - An answer that comes after the menu was closed, or after another choice, is ignored.
 
 ## Styles

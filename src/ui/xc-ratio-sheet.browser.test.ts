@@ -190,6 +190,22 @@ describe('Copy (RAT-7)', () => {
     await expect.element(page.getByRole('status')).toHaveTextContent('');
   });
 
+  it('does nothing if the answer comes after the menu was closed', async () => {
+    vi.useFakeTimers();
+    const { sheet, clipboard } = await open('6/4');
+    const release = clipboard.hold();
+    press('Copy 6/4');
+
+    sheet.close();
+    sheet.show(document.body);
+    release();
+    await vi.advanceTimersByTimeAsync(20);
+    await expect.element(page.getByRole('status')).toHaveTextContent('');
+
+    await vi.advanceTimersByTimeAsync(COPIED_FOR);
+    expect(isOpen(sheet)).toBe(true);
+  });
+
   it('does not close the menu when Paste was tried meanwhile, and failed', async () => {
     vi.useFakeTimers();
     const { sheet, clipboard } = await open('6/4');
@@ -237,7 +253,7 @@ describe('Paste (RAT-7)', () => {
     expect(changes).toEqual([]);
   });
 
-  it('stays open and explains itself if the system refuses, until the next choice', async () => {
+  it('stays open and explains itself if the system refuses, until the next answer', async () => {
     const { sheet, clipboard } = await open('3/2');
     clipboard.isRefused = true;
 
@@ -312,6 +328,83 @@ describe('Paste (RAT-7)', () => {
 
       expect(alert().elements()).toHaveLength(0);
       await expect.element(page.getByRole('status')).toHaveTextContent('Copied');
+    });
+  });
+
+  describe('again after an error: nothing moves under a finger that taps twice, or taps beside the Paste bubble', () => {
+    const REFUSED = 'The clipboard could not be read. Allow pasting, or type the ratio.';
+    const place = (name: string) => button(name).element().getBoundingClientRect().top;
+    const places = () => [place('Copy 3/2'), place('Paste'), place('Invert 2/3')];
+    const tap = (name: string) => {
+      const element = button(name).element() as HTMLElement;
+      element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true }));
+      element.click();
+    };
+
+    /** The error of `item` is shown, and the next answer is held back. */
+    async function failOnce(item = 'Paste') {
+      vi.useFakeTimers();
+      const context = await open('3/2');
+      const section = context.sheet.shadowRoot!.querySelector('xc-sheet')!.shadowRoot!.querySelector('section')!;
+      section.getAnimations().forEach((slideIn) => slideIn.finish());
+      context.clipboard.isRefused = true;
+      tap(item);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(alert().elements()).toHaveLength(1);
+      return { ...context, release: context.clipboard.hold() };
+    }
+
+    it.each(['Paste', 'Copy 3/2'])('keeps the error of %s until there is an answer', async (item) => {
+      const { sheet } = await failOnce(item);
+      const before = places();
+      const error = alert().element().textContent;
+
+      tap('Paste');
+      await vi.advanceTimersByTimeAsync(5000);
+      await sheet.updateComplete;
+
+      expect(places()).toEqual(before);
+      expect(alert().element().textContent).toBe(error);
+    });
+
+    it.each([
+      ['another refusal', undefined, REFUSED],
+      ['a shorter error', 'x'.repeat(61), '“xxxxxxxxxxxxxxxxxxxx…” is not a ratio. Copy something like 5/4 first.'],
+      ['an empty clipboard', '', 'The clipboard is empty. Copy something like 5/4 first.'],
+    ])('%s is shown only when a second tap can no longer follow', async (_, text, error) => {
+      const { clipboard, release } = await failOnce();
+      const before = places();
+      const old = alert().element();
+      if (text !== undefined) {
+        clipboard.isRefused = false;
+        clipboard.text = text;
+      }
+
+      tap('Paste');
+      release();
+      await vi.advanceTimersByTimeAsync(499);
+      expect(places()).toEqual(before);
+      expect(alert().element()).toBe(old);
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(alert().elements()).toHaveLength(1);
+      await expect.element(alert()).toHaveTextContent(error);
+      expect(alert().element()).not.toBe(old); // a new element, so that screen readers announce also the same error
+    });
+
+    it('a second tap on Paste starts the wait again', async () => {
+      const { release } = await failOnce();
+      const old = alert().element();
+      release();
+      tap('Paste');
+      await vi.advanceTimersByTimeAsync(300);
+      tap('Paste');
+      await vi.advanceTimersByTimeAsync(499);
+      expect(alert().element()).toBe(old);
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(alert().element()).not.toBe(old);
     });
   });
 

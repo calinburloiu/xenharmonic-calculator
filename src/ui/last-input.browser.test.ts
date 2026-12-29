@@ -66,7 +66,7 @@ describe('pressEnd', () => {
     input('pointerdown');
     await vi.advanceTimersByTimeAsync(50);
     input('pointerup');
-    await vi.advanceTimersByTimeAsync(399);
+    await vi.advanceTimersByTimeAsync(499);
     expect(onEnd).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1);
@@ -85,7 +85,7 @@ describe('pressEnd', () => {
     expect(onEnd).not.toHaveBeenCalled();
 
     input('pointerup');
-    await vi.advanceTimersByTimeAsync(400);
+    await vi.advanceTimersByTimeAsync(500);
     expect(onEnd).toHaveBeenCalledOnce();
   });
 
@@ -98,10 +98,56 @@ describe('pressEnd', () => {
 
     await vi.advanceTimersByTimeAsync(1000);
     input(type);
-    await vi.advanceTimersByTimeAsync(399);
+    await vi.advanceTimersByTimeAsync(499);
     expect(onEnd).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('also waits for the next press, if that begins before the wait is over', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    input('pointerup');
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(450);
+    input('pointerdown');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(499);
+    expect(onEnd).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['before', 0],
+    ['during', 1000],
+  ])('does not wait for a release that was never reported, once a key is pressed %s the wait', async (_, delay) => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(1000);
+    input('pointerdown');
+    const onEnd = vi.fn();
+    if (delay === 0) {
+      input('keydown');
+    }
+    void pressEnd().then(onEnd);
+    await vi.advanceTimersByTimeAsync(delay);
+    if (delay > 0) {
+      expect(onEnd).not.toHaveBeenCalled();
+      input('keydown');
+    }
+
+    await vi.advanceTimersByTimeAsync(100);
+
     expect(onEnd).toHaveBeenCalledOnce();
   });
 });

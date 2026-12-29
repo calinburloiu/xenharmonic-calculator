@@ -17,6 +17,7 @@
 import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
 import { quote, speakRatio } from '../core/format.ts';
 import { parsePastedRatio, parseRatioText, type RatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
@@ -162,18 +163,28 @@ export class XcRatioSheet extends LitElement {
     this._sheet.close();
   }
 
-  /** Forgets the last choice. Returns the number of the next one. */
-  #reset(): number {
+  /**
+   * Returns the number of the new choice. What the last one has led to stays until there is an answer: without its error,
+   * the sheet would be lower, and a second tap in the same place would press another item.
+   */
+  #choose(): number {
     clearTimeout(this.#closeTimer);
-    this._feedback = undefined;
     return ++this.#choice;
   }
 
-  readonly #onSheetClose = (): void => void this.#reset();
+  #reset(): void {
+    this.#choose();
+    this._feedback = undefined;
+  }
+
+  readonly #onSheetClose = (): void => this.#reset();
 
   async #copy(ratio: Ratio): Promise<void> {
-    const choice = this.#reset();
+    const choice = this.#choose();
     const isCopied = await this._services.clipboard.writeText(formatRatio(ratio));
+    if (!isCopied) {
+      await pressEnd();
+    }
     if (choice !== this.#choice) {
       return;
     }
@@ -184,15 +195,14 @@ export class XcRatioSheet extends LitElement {
   }
 
   async #paste(): Promise<void> {
-    const choice = this.#reset();
-    const read = await this._services.clipboard.readText(); // still inside the tap
-    if (!read.ok) {
+    const choice = this.#choose();
+    const pasted = readRatio(await this._services.clipboard.readText()); // still inside the tap
+    if (typeof pasted === 'string') {
       await pressEnd(); // a tap beside the Paste bubble of Safari refuses when it starts, not when it ends
     }
     if (choice !== this.#choice) {
       return;
     }
-    const pasted = readRatio(read);
     if (typeof pasted === 'string') {
       this._feedback = { kind: 'notPasted', error: pasted };
     } else {
@@ -214,6 +224,11 @@ export class XcRatioSheet extends LitElement {
     return audibility(chordFrequencies(baseFrequencyOf(this._settings.baseNote), [centsOf(ratio)])) === 'audible';
   }
 
+  /** Each time a new element: screen readers wouldn't announce the same error again in the old one. */
+  #renderError(text: string) {
+    return keyed(this._feedback, html`<p role="alert"><xc-icon name="warning"></xc-icon><span>${text}</span></p>`);
+  }
+
   #renderCopy(ratio: Ratio | undefined): TemplateResult {
     const isCopied = this._feedback?.kind === 'copied';
     const shown = shownRatio(ratio);
@@ -228,7 +243,7 @@ export class XcRatioSheet extends LitElement {
           Copy ${isCopied ? nothing : html`<span class="shown">${shown}</span>`}
         </button>
         <span role="status">${isCopied ? html`<xc-icon name="check"></xc-icon>Copied` : nothing}</span>
-        ${this._feedback?.kind === 'notCopied' ? renderError('The ratio could not be copied.') : nothing}
+        ${this._feedback?.kind === 'notCopied' ? this.#renderError('The ratio could not be copied.') : nothing}
       </li>
     `;
   }
@@ -237,7 +252,7 @@ export class XcRatioSheet extends LitElement {
     return html`
       <li>
         <button type="button" @click=${() => void this.#paste()}>Paste</button>
-        ${this._feedback?.kind === 'notPasted' ? renderError(this._feedback.error) : nothing}
+        ${this._feedback?.kind === 'notPasted' ? this.#renderError(this._feedback.error) : nothing}
       </li>
     `;
   }
@@ -320,10 +335,6 @@ function shownRatio(ratio: Ratio | undefined): string {
 /** What a screen reader says for an item: the ratio is spoken if it is shown. */
 function nameOf(item: string, ratio: Ratio | undefined): string {
   return ratio === undefined || shownRatio(ratio) === '' ? item : `${item} ${speakRatio(ratio)}`;
-}
-
-function renderError(text: string): TemplateResult {
-  return html`<p role="alert"><xc-icon name="warning"></xc-icon><span>${text}</span></p>`;
 }
 
 declare global {
