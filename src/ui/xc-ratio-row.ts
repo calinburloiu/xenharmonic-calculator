@@ -79,6 +79,14 @@ export class XcRatioRow extends LitElement {
         }
       }
 
+      /* Beside the scroll bar of a computer */
+      @container row (width < 288px) {
+        .main {
+          gap: 6px;
+          padding-left: 2px;
+        }
+      }
+
       xc-icon {
         color: var(--xc-ink-2);
       }

@@ -225,7 +225,8 @@ describe('xc-ratio-row, a ratio of a chord (CHD-1)', () => {
     expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(60);
   });
 
-  // 60 digits, and what is as wide on the line. The list of a chord is at least 288 px wide
+  // 60 digits, and what is as wide on the line. The list of a chord is at least 288 px wide,
+  // or 273 px on a computer, beside its scroll bar
   const WIDEST = [
     '5/4',
     `${'8'.repeat(60)}/${'6'.repeat(60)}`,
@@ -234,7 +235,7 @@ describe('xc-ratio-row, a ratio of a chord (CHD-1)', () => {
     '888888888/666666666',
     '88888888/66666',
   ];
-  for (const width of [...WIDTHS.filter((width) => width >= 288), 300, 316, 344, 644]) {
+  for (const width of [273, ...WIDTHS.filter((width) => width >= 288), 300, 316, 344, 644]) {
     for (const textSize of [1, 1.15, 1.35]) {
       it(`has room for all its parts at ${width} px, text at ${Math.round(textSize * 100)}%`, async () => {
         const problems: string[] = [];

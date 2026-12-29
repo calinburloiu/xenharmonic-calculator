@@ -17,7 +17,13 @@
 import { ContextProvider } from '@lit/context';
 import { NameIndex } from '../../src/core/interval-names.ts';
 import { INITIAL_STATE, type Settings, type SizeUnit } from '../../src/core/state/app-state.ts';
-import { chordFullContext, keyboardContext, servicesContext, settingsContext, type Services } from '../../src/ui/contexts.ts';
+import {
+  chordFullContext,
+  keyboardContext,
+  servicesContext,
+  settingsContext,
+  type Services,
+} from '../../src/ui/contexts.ts';
 import { FakeClipboard } from './fake-clipboard.ts';
 import { FakePlayer } from './fake-player.ts';
 

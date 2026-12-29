@@ -1,0 +1,58 @@
+# Add ratio opens the on-screen keyboard at once and keeps it open, also from the box of another ratio and with the phone
+# on its side. A ratio is removed and comes back, and one is sent here (CHD-1, CHD-2, RAT-7, PLT-5)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Chord"
+- assertVisible: "Add ratios to build a chord\\. For a major triad, add 5/4 and 3/2\\."
+- waitForAnimationToEnd
+- takeScreenshot: chord-empty
+- tapOn: "Add ratio"
+- assertVisible: "Done" # the bar above the keyboard
+- inputText: "5"
+- tapOn: "Denominator"
+- inputText: "4"
+- assertVisible: "Play 5/4, 386\\.3 cents"
+- waitForAnimationToEnd
+- tapOn: "Add ratio"
+- assertVisible: "Done"
+- inputText: "3"
+- waitForAnimationToEnd
+- assertVisible: "Play 3/1, 1902\\.0 cents"
+- takeScreenshot: chord-typing
+- tapOn: "5/4" # its box gets the focus
+- waitForAnimationToEnd
+- assertVisible: "Done"
+- inputText: "7"
+- assertVisible: "Play 7/4, 968\\.8 cents"
+- waitForAnimationToEnd
+- takeScreenshot: chord-opened-typing
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- tapOn: "Add ratio"
+- assertVisible: "Done"
+- waitForAnimationToEnd
+- takeScreenshot: chord-typing-on-its-side
+- inputText: "9"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- tapOn: "Done"
+- waitForAnimationToEnd
+- takeScreenshot: chord-open
+- tapOn: "Remove from chord"
+- assertVisible: "Removed 9/1"
+- waitForAnimationToEnd
+- takeScreenshot: chord-removed
+- tapOn: "Undo"
+- assertVisible: "9/1"
+- waitForAnimationToEnd
+- takeScreenshot: chord-restored
+- tapOn: "From Ratio"
+- tapOn: "Ratio menu"
+- waitForAnimationToEnd
+- tapOn: "Send to Chord"
+- assertVisible: "Play 3/2, 702\\.0 cents"
+- waitForAnimationToEnd
+- takeScreenshot: chord-sent
