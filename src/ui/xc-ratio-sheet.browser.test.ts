@@ -434,6 +434,23 @@ describe('Paste (RAT-7)', () => {
   });
 });
 
+describe('an error in the menu (GEN-1)', () => {
+  const RING = 5; // px: how far the focus ring reaches out of a button
+
+  it.each(['Copy 3/2', 'Paste'])('is not covered by the focus ring of %s', async (name) => {
+    const { clipboard } = await open('3/2');
+    clipboard.isRefused = true;
+
+    press(name);
+    await expect.element(alert()).toBeVisible();
+
+    const { bottom } = button(name).element().getBoundingClientRect();
+    for (const part of alert().element().children) {
+      expect(part.getBoundingClientRect().top).toBeGreaterThanOrEqual(bottom + RING);
+    }
+  });
+});
+
 describe('playback from the menu (SND-2)', () => {
   it.each([
     ['Together', 'together'],

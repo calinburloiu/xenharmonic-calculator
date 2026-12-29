@@ -97,7 +97,7 @@ export class XcRatioSheet extends LitElement {
         align-items: center;
         gap: 6px;
         margin: 0;
-        padding: 0 14px 8px;
+        padding: 8px 14px; /* the focus ring of the button above reaches 5 px into it */
         color: var(--xc-error);
         font-weight: 600;
         line-height: 1.2;
