@@ -86,6 +86,25 @@ async function nextFrames() {
   }
 }
 
+/** On how many lines these characters of the element are. */
+function linesOf(element: Element, start: number, length: number): number {
+  const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const tops = new Set<number>();
+  let offset = 0;
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text;
+    for (let i = 0; i < text.length; i++, offset++) {
+      if (offset >= start && offset < start + length) {
+        const range = document.createRange();
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        tops.add(Math.round(range.getBoundingClientRect().top));
+      }
+    }
+  }
+  return tops.size;
+}
+
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const press = (name: string) => (button(name).element() as HTMLElement).click();
 const group = () => page.getByRole('group');
@@ -485,29 +504,32 @@ describe('xc-chord-ratio while the on-screen keyboard is open (CHD-3, CHD-6, PLT
   });
 
   it('keeps each number of an unfinished ratio on one line', async () => {
+    const long = '1'.repeat(61);
     for (const textSize of [1, 1.35]) {
-      const long = '1'.repeat(61);
-      const { root, parent, section } = await show([`${long}/${long}`], {
-        ...typing,
-        width: 320,
-        height: 300,
-        textSize,
-      });
+      const { root, parent } = await show([`${long}/${long}`], { ...typing, width: 320, height: 300, textSize });
       const message = root.querySelector('.unfinished [aria-hidden]')!;
       expect(message.textContent).toBe('Complete the ratio 1\u2009111…111/1\u2009111…111 first.');
 
-      const texts = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
-      const lines: number[] = [];
-      while (texts.nextNode()) {
-        const node = texts.currentNode as Text;
-        for (const { index } of node.data.matchAll(/1\u2009111…111/g)) {
-          const range = document.createRange();
-          range.setStart(node, index);
-          range.setEnd(node, index + 9);
-          lines.push(new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size);
-        }
-      }
-      expect(lines, `text ${textSize}, ${section().getBoundingClientRect().height} px high`).toEqual([1, 1]);
+      const [first, second] = [...message.textContent.matchAll(/1\u2009111…111/g)];
+      const lines = [first!, second!].map(({ index, 0: number }) => linesOf(message, index, number.length));
+      expect(lines, `text ${textSize}`).toEqual([1, 1]);
+      parent.remove();
+    }
+  });
+
+  it.each([
+    ['3/', '3/?'],
+    ['15/', '15/?'],
+    ['/15', '?/15'],
+    ['1024/', '1024/?'],
+    ['/123456789', '?/123\u2009456\u2009789'],
+  ])('keeps a short unfinished ratio on one line: %s', async (ratio, shown) => {
+    for (const textSize of [1, 1.1, 1.15, 1.2]) {
+      const { root, parent } = await show([ratio], { ...typing, width: 320, textSize });
+      const message = root.querySelector('.unfinished [aria-hidden]')!;
+      const index = message.textContent.indexOf(shown);
+      expect(index).toBeGreaterThan(0);
+      expect(linesOf(message, index, shown.length), `text ${textSize}`).toBe(1);
       parent.remove();
     }
   });

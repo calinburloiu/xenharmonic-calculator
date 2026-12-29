@@ -42,6 +42,9 @@ const MIN_MEDIUM_CHARACTERS = 18;
 /** Numbers with more digits make it smaller again, and narrower. */
 const MAX_WIDE_DIGITS = 12;
 
+/** An unfinished ratio with more characters may break after its slash: whole, it would make the line higher. */
+const MAX_WHOLE_CHARACTERS = 13;
+
 /** How long the check mark is shown after copying, in ms. */
 const COPIED_FOR = 1500;
 
@@ -256,7 +259,7 @@ export class XcChordRatio extends LitElement {
         min-width: 0;
       }
 
-      /* A number breaks only if it is wider than the line */
+      /* A number, or all of a short ratio, breaks only if it is wider than the line */
       .unfinished b {
         display: inline-block;
         max-width: 100%;
@@ -602,11 +605,14 @@ export class XcChordRatio extends LitElement {
   #renderContent(): TemplateResult {
     if (this.#chord === undefined) {
       const unfinished = this.ratios.find((ratio) => !parseRatioText(ratio).ok)!;
-      const [numerator, denominator] = formatRatioText(unfinished).split('/');
+      const shown = formatRatioText(unfinished);
+      const [numerator, denominator] = shown.split('/');
+      const parts = html`<b>${numerator}/</b><b>${denominator}</b>`;
+      const isShort = shown.length <= MAX_WHOLE_CHARACTERS;
       return html`
         <p class="text unfinished">
           <xc-icon name="warning"></xc-icon>
-          <span aria-hidden="true">Complete the ratio <b>${numerator}/</b><b>${denominator}</b> first.</span>
+          <span aria-hidden="true">Complete the ratio ${isShort ? html`<b>${parts}</b>` : parts} first.</span>
           <span class="spoken">Complete the ratio ${speakRatioText(unfinished)} first.</span>
         </p>
       `;
