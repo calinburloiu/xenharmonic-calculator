@@ -177,20 +177,27 @@ The jobs of `ci.yml` do the same as `npm run check`, in parallel, in about 3 min
 | Job | After | What it does |
 | --- | ----- | ------------ |
 | `build` | | `npm run build`, and uploads `dist/web` with `upload-pages-artifact` |
-| `test` | | `npm run check:static`, `npm test` |
+| `test` | | `npm run check:static`, `npm test`: the `core` project on the runner, the `browser` project in Playwright's image |
 | `e2e`, 6 parts | `build` | `npm run e2e` with the site that `build` has uploaded: one part for each Chromium project, two for WebKit and for Firefox, which are slower. If a test fails, uploads the Playwright report with its traces as `playwright-report-<project>-<part>` |
-| `check` | all above | Fails unless every one of them has succeeded, also if one was skipped or cancelled. This is the job to wait for |
-| `deploy`, only on `main` | `check` | `deploy-pages`, which publishes what `build` has uploaded and `e2e` has tested |
+| `check` | all above | Fails unless every one of them has succeeded, also if one was skipped or cancelled. This is the job to wait for. It appears only when the others have ended, so a missing `check` means: not finished |
+| `deploy`, only on `main` | `build`, `check` | `deploy-pages`, which publishes what `build` has uploaded and `e2e` has tested |
 
 - **A command added to `npm run check` has to be added to `ci.yml`, too**, unless it is part of `check:static`.
 - When a part gets slow, split its project into more parts: change `parts` in all its lines of the matrix and add lines.
   `fullyParallel` in `playwright.config.ts` lets Playwright split the tests of one file. More than the default of
   2 workers in a part doesn't help: 4 took about as long.
 - **The browsers come from Playwright's container image**, which `scripts/playwright-image.sh` downloads and in which it
-  runs `npm test` and `npm run e2e`. It takes the version from the installed `@playwright/test`, so the two can't differ.
-  The image has the same Ubuntu as `ubuntu-latest`, 26.04. The download takes about 20 s. If it hangs, it is stopped
-  after 1 minute, and a second try, of at most 2 minutes, continues with what is there. Don't go back to
-  `playwright install --with-deps`: it takes twice as long, and often hung while it fetched Ubuntu packages.
+  runs the `browser` project of `npm test` and `npm run e2e`. It takes the version from the installed
+  `@playwright/test`, so the two can't differ. The image has the same Ubuntu as `ubuntu-latest`, 26.04. The download
+  takes about 20 s. If it hangs, it is stopped after 1 minute, and a second try, of at most 2 minutes, continues with
+  what is there. Don't go back to `playwright install --with-deps`: it takes twice as long, and often hung while it
+  fetched Ubuntu packages.
+- **The image has its own version of Node**, which can differ from the 24 of `setup-node` and change with an update of
+  Playwright. So only what needs a browser runs in it. A new project in `vite.config.ts` needs its own line in `ci.yml`,
+  because `test` names each project.
+- **After a failure**, on `main` too, use "Re-run failed jobs". It takes the site from the attempt that built it, whose
+  artifact expires after 1 day; after that, use "Re-run all jobs". Both are safe, because the name of the artifact has the number
+  of the attempt: `deploy-pages` refuses two artifacts of the same name in a run.
 - `deploy` needs `permissions: { pages: write, id-token: write }`, the environment `github-pages`, and once, in the
   repository settings, Pages with the source "GitHub Actions".
 - Every job has `timeout-minutes`, far above its usual time, so that a hanging test fails.

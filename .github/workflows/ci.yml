@@ -12,6 +12,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      # A name for each attempt: `deploy-pages` refuses two of the same name, which re-running all jobs would leave
+      artifact: github-pages-${{ github.run_attempt }}
     steps:
       - &checkout
         uses: actions/checkout@v7
@@ -26,6 +29,7 @@ jobs:
       # The end-to-end tests take the site from here, too, so what is published is what they have tested
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: dist/web
 
   test:
@@ -36,9 +40,10 @@ jobs:
       - *setup-node
       - *install
       - run: npm run check:static
+      - run: npm test -- --project core # not in the image, which has another version of Node
       - &pull-image
         run: scripts/playwright-image.sh pull
-      - run: scripts/playwright-image.sh run npm test
+      - run: scripts/playwright-image.sh run npm test -- --project browser
 
   e2e:
     name: e2e (${{ matrix.project }}, ${{ matrix.part }}/${{ matrix.parts }})
@@ -61,7 +66,7 @@ jobs:
       - *install
       - uses: actions/download-artifact@v8
         with:
-          name: github-pages
+          name: ${{ needs.build.outputs.artifact }}
           path: dist
       - run: mkdir dist/web && tar -xf dist/artifact.tar -C dist/web
       - *pull-image
@@ -87,7 +92,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
 
   deploy:
-    needs: check
+    needs: [build, check]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -101,3 +106,5 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deployment
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
