@@ -40,6 +40,7 @@ export default class QaReporter implements Reporter {
   #done = 0;
   #withFindings = 0;
   #broken = 0;
+  #repeated = 0;
   #startedAt = 0;
   readonly #notes = new Set<string>();
 
@@ -59,30 +60,32 @@ export default class QaReporter implements Reporter {
 
   onTestEnd(test: TestCase, { status, errors, annotations, retry }: TestResult): void {
     const isBroken = status !== 'passed' && status !== 'skipped';
-    if (isBroken && retry < test.retries) {
-      return; // it runs again
-    }
     const describe = (wanted: string) =>
       annotations.filter(({ type }) => type === wanted).map(({ description = '' }) => description);
+    const findings = describe('finding');
+    const [, browser, , ...titles] = test.titlePath();
+    const print = (mark: string, failure: string) => {
+      const lines = [...findings, ...(isBroken ? [failure, ...errors.map(textOf)] : [])];
+      console.log(`${mark} [${browser}] ${titles.join(' ')}\n${lines.join('\n').replace(/^/gm, '    ')}`);
+    };
+    if (isBroken && retry < test.retries) {
+      this.#repeated++;
+      print('↻', 'FAILED, so it runs again:');
+      return;
+    }
     for (const note of describe('note').filter((note) => !this.#notes.has(note))) {
       this.#notes.add(note);
       console.log(note);
     }
-    const findings = describe('finding');
     this.#done++;
     this.#withFindings += Number(findings.length > 0);
     this.#broken += Number(isBroken);
     if (isBroken || findings.length > 0) {
-      const [, browser, , ...titles] = test.titlePath();
-      const lines = [
-        ...findings,
-        ...(isBroken ? ['FAILED, so it has not checked everything:', ...errors.map(textOf)] : []),
-      ];
-      console.log(`✘ [${browser}] ${titles.join(' ')}\n${lines.join('\n').replace(/^/gm, '    ')}`);
+      print('✘', 'FAILED, so it has not checked everything:');
     }
     if (this.#done % Math.ceil(this.#total / 10) === 0 || this.#done === this.#total) {
       const seconds = Math.round((performance.now() - this.#startedAt) / 1000);
-      const counts = `${this.#withFindings} with findings, ${this.#broken} failed`;
+      const counts = `${this.#withFindings} with findings, ${this.#broken} failed, ${this.#repeated} run again`;
       console.log(`${this.#done} of ${this.#total} done after ${seconds} s, ${counts}`);
     }
   }

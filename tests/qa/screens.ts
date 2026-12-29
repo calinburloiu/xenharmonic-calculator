@@ -172,7 +172,8 @@ export async function settled(page: Page): Promise<void> {
 
 /**
  * The names of the controls in the sheet, or in the app if none is open, of which a part is cut off where nothing
- * scrolls, so that nobody can get there.
+ * scrolls, so that nobody can get there. At the left and the right, also where something scrolls: an area that scrolls
+ * up and down also scrolls sideways once its content is too wide, but nobody expects that.
  */
 export function unreachableControls(page: Page): Promise<string[]> {
   return page.locator('input, button, a[href]').evaluateAll((controls) => {
@@ -182,9 +183,13 @@ export function unreachableControls(page: Page): Promise<string[]> {
       node !== null && (node.matches('dialog[open]') || isInSheet(parentOf(node)));
     const isReachable = (control: Element): boolean => {
       let { top, bottom } = control.getBoundingClientRect();
+      const { left, right } = control.getBoundingClientRect();
       for (let area = parentOf(control); area !== null; area = parentOf(area)) {
-        const { overflowY } = getComputedStyle(area);
+        const { overflowX, overflowY } = getComputedStyle(area);
         const outer = area.getBoundingClientRect();
+        if (overflowX !== 'visible' && (left < outer.left - 1 || right > outer.right + 1)) {
+          return false;
+        }
         if (['auto', 'scroll'].includes(overflowY)) {
           ({ top, bottom } = outer); // whatever is in it can be scrolled to
         } else if (overflowY !== 'visible' && (top < outer.top - 1 || bottom > outer.bottom + 1)) {
@@ -194,13 +199,20 @@ export function unreachableControls(page: Page): Promise<string[]> {
           break; // the top layer: nothing further up cuts it off
         }
       }
-      return top >= -1 && bottom <= innerHeight + 1;
+      return top >= -1 && bottom <= innerHeight + 1 && left >= -1 && right <= innerWidth + 1;
+    };
+    const nameOf = (control: Element): string => {
+      const label = (control as HTMLInputElement).labels?.[0]?.textContent;
+      return (control.getAttribute('aria-label') ?? label ?? control.textContent).trim();
     };
     const shown = controls.filter((control) => control.getClientRects().length > 0);
     const inSheet = shown.filter(isInSheet);
-    return (inSheet.length > 0 ? inSheet : shown)
-      .filter((control) => !isReachable(control))
-      .map((control) => (control.getAttribute('aria-label') ?? control.textContent).trim() || control.id);
+    const candidates = inSheet.length > 0 ? inSheet : shown;
+    const names = candidates.map(nameOf);
+    return candidates.flatMap((control, index) => {
+      const count = names.slice(0, index + 1).filter((name) => name === names[index]).length;
+      return isReachable(control) ? [] : [count === 1 ? names[index]! : `${names[index]!} (${count})`];
+    });
   });
 }
 

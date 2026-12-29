@@ -27,7 +27,10 @@ export const MAIN_URL = urlAt(MAIN_PORT);
 export default defineConfig({
   testDir: '.',
   outputDir: '../../test-results/qa',
-  fullyParallel: true, // in half as many workers as the computer has cores
+  fullyParallel: true,
+  // For less than 6 GB: a worker needs about 0.9 GB with Firefox, 0.6 GB with WebKit and 0.5 GB with Chromium. That is
+  // the browser itself: a lower resolution saves at most 0.1 GB, and it doesn't grow from test to test.
+  workers: 6,
   retries: 1, // for a browser that crashes: findings don't make a test fail, only the run
   reporter: './reporter.ts',
   use: {
@@ -38,8 +41,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
-    { name: 'webkit', use: { browserName: 'webkit' } },
-    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' }, workers: 3 },
+    { name: 'firefox', use: { browserName: 'firefox' }, workers: 3 },
   ],
   webServer: [
     { command: `tests/qa/serve.sh current ${PORT}`, cwd: '../..', url: urlAt(PORT), stdout: 'pipe' },

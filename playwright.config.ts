@@ -12,7 +12,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: URL,
-    trace: 'retain-on-failure',
+    // In WebKit on a Mac, a run with traces leaves some 20 GB in the kernel until the next restart
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
     reducedMotion: 'reduce', // while a sheet slides in, a click can miss its button
   },
   projects: [

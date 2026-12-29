@@ -36,7 +36,7 @@ import {
   unreachableControls,
 } from './screens.ts';
 
-/** By how many px each area is scrolled, without those that aren't. */
+/** By how many px each area is scrolled that has more content than fits. */
 type Scrolled = Readonly<Record<string, number>>;
 type Point = Readonly<Record<'x' | 'y', number>>;
 type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
@@ -55,16 +55,27 @@ const both = <T>([current, main]: Pages, action: (page: Page) => Promise<T>): Pr
   Promise.all([action(current), action(main)]);
 
 function scrollPositions(page: Page): Promise<Scrolled> {
-  return page.locator('*').evaluateAll((elements) =>
-    Object.fromEntries(
-      elements
-        .filter(({ scrollTop }) => scrollTop !== 0)
-        .map((element) => {
-          const host = (element.getRootNode() as ShadowRoot).host as Element | undefined;
-          return [`${host?.localName ?? 'page'} ${element.classList[0] ?? element.localName}`, element.scrollTop];
-        }),
-    ),
-  );
+  return page.locator('*').evaluateAll((elements) => {
+    const areas = elements.filter(
+      (element) =>
+        element.scrollTop !== 0 ||
+        // The page scrolls although its overflow is visible
+        ((element === document.scrollingElement || ['auto', 'scroll'].includes(getComputedStyle(element).overflowY)) &&
+          element.scrollHeight > element.clientHeight + 1),
+    );
+    const names = areas.map((element) => {
+      const host = (element.getRootNode() as ShadowRoot).host as Element | undefined;
+      return `${host?.localName ?? 'page'} ${element.classList[0] ?? element.localName}`;
+    });
+    // Two ratios have areas with the same names
+    const countOf = (index: number) => names.slice(0, index + 1).filter((name) => name === names[index]).length;
+    return Object.fromEntries(
+      areas.map(({ scrollTop }, index) => [
+        countOf(index) === 1 ? names[index]! : `${names[index]!} (${countOf(index)})`,
+        scrollTop,
+      ]),
+    );
+  });
 }
 
 function isInside({ x, y }: Point, box: Box): boolean {
@@ -102,7 +113,14 @@ async function compare(pages: Pages, state: string, testInfo: TestInfo, report: 
   }
   const [current, main] = await both(pages, scrollPositions);
 
-  if (!isDeepStrictEqual(current, main)) {
+  const [areas, areasInMain] = [Object.keys(current), Object.keys(main)];
+  for (const area of areas.filter((area) => !areasInMain.includes(area))) {
+    report(`${state}: "${area}" scrolls, but doesn't in main`);
+  }
+  for (const area of areasInMain.filter((area) => !areas.includes(area))) {
+    report(`${state}: "${area}" doesn't scroll, but does in main`);
+  }
+  if (Object.keys(movesBetween(main, current)).length > 0) {
     report(`${state}: scrolled to ${JSON.stringify(current)}, in main to ${JSON.stringify(main)}`);
   }
   if (difference !== undefined) {
