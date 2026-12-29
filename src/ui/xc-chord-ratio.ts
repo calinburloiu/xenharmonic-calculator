@@ -180,7 +180,9 @@ export class XcChordRatio extends LitElement {
         row-gap: 6px;
         /* Three lines, or less where the list would have no room above it */
         max-height: clamp(calc(44 * var(--xc-u)), 100cqh - 400px, calc(110 * var(--xc-u)));
+        margin-left: -4px;
         overflow: auto;
+        padding-left: 4px; /* for a mark that is wider than its number */
         font-size: var(--size);
         font-weight: 600;
         line-height: 1.1;
@@ -207,7 +209,11 @@ export class XcChordRatio extends LitElement {
         font-style: normal;
       }
 
+      /* It takes no room, so that the numbers stand as close as without it */
       small {
+        display: flex;
+        justify-content: center;
+        width: 0;
         color: var(--xc-needle);
         font-size: min(var(--xc-text-xs), 14px);
         line-height: 1.2;
@@ -298,17 +304,31 @@ export class XcChordRatio extends LitElement {
       }
 
       @container app ${WIDE} {
-        .pane {
+        :host {
+          display: flex;
+          flex-direction: column;
+        }
+
+        /* In a low app, the chord ratio gets lower, too. If that isn't enough, as with large text, all of it scrolls */
+        .pane:not(.keyboard) {
+          overflow: auto;
           padding-inline: 16px;
           border-radius: var(--xc-r-body);
         }
 
-        .chord {
-          max-height: calc(110 * var(--xc-u));
+        .pane:not(.keyboard) > * {
+          flex: none;
         }
 
-        .keyboard {
-          border-radius: 0;
+        .pane:not(.keyboard) .numbers {
+          display: flex;
+          flex: 0 1 auto;
+          flex-direction: column;
+          min-height: calc(44 * var(--xc-u));
+        }
+
+        .chord {
+          max-height: calc(110 * var(--xc-u));
         }
       }
 
@@ -595,7 +615,7 @@ export class XcChordRatio extends LitElement {
         @mousedown=${this.#keepFocus}
       >
         ${this.#renderHeader(hasNotes)}
-        <div class="content">${this.#renderContent()}</div>
+        <div class=${classMap({ content: true, numbers: hasNotes })}>${this.#renderContent()}</div>
         <div class="play">
           ${PLAY_MODES.map(({ name, mode }) =>
             this.#renderPlay(mode, { name, isAvailable, hasReason, isPlaying: isPlaying && mode === this.#mode }),

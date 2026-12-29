@@ -196,12 +196,13 @@ export class XcChordTab extends LitElement {
         /* Level with the text above the list */
         .tab:not(.keyboard) xc-chord-ratio {
           align-self: start;
-          margin-top: 24px;
+          max-height: 100%;
+          padding-top: 24px;
         }
 
         @container app ${LOW} {
           .tab:not(.keyboard) xc-chord-ratio {
-            margin-top: 8px;
+            padding-top: 8px;
           }
         }
       }

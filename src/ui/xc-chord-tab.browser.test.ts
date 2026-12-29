@@ -41,10 +41,11 @@ const ratioText = (text: string): RatioText => {
 const textOf = ({ numerator, denominator }: RatioText) => `${numerator}/${denominator}`;
 
 /** Shows a tab that gets the values it asks for. */
-async function show(ratios: readonly string[], { height = 700, width = 390 } = {}) {
+async function show(ratios: readonly string[], { height = 700, width = 390, textSize = 1 } = {}) {
   const parent = document.createElement('xc-app'); // only for the tokens: it isn't defined here
   parent.style.cssText = `
     display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: ${width}px; height: ${height}px;
+    --xc-u: ${textSize}px;
     font: 400 var(--xc-text-m) / 1.35 'Archivo Variable'; container: app / size`;
   const contexts = provideContexts(parent);
   const tab = document.createElement('xc-chord-tab');
@@ -198,6 +199,23 @@ describe('the chord ratio in xc-chord-tab (CHD-3)', () => {
     expect(pane.left).toBeGreaterThan(placeOf(scroller).right);
     expect(pane.top - placeOf(page.getByText(/^Measured from/).element()).top).toBeLessThanOrEqual(0);
     expect(pane.bottom).toBeLessThanOrEqual(height);
+  });
+
+  it.each([1, 1.35])('fits beside the list in Safari on its side, with all its parts, text ×%f', async (textSize) => {
+    const size = { width: 844, height: 278, textSize };
+    const { clipboard, tab } = await show([...FULL.slice(0, 31), '999/1'], size); // one is too high to play
+    clipboard.isRefused = true;
+    press(button('Copy chord ratio'));
+    await expect.element(page.getByText('The chord ratio could not be copied.')).toBeVisible();
+    const pane = chordRatio().element();
+    if (textSize === 1) {
+      expect(pane.scrollHeight).toBeLessThanOrEqual(pane.clientHeight);
+    }
+    pane.scrollTop = pane.scrollHeight; // with larger text, there is no room for all of it at once
+
+    expect(placeOf(pane).bottom).toBeLessThanOrEqual(placeOf(tab).bottom);
+    expect(placeOf(page.getByText(/^Some notes/).element()).bottom).toBeLessThanOrEqual(placeOf(pane).bottom);
+    expect(placeOf(page.getByRole('group', { name: /^32 to/ }).element()).height).toBeGreaterThan(40);
   });
 
   it('is one line under the list on a small phone on its side, where + adds a ratio', async () => {
