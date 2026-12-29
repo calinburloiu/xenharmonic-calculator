@@ -89,15 +89,16 @@ export interface RatioText {
   readonly numerator: string;
   readonly denominator: string;
 }
-export type IntegerError = 'empty' | 'zero' | 'notDigits' | 'tooLong' | 'outOfRange';
+export type NumberError = 'empty' | 'zero' | 'notDigits' | 'tooLong';
+export type IntegerError = NumberError | 'outOfRange';
 export type Parsed<T, E> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E };
 
-export function parseInteger(text: string): Parsed<bigint, IntegerError>; // > 0, at most 60 digits
+export function parseInteger(text: string): Parsed<bigint, NumberError>; // > 0, at most 60 digits
 export function parseIntegerInRange(text: string, min: number, max: number): Parsed<number, IntegerError>;
 export function parseDecimalInRange(text: string, min: number, max: number): Parsed<number, IntegerError>; // "." or ","
 export function parseRatioText(
   t: RatioText,
-): Parsed<Ratio, { readonly field: 'numerator' | 'denominator'; readonly error: IntegerError }>;
+): Parsed<Ratio, { readonly field: 'numerator' | 'denominator'; readonly error: NumberError }>;
 /** For pasted text: "5/4", " 5 : 4 ". Doesn't reduce. */
 export function parsePastedRatio(text: string): Parsed<RatioText, 'notARatio' | 'tooLong'>;
 /** What `+` (1) and `−` (-1) turn the text into, or undefined if they can't be used. */
@@ -232,6 +233,7 @@ export function speakSize(cents: number, unit: SizeUnit): string;
 export function formatInteger(n: bigint): string; // "531 441"
 export function formatShortInteger(n: bigint): string; // over 9 digits "147 808…601", for small fractions
 export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
+export function speakRatio(r: Ratio): string; // "5/4", "39-digit number/38-digit number"
 ```
 
 For the clipboard there are `formatRatio` and `formatChordRatio`. Components never format numbers themselves.

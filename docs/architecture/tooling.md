@@ -93,6 +93,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
   `getByRole('dialog').getByRole('button')`. Look for it on the page.
 - `toHaveFocus` of Vitest stops at the outermost shadow root; use `focusedElement()` from `tests/support/focus.ts`.
   Don't call `history.back()` in a component test: if the entry is missing, it closes the page of the test runner.
+- A component test that measures text has to load the font of the app and set it, as `xc-ratio.browser.test.ts` does. The
+  default fonts of Linux, in CI, are wider than those of a Mac.
 - Headless WebKit always refuses the clipboard, so successful copy and paste is tested in Chromium and Firefox, and the
   refusal in WebKit. Call `grantPermissions` for the clipboard only in Chromium, which needs it: Firefox knows neither
   `clipboard-read` nor `clipboard-write`, WebKit doesn't know `clipboard-write`, and an unknown permission throws.

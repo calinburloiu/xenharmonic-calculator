@@ -1,0 +1,125 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import type { Locator, Page } from '@playwright/test';
+import { expect, openKeyboard, test } from './fixtures.ts';
+
+const numerator = (page: Page) => page.getByRole('textbox', { name: 'Numerator' });
+const denominator = (page: Page) => page.getByRole('textbox', { name: 'Denominator' });
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
+const size = (page: Page) => button(page, /^Play/);
+
+test('a ratio typed in one go shows its size, plays, and is there after a reload (FROM-1, RAT-9, SET-1)', async ({
+  page,
+  press,
+}) => {
+  await page.goto('./');
+  await expect(button(page, 'Play 3/2, 702.0 cents')).toHaveText('702.0¢');
+
+  await press(numerator(page));
+  await page.keyboard.type('5/4');
+  await expect(button(page, 'Play 5/4, 386.3 cents')).toHaveText('386.3¢');
+
+  await press(size(page));
+  await expect(size(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(denominator(page)).toBeFocused(); // or the on-screen keyboard closes
+
+  await press(button(page, 'Increase numerator'));
+  await expect(button(page, 'Play 6/4, 702.0 cents')).toHaveAttribute('aria-pressed', 'false');
+  await expect(denominator(page)).toBeFocused();
+
+  await page.reload();
+  await expect(numerator(page)).toHaveValue('6');
+  await expect(denominator(page)).toHaveValue('4');
+});
+
+test('a number that is wrong is there after a reload, and says why (RAT-4)', async ({ page }) => {
+  await page.goto('./');
+  await numerator(page).fill('');
+  await expect(page.getByRole('alert')).toHaveText('Enter a number.');
+
+  await page.reload();
+
+  await expect(page.getByRole('alert')).toHaveText('Enter a number.');
+  await expect(numerator(page)).toHaveAttribute('aria-invalid', 'true');
+});
+
+/** Whether all of it can be seen above `height`, and nothing cuts it off. */
+async function isVisibleAbove(locator: Locator, height: number): Promise<boolean> {
+  const { y, height: own } = (await locator.boundingBox())!;
+  const isInside = await locator.evaluate((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    for (let node: Node | null = element; node !== null; node = node.parentNode ?? (node as ShadowRoot).host ?? null) {
+      if (node instanceof HTMLElement && getComputedStyle(node).overflowY !== 'visible') {
+        const outer = node.getBoundingClientRect();
+        if (top < outer.top - 1 || bottom > outer.bottom + 1) {
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+  return isInside && y >= -1 && y + own <= height + 1;
+}
+
+test.describe('the on-screen keyboard (PLT-5)', () => {
+  // The heights that were measured on an iPhone: docs/architecture/ui.md
+  for (const [where, width, height, reported, hasRoomForSize] of [
+    ['app', 390, 844, 474, true],
+    ['Safari', 390, 699, 395, true],
+    ['app, on its side', 844, 390, 151, true],
+    ['Safari, on its side', 844, 326, 88, true],
+    ['Safari, on its side, lower', 844, 326, 87, false],
+    ['Safari, on its side, with several tabs', 844, 280, 9, false],
+    ['small phone on its side', 568, 320, 120, false],
+  ] as const) {
+    test(`${where}: the box in use stays visible${hasRoomForSize ? ', and the size' : ''}`, async ({ page }) => {
+      const visible = Math.max(reported, 56);
+      await page.setViewportSize({ width, height });
+      await page.goto('./');
+      await numerator(page).focus();
+      await openKeyboard(page, reported);
+
+      for (const box of [numerator(page), denominator(page), numerator(page)]) {
+        await box.focus();
+        await expect.poll(() => isVisibleAbove(box, visible)).toBe(true);
+        await expect.poll(() => isVisibleAbove(size(page), visible)).toBe(hasRoomForSize);
+      }
+
+      await numerator(page).fill('0');
+      await expect.poll(() => isVisibleAbove(numerator(page), visible)).toBe(true);
+      await expect.poll(() => isVisibleAbove(page.getByRole('alert'), visible)).toBe(hasRoomForSize);
+    });
+  }
+});
+
+for (const [width, height, column] of [
+  [320, 640, 288],
+  [390, 844, 358],
+  [844, 390, 321],
+  [1280, 800, 420],
+] as const) {
+  test(`${width}×${height}: the ratio has its column, and nothing is wider than the window`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+
+    const { width: own } = (await page.getByRole('group', { name: 'Ratio' }).boundingBox())!;
+
+    expect(Math.abs(own - column)).toBeLessThan(3);
+    const scroller = page.locator('.scroller');
+    expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  });
+}

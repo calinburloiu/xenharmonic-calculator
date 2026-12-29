@@ -53,6 +53,17 @@ export const LOW = css`(height < 440px)`;
 export const VERY_LOW = css`(height < 300px)`;
 /** As the last one, but with no room for a label, a box and its error. */
 export const LOWEST = css`(height < 100px)`;
+/** As the last one, but with no room for a box and the line under it. */
+export const ONLY_BOX = css`(height < 88px)`;
+
+/** Declarations for what only screen readers get. */
+export const VISUALLY_HIDDEN = css`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+`;
 
 /** A tab fills its place and scrolls by itself. */
 export const tabStyles = css`

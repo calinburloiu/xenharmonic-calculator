@@ -24,6 +24,7 @@ import { baseStyles, VERY_LOW, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
 import '../ui/xc-from-tab.ts';
+import type { XcFromTabChange } from '../ui/xc-from-tab.ts';
 import '../ui/xc-operations-tab.ts';
 import type { XcSheet } from '../ui/xc-sheet.ts';
 import '../ui/xc-tab-bar.ts';
@@ -183,10 +184,14 @@ export class XcApp extends LitElement {
     this.store.update((state) => ({ ...state, settings: event.detail.value }));
   };
 
+  readonly #onFromChange = (event: XcFromTabChange): void => {
+    this.store.update((state) => ({ ...state, from: event.detail.value }));
+  };
+
   #renderTab(tab: TabId): TemplateResult {
     switch (tab) {
       case 'from':
-        return html`<xc-from-tab></xc-from-tab>`;
+        return html`<xc-from-tab .value=${this.store.state.from} @xc-change=${this.#onFromChange}></xc-from-tab>`;
       case 'to':
         return html`<xc-to-tab></xc-to-tab>`;
       case 'operations':

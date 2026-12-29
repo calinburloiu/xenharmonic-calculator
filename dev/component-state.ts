@@ -27,4 +27,6 @@ export interface ComponentState {
   readonly unit?: SizeUnit;
   /** In px, for a phone on its side with the on-screen keyboard open: the height of the app. */
   readonly lowHeight?: number;
+  /** Without the surface behind it, for a component that brings its own. */
+  readonly isOnGround?: boolean;
 }

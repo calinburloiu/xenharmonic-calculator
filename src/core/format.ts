@@ -20,6 +20,7 @@
  */
 
 import { edoSizeOf } from './interval-size.ts';
+import type { Ratio } from './ratio.ts';
 import type { SizeUnit } from './state/app-state.ts';
 
 const MINUS = '\u2212';
@@ -92,6 +93,11 @@ export function formatShortInteger(n: bigint): string {
 export function speakInteger(n: bigint): string {
   const digits = n.toString();
   return digits.length > MAX_SPOKEN_DIGITS ? `${digits.length}-digit number` : digits;
+}
+
+/** "5/4", with long numbers as `speakInteger` gives them. */
+export function speakRatio(r: Ratio): string {
+  return `${speakInteger(r.numerator)}/${speakInteger(r.denominator)}`;
 }
 
 function sizeText(cents: number): string {

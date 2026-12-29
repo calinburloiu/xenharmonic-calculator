@@ -51,3 +51,7 @@ figcaption {
   border-radius: var(--xc-r-body);
   background: var(--xc-surface);
 }
+
+.ground {
+  background: none;
+}

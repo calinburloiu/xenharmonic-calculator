@@ -96,6 +96,18 @@ describe('xc-app', () => {
     await expect.poll(focusedElement).toBe(heading('To Ratio').element());
   });
 
+  it('keeps the ratio of From Ratio in the store (SET-1)', async () => {
+    const { store } = await start('from');
+
+    await page.getByRole('textbox', { name: 'Numerator' }).fill('7');
+
+    expect(store.state).toEqual({
+      ...INITIAL_STATE,
+      from: { ...INITIAL_STATE.from, ratio: { numerator: '7', denominator: '2' } },
+    });
+    await expect.element(page.getByRole('button', { name: 'Play 7/2, 2168.8 cents' })).toBeInTheDocument();
+  });
+
   it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])('leaves a tap with %s to the browser', async (key) => {
     const { store } = await start('from');
     let handled: boolean | undefined;
@@ -196,14 +208,14 @@ describe('xc-app with the on-screen keyboard (PLT-5)', () => {
     const viewport = fakeViewport();
     const { app } = await start('from');
     const tab = app.shadowRoot!.querySelector('xc-from-tab')!;
-    const field = Object.assign(document.createElement('xc-text-field'), { label: 'Numerator' });
+    const field = Object.assign(document.createElement('xc-text-field'), { label: 'Far down' });
     const [before, after] = [document.createElement('div'), document.createElement('div')];
     before.style.height = '2000px';
     after.style.height = '2000px';
     const scroller = tab.shadowRoot!.querySelector('.scroller')!;
     scroller.append(before, field, after);
     await field.updateComplete;
-    const box = page.getByRole('textbox', { name: 'Numerator' }).element() as HTMLElement;
+    const box = page.getByRole('textbox', { name: 'Far down' }).element() as HTMLElement;
     box.focus();
     return { viewport, scroller, box };
   }

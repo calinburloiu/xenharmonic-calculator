@@ -22,8 +22,8 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)` | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
-| `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name` | |
-| `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±` | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
+| `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio` | |
+| `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±`. `focus()` goes to the box | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
 | `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button | `value: string`, `label`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group | `options`, `value`, `label` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio` | |
@@ -64,8 +64,11 @@ Rules:
   the `xc-size-button` of the ratio that the menu is about. So the sheet can close, and that button shows the playing
   state and stops the sound. For an open candidate in To Ratio, that is not the button of the input: `xc-to-tab` calls
   `play(mode)` on the candidate's `xc-ratio-row`, which passes it on to its size button.
-- A control that can become unavailable while it has the focus (`−` at 1, Add ratio, the last selected prime) gets
-  `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops the focus to `<body>`.
+- A control that can become unavailable while it has the focus (`−` at 1, a size that a stepper makes inaudible, Add
+  ratio, the last selected prime) gets `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops
+  the focus to `<body>`.
+- `xc-size-button` stops its sound when `cents` or `name` changes. In a container named `ratio` under 260 px, which
+  `xc-ratio` has, it gets the smaller text and the two lines of the narrow variant.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
@@ -217,7 +220,8 @@ browser's top layer, so they work inside any component.
 - So a `keydown` listener that closes the sheet prevents the default. Otherwise the same Enter presses `opener`, which
   has the focus again, and the sheet reopens.
 - While Enter is held, browsers press the focused button again and again. `xc-sheet` ignores the repeated keys, and every
-  button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`.
+  button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`. Play buttons
+  do it as well, or the sound starts and stops all the time.
 - A sheet always opens at the top. Browsers bring back the old scroll position of a dialog, so `show` resets it, after
   `showModal()`: a closed dialog can't be scrolled.
 - The dialog also covers the part of the window behind the keyboard. Only its grid row, in which the sheet stands, is
@@ -305,9 +309,10 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `tabStyles` (the scroller of a tab), and `WIDE`, `LOW`, `VERY_LOW` and `LOWEST`, the conditions of the
-  [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the open keyboard, but alone it also matches
-  a low desktop window: combine it with `keyboardContext`, or in `xc-app` with `data-keyboard`.
+  `tabStyles` (the scroller of a tab), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `VERY_LOW`,
+  `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is
+  for the open keyboard, but alone it also matches a low desktop window: combine it with `keyboardContext`, or in
+  `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same
