@@ -470,6 +470,20 @@ describe('an open candidate in xc-to-tab (TO-3)', () => {
     }
   });
 
+  it('protects what is above the list, too, which moves down when the last candidate closes', async () => {
+    const { tab } = await show();
+    await expect.poll(() => openers().length).toBe(10);
+    const { x, y } = openers()[1]!.getBoundingClientRect();
+    openers()[1]!.click();
+    await expect.poll(opened).toEqual([1]);
+
+    const at = { clientX: x + 5, clientY: y + 5 };
+    const place = { bubbles: true, composed: true, cancelable: true, detail: 1, ...at };
+    page.getByRole('radio', { name: 'Ratio', exact: true }).element().dispatchEvent(new MouseEvent('click', place));
+
+    expect(tab.value.kind).toBe('cents');
+  });
+
   it.each([
     ['ignores the second click of a double click, whatever is there by then', 300, 0, [1]],
     ['opens another one at once', 300, 60, [2]],

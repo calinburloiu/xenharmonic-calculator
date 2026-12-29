@@ -174,7 +174,7 @@ export class XcToTab extends LitElement {
   #target!: Parsed<SearchTarget, TargetError>;
   #candidates: readonly Candidate[] = [];
   readonly #spoken = new SpokenText(this);
-  /** Where a click in the list, or on its button, has moved something else. */
+  /** For the rows and "Show 50 more". It is around the whole tab: when the last row closes, all of it can move down. */
   readonly #doubleClick = new DoubleClickGuard();
 
   #change(changed: Partial<Input>): void {
@@ -341,7 +341,7 @@ export class XcToTab extends LitElement {
 
   #renderList(): TemplateResult {
     return html`
-      <ul role="list" @click=${this.#doubleClick}>
+      <ul role="list">
         ${this.#candidates.slice(0, this._shown).map(
           ({ ratio, error }, index) => html`
             <li>
@@ -373,7 +373,7 @@ export class XcToTab extends LitElement {
   override render() {
     const target = this.#target;
     return html`
-      <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })}>
+      <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })} @click=${this.#doubleClick}>
         <div class="columns">
           <div class="input">
             <xc-segmented

@@ -41,6 +41,7 @@ export class DoubleClickGuard implements EventListenerObject {
     const { clientX: x, clientY: y } = event;
     if (x >= left && x <= right && y >= top && y <= bottom) {
       event.stopPropagation();
+      event.preventDefault(); // otherwise a link still opens, and a radio button is chosen
     }
   }
 }

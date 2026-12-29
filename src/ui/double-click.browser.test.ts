@@ -45,6 +45,21 @@ describe('DoubleClickGuard', () => {
     expect(onClick).toHaveBeenCalledTimes(count);
   });
 
+  it('also keeps a link from opening, and a radio button from being chosen', () => {
+    const guard = new DoubleClickGuard();
+    const radio = Object.assign(document.createElement('input'), { type: 'radio' });
+    document.body.append(radio);
+    document.body.addEventListener('click', guard, { capture: true });
+
+    guard.start(new DOMRect(10, 10, 20, 20));
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 15, clientY: 15 });
+    radio.dispatchEvent(click);
+    document.body.removeEventListener('click', guard, { capture: true });
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(radio.checked).toBe(false);
+  });
+
   it('ignores nothing before the first click', () => {
     const event = new MouseEvent('click', { detail: 1 });
     const stop = vi.spyOn(event, 'stopPropagation');
