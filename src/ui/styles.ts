@@ -16,6 +16,13 @@
 
 import { css } from 'lit';
 
+/** Declarations for a control that shows that it has the focus. */
+export const FOCUS_RING = css`
+  outline: 3px solid var(--xc-accent);
+  outline-offset: 2px;
+  scroll-margin: 6px; /* the ring, and up to 1 px that browsers round away */
+`;
+
 /** What every component starts with. */
 export const baseStyles = css`
   *,
@@ -25,9 +32,7 @@ export const baseStyles = css`
   }
 
   :focus-visible {
-    outline: 3px solid var(--xc-accent);
-    outline-offset: 2px;
-    scroll-margin: 6px; /* the ring, and up to 1 px that browsers round away */
+    ${FOCUS_RING}
   }
 
   button,

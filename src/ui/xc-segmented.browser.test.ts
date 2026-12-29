@@ -35,6 +35,7 @@ async function show(value: string) {
     segmented.value = (event as XcSegmentedChange).detail.value;
     values.push(segmented.value);
   });
+  segmented.style.cssText = '--xc-accent: green; --xc-touch: 44px'; // without a colour, there is no ring
   document.body.append(segmented);
   await segmented.updateComplete;
   return { segmented, values };
@@ -71,7 +72,9 @@ describe('xc-segmented', () => {
     expect(values).toEqual([]);
   });
 
-  it('chooses with the arrow keys, and scrolls to the whole button with its focus ring (GEN-1)', async () => {
+  const hasRing = (name: string) => getComputedStyle(radio(name).element()).outlineStyle !== 'none';
+
+  it('chooses with the arrow keys, and shows the whole button with its focus ring (GEN-1)', async () => {
     const { segmented, values } = await show('a');
     const scroller = document.createElement('div');
     scroller.style.cssText = 'height: 70px; overflow: auto; padding: 10px'; // the second button is partly visible
@@ -79,12 +82,33 @@ describe('xc-segmented', () => {
     scroller.append(segmented);
     (radio('First').element() as HTMLElement).focus();
 
-    await userEvent.keyboard('{ArrowDown}');
+    for (const [key, name] of [
+      ['ArrowDown', 'Second'],
+      ['ArrowRight', 'Third'],
+      ['ArrowUp', 'Second'],
+      ['ArrowLeft', 'First'],
+    ] as const) {
+      await userEvent.keyboard(`{${key}}`);
 
-    expect(values).toEqual(['b']);
-    const lowerEdge = scroller.getBoundingClientRect().bottom;
-    await expect
-      .poll(() => radio('Second').element().getBoundingClientRect().bottom + 5)
-      .toBeLessThanOrEqual(lowerEdge);
+      await expect.poll(() => segmented.shadowRoot!.activeElement?.ariaLabel).toBe(name);
+      expect(hasRing(name), `the ring of ${name}`).toBe(true);
+      const { top, bottom } = scroller.getBoundingClientRect();
+      const button = radio(name).element().getBoundingClientRect();
+      expect(button.top - 5).toBeGreaterThanOrEqual(top);
+      expect(button.bottom + 5).toBeLessThanOrEqual(bottom);
+    }
+    expect(values).toEqual(['b', 'c', 'b', 'a']);
+  });
+
+  it('shows no focus ring after a click, also if the arrow keys were used before', async () => {
+    await show('a');
+    await radio('Second').click();
+    expect(hasRing('Second')).toBe(false);
+
+    await userEvent.keyboard('{ArrowDown}');
+    await radio('First').click();
+
+    await expect.element(radio('First')).toBeChecked();
+    expect(['First', 'Second', 'Third'].filter(hasRing)).toEqual([]);
   });
 });

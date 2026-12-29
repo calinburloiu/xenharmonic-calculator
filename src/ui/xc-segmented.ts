@@ -15,10 +15,11 @@
  */
 
 import { css, html, LitElement, type TemplateResult } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
 import { live } from 'lit/directives/live.js';
 import { emit } from './emit.ts';
-import { baseStyles } from './styles.ts';
+import { baseStyles, FOCUS_RING } from './styles.ts';
 
 export type XcSegmentedChange = CustomEvent<{ readonly value: string }>;
 
@@ -85,6 +86,10 @@ export class XcSegmented extends LitElement {
         color: var(--xc-on-accent);
       }
 
+      .arrows input:focus {
+        ${FOCUS_RING}
+      }
+
       /* The focus ring lies over the other buttons */
       label:focus-within {
         z-index: 1;
@@ -101,17 +106,38 @@ export class XcSegmented extends LitElement {
   @property() value = '';
   @property() label = '';
 
-  /** WebKit doesn't scroll to a radio button that is partly visible when an arrow key moves the focus to it. */
+  /**
+   * Whether an arrow key was used after the last tap or click. In WebKit, the radio button that an arrow key moves the
+   * focus to doesn't match `:focus-visible`, and isn't scrolled to if it is partly visible.
+   */
+  @state() private _usesArrows = false;
+
+  readonly #onKeyDown = ({ key }: KeyboardEvent): void => {
+    if (key.startsWith('Arrow')) {
+      this._usesArrows = true;
+    }
+  };
+
+  readonly #onPointerDown = (): void => {
+    this._usesArrows = false;
+  };
+
   readonly #onFocus = (event: Event): void => {
     const input = event.currentTarget as HTMLElement;
-    if (input.matches(':focus-visible')) {
+    if (this._usesArrows || input.matches(':focus-visible')) {
       input.scrollIntoView({ block: 'nearest' });
     }
   };
 
   override render() {
     return html`
-      <div role="radiogroup" aria-label=${this.label}>
+      <div
+        class=${classMap({ arrows: this._usesArrows })}
+        role="radiogroup"
+        aria-label=${this.label}
+        @keydown=${this.#onKeyDown}
+        @pointerdown=${this.#onPointerDown}
+      >
         ${this.options.map(
           ({ value, label, content }) => html`
             <label>

@@ -273,8 +273,8 @@ browser's top layer, so they work inside any component.
     scroll to the ring, too. A tap shows no ring, so it doesn't scroll. A control whose ring is inside, such as the box
     of `xc-stepper-field`, sets the margin to 0.
   - Firefox doesn't scroll to a focused control that is partly visible. `src/app/show-focus.ts` does it after the Tab key.
-  - WebKit doesn't either when an arrow key moves the focus to a native radio button, and `show-focus.ts` doesn't handle
-    that. So `xc-segmented` scrolls to the focused button itself.
+  - WebKit doesn't either when an arrow key moves the focus to a native radio button, which doesn't even match
+    `:focus-visible` then. So after an arrow key, `xc-segmented` shows the ring and scrolls to the button itself.
   - Firefox lets the keyboard focus the scroller itself, too. If something around it would cut off its ring, put the ring
     inside, as in `tabStyles`.
 - All four safe areas matter, because the orientation isn't locked: an iPhone on its side has 47 px left and right.

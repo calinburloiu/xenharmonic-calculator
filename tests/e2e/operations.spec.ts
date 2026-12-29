@@ -68,6 +68,27 @@ test('the operation is chosen with the arrow keys (GEN-1)', async ({ page }) => 
   await expect(button(page, 'Play 6/5, 315.6 cents')).toBeVisible();
 });
 
+test('in a low window, the arrow keys show the whole operation with its focus ring (GEN-1)', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 390, height: 220 });
+  await page.goto('./#/operations');
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
+  await expect(async () => {
+    await page.keyboard.press(tab);
+    await expect(operation(page, /^Multiply/)).toBeFocused({ timeout: 100 });
+  }).toPass();
+
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+
+  const power = operation(page, /^Power/);
+  await expect(power).toBeFocused();
+  await expect(power).toHaveCSS('outline-style', 'solid');
+  await expect.poll(() => isVisibleAbove(power, 220)).toBe(true);
+});
+
 test('a ratio is sent to another tab, and Back returns to the source tab (RAT-7)', async ({ page, press }) => {
   await page.goto('./');
   await expect(heading(page, 'From Ratio')).toBeAttached();
