@@ -231,6 +231,8 @@ browser's top layer, so they work inside any component.
 - `xc-name-search-sheet` moves the focus on from Close to its field in the same step, still inside the tap. Otherwise
   iOS doesn't open the keyboard. It has rows only while it is open, because an empty field lists every interval.
   `content-visibility: auto` would draw them faster, but their heights then change while the list scrolls.
+- The list of `xc-name-search-sheet` has a margin, a padding and a `scroll-padding`, which give room to the focus rings
+  of its rows, also at its edges. Firefox doesn't scroll to a focused row that is partly visible, so the list does.
 - The dialog also covers the part of the window behind the keyboard. Only its grid row, in which the sheet stands, is
   `--xc-visible-height` high, so the sheet ends above the keyboard.
 

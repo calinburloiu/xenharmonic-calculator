@@ -114,3 +114,105 @@ test('an interval is found by its name, and the text is there the next time (FRO
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('heading', { name: 'From Ratio' })).toBeAttached();
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [1280, 800],
+] as const) {
+  test(`${width}×${height}: the search is as tall with no interval as with all of them (FROM-4)`, async ({
+    page,
+    press,
+  }) => {
+    const field = page.getByRole('textbox', { name: 'Interval name' });
+    const status = page.getByRole('status');
+    const heightOfSheet = () =>
+      page.locator('xc-name-search-sheet section').evaluate((element: HTMLElement) => element.offsetHeight);
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await press(page.getByRole('button', { name: 'Find an interval by name' }));
+    await expect(status).toHaveText('426 intervals');
+    const full = await heightOfSheet();
+
+    await field.fill(namesOf('45/32')[0]!);
+    await expect(status).toHaveText(/^\d intervals?$/);
+    expect(await heightOfSheet()).toBe(full);
+
+    await field.fill('zzz');
+    await expect(status).toHaveText(/^No interval/);
+    expect(await heightOfSheet()).toBe(full);
+  });
+}
+
+for (const [width, height] of [
+  [320, 640],
+  [844, 390],
+  [1280, 800],
+] as const) {
+  test(`${width}×${height}, larger text: the focus ring is around a row of the search (FROM-4, GEN-1)`, async ({
+    page,
+    press,
+    browserName,
+  }) => {
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
+    const rows = page.locator('xc-name-search-sheet li button');
+    const list = page.locator('xc-name-search-sheet ul');
+    const focused = page.locator('xc-name-search-sheet li button:focus-visible');
+    /** How far the ring stays away from what is in the row, and from the edges of the list, which cut it off. */
+    const roomOfRing = () =>
+      focused.evaluate((row) => {
+        const { outlineOffset, outlineWidth } = getComputedStyle(row);
+        const [inner, outer] = [parseFloat(outlineOffset), parseFloat(outlineOffset) + parseFloat(outlineWidth)];
+        const ring = row.getBoundingClientRect();
+        const list = row.closest('ul')!;
+        const { left, top } = list.getBoundingClientRect();
+        const contents = [...row.children].map((child) => child.getBoundingClientRect());
+        return {
+          content: inner + Math.min(...contents.flatMap((c) => [c.left - ring.left, ring.right - c.right])),
+          left: ring.left - outer - left,
+          right: left + list.clientWidth - ring.right - outer,
+          top: ring.top - outer - top,
+          bottom: top + list.clientHeight - ring.bottom - outer,
+        };
+      });
+    const expectWholeRing = async () => {
+      const cutOff = async () => Object.entries(await roomOfRing()).filter(([, room]) => room < -0.5);
+      await expect.poll(cutOff).toEqual([]);
+    };
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => {
+      const settings = { unit: { kind: 'edo', edo: 31 }, recentEdos: [31] }; // sizes on two lines
+      localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
+    });
+    await page.goto('./');
+    await page.addStyleTag({ content: 'html { font-size: 135% }' });
+    await press(page.getByRole('button', { name: 'Find an interval by name' }));
+    await expect(rows).toHaveCount(426);
+
+    await page.keyboard.press(tab);
+    if ((await focused.count()) === 0) {
+      // Firefox stops at the list, too. The sheet would cut off a ring outside it
+      const outerEdge = await list.evaluate((element) => {
+        const { outlineOffset, outlineWidth } = getComputedStyle(element);
+        return parseFloat(outlineOffset) + parseFloat(outlineWidth);
+      });
+      expect(outerEdge).toBeLessThanOrEqual(0);
+      await page.keyboard.press(tab);
+    }
+    await expect(rows.first()).toBeFocused();
+    await expectWholeRing();
+    for (const [key, count] of [
+      [tab, 12], // past the lower edge of the list, and back past the upper one
+      [`Shift+${tab}`, 12],
+    ] as const) {
+      for (let i = 0; i < count; i++) {
+        await page.keyboard.press(key);
+        await expectWholeRing();
+      }
+    }
+    await expect(rows.first()).toBeFocused();
+    await rows.last().focus();
+    await expectWholeRing();
+    expect(await list.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}

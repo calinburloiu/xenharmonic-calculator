@@ -103,6 +103,16 @@ describe('xc-from-tab', () => {
       await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('opens once while Enter is held', async () => {
+      show('6', '4');
+      await expect.element(button).toBeInTheDocument();
+      const isRepeatIgnored = !button
+        .element()
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }));
+
+      expect(isRepeatIgnored).toBe(true);
+    });
+
     it("isn't available without the names", async () => {
       show('6', '4', { names: undefined });
 

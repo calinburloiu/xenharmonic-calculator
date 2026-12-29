@@ -53,11 +53,18 @@ export class XcNameSearchSheet extends LitElement {
         overflow-wrap: anywhere;
       }
 
+      /* Reaches into the space around it: that gives room to the focus rings, which it would cut off */
       ul {
-        margin: 0;
-        padding: 0 0 calc(var(--xc-safe-bottom) + 16px);
+        margin: -5px -6px 0;
+        padding: 5px 6px calc(var(--xc-safe-bottom) + 16px);
         overflow: auto;
+        scroll-padding-block: 5px;
         list-style: none;
+      }
+
+      /* Firefox lets the keyboard focus the list, too, and the sheet would cut off a ring outside it */
+      ul:focus-visible {
+        outline-offset: -3px;
       }
 
       li + li {
@@ -73,11 +80,6 @@ export class XcNameSearchSheet extends LitElement {
         min-height: 60px;
         padding: 6px 0;
         text-align: left;
-      }
-
-      /* Inside the row: the list would cut it off */
-      li button:focus-visible {
-        outline-offset: -3px;
       }
 
       xc-fraction {
@@ -161,6 +163,14 @@ export class XcNameSearchSheet extends LitElement {
     emit(this, 'xc-change', { value: event.detail.value });
   };
 
+  /** Firefox doesn't scroll to a row that is partly visible already. */
+  readonly #onListFocus = (event: FocusEvent): void => {
+    const target = event.target as HTMLElement;
+    if (target !== event.currentTarget && target.matches(':focus-visible')) {
+      target.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
   #select(ratio: Ratio): void {
     emit(this, 'xc-select', { ratio });
     this.close();
@@ -178,7 +188,7 @@ export class XcNameSearchSheet extends LitElement {
       ${
         intervals.length === 0
           ? nothing
-          : html`<ul role="list">
+          : html`<ul role="list" @focusin=${this.#onListFocus}>
               ${intervals.map((interval) => this.#renderInterval(interval))}
             </ul>`
       }
