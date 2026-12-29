@@ -9,10 +9,10 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Play 5/4, 386\\.3 cents"
 - waitForAnimationToEnd
 - takeScreenshot: to-ratio
-- tapOn: "Cents"
+- tapOn: { point: "50%,23%" } # the box: the picker above it has a "Cents", too
 - inputText: "702"
 - waitForAnimationToEnd
-- tapOn: { point: "50%,18%" } # typing hides the keyboard for a moment
+- tapOn: { point: "50%,23%" } # typing hides the keyboard for a moment
 - waitForAnimationToEnd
 - assertVisible: "Play 702\\.0 cents"
 - assertVisible: "Play 3/2, 702\\.0 cents"
@@ -31,6 +31,8 @@ appId: org.calinburloiu.xenharmoniccalculator
 - waitForAnimationToEnd
 - assertVisible: "Play 38\\.7 cents"
 - takeScreenshot: to-ratio-steps
+- tapOn: "Done"
+- waitForAnimationToEnd
 - tapOn: "From Ratio"
 - tapOn: "Ratio menu"
 - tapOn: "Send to To Ratio"
