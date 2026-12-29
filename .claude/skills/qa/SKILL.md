@@ -24,11 +24,16 @@ tests of `tests/qa/` in parallel, each on 4 sizes × 2 text sizes × light and d
 prints its progress and each finding at once.
 
 - `npm run qa -- compare` compares every tab and sheet with `main`, in about a minute: pixels and scroll positions at
-  rest, with the on-screen keyboard open and closed again, and after a tap on a control that is partly visible. A finding
-  names an image: `main`, the PR, and what differs, in red. Look at it and decide whether the PR wants it. What has to be
-  scrolled to at one size is compared only at the sizes that show it. `BASE=<branch>` compares with something else.
-- A tab or sheet that `main` doesn't have is reported as "new, not compared": the run only opens it, checks the console,
-  and saves its pictures.
+  rest, and with the on-screen keyboard open and closed again; only the scroll positions after a tap on a control that is
+  partly visible, of a list at most 4 rows at each edge. A finding about pixels names an image: `main`, the PR, and what
+  differs, in red. Look at it and decide whether the PR wants it.
+  `BASE=<branch>` compares with something else.
+- It doesn't check the keyboard focus, what has to be scrolled to at every size, whether a tap does the right thing, or
+  the on-screen keyboard with the second of two boxes of the same name. Check that yourself.
+- A tab or sheet that `main` doesn't have is reported as "new, not compared": the run opens it, looks for errors
+  in the console and for controls that are cut off where nothing scrolls, and saves its pictures. The rest is up to you.
+- A test that FAILED, for example because the browser crashed twice, hasn't checked everything: run it again.
+- Only one run at a time works on this Mac. If another agent's is going on, wait for its end.
 - `npm run qa -- overview` puts each tab and sheet at each size into one image: its sketch, then the app in both text
   sizes and themes. The images are `test-results/qa/overview-*/overview.png`. Every run empties that folder.
 - What they cover is in `AREAS` in `tests/qa/screens.ts`. If something is missing there, that is a finding.

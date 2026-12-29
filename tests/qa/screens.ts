@@ -21,7 +21,7 @@ import { expect, test as base } from '../e2e/fixtures.ts';
 export { closeKeyboard, expect, openKeyboard, storeState } from '../e2e/fixtures.ts';
 
 interface Fixtures {
-  /** Takes note of something that isn't as it should be, and goes on. The test then fails at its end. */
+  /** Takes note of something that isn't as it should be. The test goes on, and the run fails at its end. */
   report: (finding: string) => void;
 }
 
@@ -34,18 +34,19 @@ export const test = base.extend<Fixtures>({
     await use(browserName === 'webkit' || (browserName === 'chromium' && viewport!.width < 1000));
   },
   report: [
-    async ({ context }, use) => {
-      const findings = new Set<string>();
+    async ({ context }, use, testInfo) => {
+      const report = (finding: string): void => {
+        if (!testInfo.annotations.some(({ description }) => description === finding)) {
+          testInfo.annotations.push({ type: 'finding', description: finding });
+        }
+      };
       context.on('console', (message) => {
         if (['error', 'warning'].includes(message.type())) {
-          findings.add(`console of ${message.page()?.url()}: ${message.text()}`);
+          report(`console of ${message.page()?.url()}: ${message.text()}`);
         }
       });
-      context.on('weberror', (error) => findings.add(`uncaught: ${error.error().message}`));
-      await use((finding) => void findings.add(finding));
-      if (findings.size > 0) {
-        throw new Error([...findings].join('\n'));
-      }
+      context.on('weberror', (error) => report(`uncaught: ${error.error().message}`));
+      await use(report);
     },
     { auto: true },
   ],
@@ -78,18 +79,10 @@ export function forEachScreen(declareTests: (screen: Screen) => void): void {
   }
 }
 
-/** For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, more search results than fit. */
-export const FULL_STATE = {
-  settings: { unit: { kind: 'cents' }, recentEdos: [5, 7, 12, 19, 22, 24, 31, 41, 53, 72] },
-  from: { ratio: { numerator: '81', denominator: '80' }, nameSearch: 'comma' },
-};
-
 export interface Area {
   readonly name: string;
-  /** The address of its tab, or of the tab that opens it: `#/from` if it is missing. */
+  /** The address of its tab, if it isn't From Ratio. */
   readonly hash?: string;
-  /** The part of the stored state that fills it, if `FULL_STATE` doesn't. */
-  readonly state?: object;
   /** The button that opens it, if it is a sheet. */
   readonly opener?: string;
   /** Its boxes, which open the on-screen keyboard. Of several with the same name, the first one is used. */
@@ -98,7 +91,7 @@ export interface Area {
   readonly sketch: string;
 }
 
-/** What the app has to show. An issue that adds a tab or a sheet adds it here, and nowhere else. */
+/** What the app has to show. An issue that adds a tab or a sheet adds it here, and what fills it to `FULL_STATE`. */
 export const AREAS: readonly Area[] = [
   { name: 'From Ratio', boxes: ['Numerator', 'Denominator'], sketch: 'from-ratio.html' },
   { name: 'ratio menu', opener: 'Ratio menu', boxes: [], sketch: 'ratio-menu.html' },
@@ -107,14 +100,19 @@ export const AREAS: readonly Area[] = [
   { name: 'settings', opener: 'Settings', boxes: [], sketch: 'settings.html' },
 ];
 
-export const stateOf = ({ state }: Area): object => ({ ...FULL_STATE, ...state });
+/** For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, more search results than fit. */
+export const FULL_STATE = {
+  settings: { unit: { kind: 'cents' }, recentEdos: [5, 7, 12, 19, 22, 24, 31, 41, 53, 72] },
+  from: { ratio: { numerator: '81', denominator: '80' }, nameSearch: 'comma' },
+};
 
 export const boxIn = (page: Page, name: string): Locator => page.getByRole('textbox', { name }).first();
 
-/** An empty page comes first, because a new hash alone doesn't load the app again. */
-async function load(page: Page, { hash = '#/from' }: Area, url: string): Promise<void> {
-  await page.goto('about:blank');
-  await page.goto(`${url}${hash}`);
+async function load(page: Page, { hash }: Area, url: string): Promise<void> {
+  if (hash !== undefined) {
+    await page.goto('about:blank'); // an address that differs only in its hash, or not at all, isn't loaded again
+  }
+  await page.goto(url + (hash ?? ''));
 }
 
 /** Opens the app at `url` and shows the area, also in a page that was used before. Returns where its opener is. */
@@ -173,11 +171,51 @@ export async function settled(page: Page): Promise<void> {
 }
 
 /**
- * How many pixels of two screenshots of the same size differ visibly, that is, by more than 2 of 255 in a colour. If any
- * do, it writes a PNG file with the first image, the second one, and where they differ, in red. Any page can do the work.
+ * The names of the controls in the sheet, or in the app if none is open, of which a part is cut off where nothing
+ * scrolls, so that nobody can get there.
  */
-export async function compareImages(page: Page, first: Buffer, second: Buffer, path: string): Promise<number> {
-  const { pixels, png } = await page.evaluate(
+export function unreachableControls(page: Page): Promise<string[]> {
+  return page.locator('input, button, a[href]').evaluateAll((controls) => {
+    const parentOf = (node: Element): Element | null =>
+      node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
+    const isInSheet = (node: Element | null): boolean =>
+      node !== null && (node.matches('dialog[open]') || isInSheet(parentOf(node)));
+    const isReachable = (control: Element): boolean => {
+      let { top, bottom } = control.getBoundingClientRect();
+      for (let area = parentOf(control); area !== null; area = parentOf(area)) {
+        const { overflowY } = getComputedStyle(area);
+        const outer = area.getBoundingClientRect();
+        if (['auto', 'scroll'].includes(overflowY)) {
+          ({ top, bottom } = outer); // whatever is in it can be scrolled to
+        } else if (overflowY !== 'visible' && (top < outer.top - 1 || bottom > outer.bottom + 1)) {
+          return false;
+        }
+        if (area.matches('dialog')) {
+          break; // the top layer: nothing further up cuts it off
+        }
+      }
+      return top >= -1 && bottom <= innerHeight + 1;
+    };
+    const shown = controls.filter((control) => control.getClientRects().length > 0);
+    const inSheet = shown.filter(isInSheet);
+    return (inSheet.length > 0 ? inSheet : shown)
+      .filter((control) => !isReachable(control))
+      .map((control) => (control.getAttribute('aria-label') ?? control.textContent).trim() || control.id);
+  });
+}
+
+/**
+ * Compares two screenshots of the same size. If pixels differ by more than 2 of 255 in a colour, it says how many, by how
+ * much and where, and writes a PNG file with the first image, the second one, and where they differ, in red. Any page can
+ * do the work.
+ */
+export async function compareImages(
+  page: Page,
+  first: Buffer,
+  second: Buffer,
+  path: string,
+): Promise<string | undefined> {
+  const { difference, png } = await page.evaluate(
     async (files) => {
       const [one, two] = await Promise.all(
         files.map(async (file) => {
@@ -198,19 +236,30 @@ export async function compareImages(page: Page, first: Buffer, second: Buffer, p
       const { data } = context.getImageData(0, 0, width, height);
       const { data: other } = context.getImageData(width + gap, 0, width, height);
       const marks = context.createImageData(width, height);
-      let pixels = 0;
+      let [pixels, most, left, right, top, bottom] = [0, 0, width, 0, height, 0];
       for (let i = 0; i < data.length; i += 4) {
-        const differs = [i, i + 1, i + 2].some((channel) => Math.abs(data[channel]! - other[channel]!) > 2);
-        pixels += Number(differs);
-        marks.data.set(differs ? [255, 0, 0, 255] : [255, 255, 255, 255], i);
+        const by = Math.max(...[i, i + 1, i + 2].map((channel) => Math.abs(data[channel]! - other[channel]!)));
+        marks.data.set(by > 2 ? [255, 0, 0, 255] : [255, 255, 255, 255], i);
+        if (by > 2) {
+          const [x, y] = [(i / 4) % width, Math.floor(i / 4 / width)];
+          pixels++;
+          most = Math.max(most, by);
+          [left, right] = [Math.min(left, x), Math.max(right, x)];
+          [top, bottom] = [Math.min(top, y), Math.max(bottom, y)];
+        }
       }
       context.putImageData(marks, 2 * (width + gap), 0);
-      return { pixels, png: canvas.toDataURL('image/png').split(',')[1]! };
+      const place = [left, top, right, bottom].map((value) => Math.floor(value / devicePixelRatio));
+      const difference =
+        pixels === 0
+          ? undefined
+          : `${pixels} pixels differ by up to ${most} of 255, from (${place[0]}, ${place[1]}) to (${place[2]}, ${place[3]})`;
+      return { difference, png: canvas.toDataURL('image/png').split(',')[1]! };
     },
     [first, second].map((file) => file.toString('base64')),
   );
-  if (pixels > 0) {
+  if (difference !== undefined) {
     await writeFile(path, Buffer.from(png, 'base64'));
   }
-  return pixels;
+  return difference;
 }

@@ -15,7 +15,7 @@
  */
 
 import { pathToFileURL } from 'node:url';
-import { AREAS, openArea, SIZES, stateOf, storeState, test } from './screens.ts';
+import { AREAS, FULL_STATE, openArea, SIZES, storeState, test } from './screens.ts';
 
 // One image per area and size: the sketch, then the app in both text sizes and themes
 for (const [width, height] of SIZES) {
@@ -24,7 +24,7 @@ for (const [width, height] of SIZES) {
 
     for (const area of AREAS) {
       test(`${area.name}: overview`, async ({ page, press }, testInfo) => {
-        await storeState(page, stateOf(area));
+        await storeState(page, FULL_STATE);
         const images: [title: string, png: Buffer][] = [];
         const take = async (title: string) => images.push([title, await page.screenshot()]);
         await page.goto(pathToFileURL(`docs/ux/sketches/${area.sketch}`).href);

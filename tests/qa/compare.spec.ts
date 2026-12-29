@@ -26,13 +26,14 @@ import {
   closeKeyboard,
   compareImages,
   forEachScreen,
+  FULL_STATE,
   hasArea,
   openArea,
   openKeyboard,
   settled,
-  stateOf,
   storeState,
   test,
+  unreachableControls,
 } from './screens.ts';
 
 /** By how many px each area is scrolled, without those that aren't. */
@@ -79,7 +80,7 @@ function movesBetween(before: Scrolled, after: Scrolled): Scrolled {
 /** Opens a page in both apps. Without the one of `main` if the area is new: then there is nothing to compare. */
 async function openPages(page: Page, area: Area, testInfo: TestInfo): Promise<Pages | [current: Page]> {
   const context = page.context();
-  await storeState(context, stateOf(area));
+  await storeState(context, FULL_STATE);
   const main = await context.newPage();
   if (await hasArea(main, area, MAIN_URL)) {
     return [page, main];
@@ -90,23 +91,22 @@ async function openPages(page: Page, area: Area, testInfo: TestInfo): Promise<Pa
 
 async function compare(pages: Pages, state: string, testInfo: TestInfo, report: Report): Promise<void> {
   const file = testInfo.outputPath(`${state.replaceAll(' ', '-')}.png`);
-  const differentPixels = async () => {
+  const look = async () => {
     const [current, main] = await both(pages, (page) => page.screenshot());
-    return current.equals(main) ? 0 : compareImages(pages[0], main, current, file);
+    return current.equals(main) ? undefined : compareImages(pages[0], main, current, file);
   };
-  let pixels = await differentPixels();
-  if (pixels > 0) {
+  let difference = await look();
+  if (difference !== undefined) {
     await both(pages, settled); // one of them may have been late
-    pixels = await differentPixels();
+    difference = await look();
   }
   const [current, main] = await both(pages, scrollPositions);
 
   if (!isDeepStrictEqual(current, main)) {
     report(`${state}: scrolled to ${JSON.stringify(current)}, in main to ${JSON.stringify(main)}`);
   }
-  if (pixels > 0) {
-    await testInfo.attach(state, { path: file });
-    report(`${state}: ${pixels} pixels differ, see ${relative('.', file)}`);
+  if (difference !== undefined) {
+    report(`${state}: ${difference}, see ${relative('.', file)}`);
   }
 }
 
@@ -136,8 +136,16 @@ function controlsAtEdge(page: Page, target?: { name: string; edge: 'top' | 'bott
       return scroller === undefined ? [] : [{ name: nameOf(control), control, scroller }];
     });
 
-    const found = inScrollers.map(({ name, control }) => ({ name, isRow: control.closest('li') !== null }));
-    const targeted = inScrollers.find(({ name }) => name === target?.name);
+    // Two ratios have controls with the same names: "Numerator", "Numerator (2)"
+    const numbered = inScrollers.map((one, index) => {
+      const count = inScrollers.slice(0, index + 1).filter(({ name }) => name === one.name).length;
+      return { ...one, name: count === 1 ? one.name : `${one.name} (${count})` };
+    });
+    const found = numbered.map(({ name, control }) => ({
+      name,
+      isRow: parentsOf(control).some((parent) => parent.localName === 'li'), // also around a component
+    }));
+    const targeted = numbered.find(({ name }) => name === target?.name);
     if (target === undefined || targeted === undefined) {
       return { controls: found };
     }
@@ -171,6 +179,10 @@ forEachScreen(({ height, textSize, colorScheme }) => {
       await each((page, index) => open(page, press, index === 0 ? undefined : MAIN_URL));
 
       await check('at rest');
+      const [unreachable = [], inMain = []] = await Promise.all(pages.map(unreachableControls));
+      for (const name of unreachable.filter((name) => !inMain.includes(name))) {
+        report(`"${name}" is cut off, and nothing scrolls to it`);
+      }
 
       // The rest is about layout, which doesn't depend on the theme
       for (const name of colorScheme === 'light' ? area.boxes : []) {

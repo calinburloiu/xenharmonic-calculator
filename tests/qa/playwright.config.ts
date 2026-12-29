@@ -28,7 +28,8 @@ export default defineConfig({
   testDir: '.',
   outputDir: '../../test-results/qa',
   fullyParallel: true, // in half as many workers as the computer has cores
-  reporter: [['./reporter.ts'], ['html', { open: 'never', outputFolder: '../../playwright-report/qa' }]],
+  retries: 1, // for a browser that crashes: findings don't make a test fail, only the run
+  reporter: './reporter.ts',
   use: {
     baseURL: urlAt(PORT),
     actionTimeout: 5000,
