@@ -184,3 +184,10 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - In mobile Safari on its side, a swipe that starts on the address bar can reload the page. Start below the top 20% of the
   screen.
 - Maestro takes only whole numbers for points: `12%,36%`, not `35.5%`.
+- To check a list with the keyboard, use 4 or more items, and look at the whole open row, not only at the box in use: once
+  after the tap that opens the keyboard, and once with it already open.
+- The app saves its state when the page is hidden, so a `localStorage` that you set before a reload is overwritten. Set it
+  once with `addInitScript`, and remember that in `sessionStorage`.
+- A locator in an open `xc-ratio-row` also finds the controls of the details in its slot, such as a second size button.
+  Use `.first()` for the line.
+- If Maestro says `iOS driver not ready in time`, set `MAESTRO_DRIVER_STARTUP_TIMEOUT=120000` and run it again.
