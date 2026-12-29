@@ -24,7 +24,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | ------- | ------------ |
 | `npm run dev` | Dev server |
 | `npm run dev`, then `/xenharmonic-calculator/dev/components.html` | [Component page](#component-page) |
-| `npm run check` | All that CI runs on a PR except the iOS build: lint, format, types, unit, browser, build, e2e |
+| `npm run check` | All that CI runs on a PR: lint, format, types, unit, browser, build, e2e |
 | `npm run check:static` | The part of `check` that runs nothing: lint, format, types |
 | `npm run lint`, `npm run format` | ESLint; Prettier (writes) |
 | `npm run typecheck` | `tsc` for everything, then for `core` without DOM types |
@@ -164,13 +164,12 @@ are committed, so a build doesn't need a browser.
 
 ## CI
 
-GitHub Actions. The repository is public, so standard runners are free, macOS included. Never use a label that ends in
-`-xlarge`: larger runners are billed.
+GitHub Actions. The repository is public, so standard runners are free. Never use a label that ends in `-xlarge`:
+larger runners are billed.
 
 | Workflow | Trigger | Runner | Steps |
 | -------- | ------- | ------ | ----- |
 | `ci.yml` | Every PR, push to `main` | `ubuntu-latest` | The jobs below |
-| `ios.yml` | Push to `main`; PRs that change `ios/`, `capacitor.config.ts`, `package-lock.json`, `src/platform/`, `vite.config.ts` or the workflow; by hand | `xcode-27` | `npm ci`, `npm run ios:sync`, `xcodebuild` for the simulator with `CODE_SIGNING_ALLOWED=NO` |
 
 The jobs of `ci.yml` do the same as `npm run check`, in parallel, in about 3 minutes:
 
@@ -201,8 +200,9 @@ The jobs of `ci.yml` do the same as `npm run check`, in parallel, in about 3 min
 - `deploy` needs `permissions: { pages: write, id-token: write }`, the environment `github-pages`, and once, in the
   repository settings, Pages with the source "GitHub Actions".
 - Every job has `timeout-minutes`, far above its usual time, so that a hanging test fails.
-- The iOS job only builds. Maestro flows run on a Mac during QA.
-- The default Xcode on `xcode-27` is 27.1. Any 27.x works; don't select a version.
+- **CI doesn't build the iPhone app.** That happens on a Mac, with `npm run ios:run`: during QA, and before the merge of
+  any PR that changes `ios/`, `capacitor.config.ts`, `package-lock.json`, `src/platform/` or `vite.config.ts`, also if it
+  needs no QA.
 
 ## Testing the iPhone app
 
