@@ -393,6 +393,22 @@ describe('Paste (RAT-7)', () => {
       expect(alert().element()).not.toBe(old); // a new element, so that screen readers announce also the same error
     });
 
+    it('a failed Copy is explained only when a second tap can no longer follow', async () => {
+      const { release } = await failOnce();
+      const before = places();
+      const old = alert().element();
+
+      tap('Copy 3/2');
+      release();
+      await vi.advanceTimersByTimeAsync(499);
+      expect(places()).toEqual(before);
+      expect(alert().element()).toBe(old);
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(alert().elements()).toHaveLength(1);
+      await expect.element(alert()).toHaveTextContent('The ratio could not be copied.');
+    });
+
     it('a second tap on Paste starts the wait again', async () => {
       const { release } = await failOnce();
       const old = alert().element();
