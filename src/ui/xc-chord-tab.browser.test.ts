@@ -41,10 +41,11 @@ const ratioText = (text: string): RatioText => {
 const textOf = ({ numerator, denominator }: RatioText) => `${numerator}/${denominator}`;
 
 /** Shows a tab that gets the values it asks for. */
-async function show(ratios: readonly string[], { height = 700, width = 390 } = {}) {
+async function show(ratios: readonly string[], { height = 700, width = 390, textSize = 1 } = {}) {
   const parent = document.createElement('xc-app'); // only for the tokens: it isn't defined here
   parent.style.cssText = `
     display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: ${width}px; height: ${height}px;
+    --xc-u: ${textSize}px;
     font: 400 var(--xc-text-m) / 1.35 'Archivo Variable'; container: app / size`;
   const contexts = provideContexts(parent);
   const tab = document.createElement('xc-chord-tab');
@@ -147,7 +148,7 @@ describe('the list of xc-chord-tab (CHD-1, CHD-2)', () => {
   it.each([
     [2, 700],
     [32, 700],
-    [32, 300],
+    [32, 460],
   ])('is all that scrolls, and Add ratio is right under it: %i ratios, %i px', async (count, height) => {
     const { tab, scroller } = await show(FULL.slice(0, count), { height });
     const button = tab.shadowRoot!.querySelector('.add button')!.getBoundingClientRect();
@@ -155,6 +156,107 @@ describe('the list of xc-chord-tab (CHD-1, CHD-2)', () => {
     expect(scroller.scrollHeight > scroller.clientHeight + 1).toBe(count === 32);
     expect(button.top - scroller.getBoundingClientRect().bottom).toBeLessThanOrEqual(8);
     expect(button.bottom).toBeLessThanOrEqual(tab.getBoundingClientRect().bottom - 5); // room for the focus ring
+  });
+});
+
+describe('the chord ratio in xc-chord-tab (CHD-3)', () => {
+  const chordRatio = () => page.getByRole('region', { name: 'Chord ratio' });
+  const placeOf = (element: Element) => element.getBoundingClientRect();
+
+  it('follows the list', async () => {
+    const { opener, opened } = await show(['5/4', '3/2']);
+    await expect.element(page.getByRole('group', { name: '4 to 5 to 6, 1/1 is 4' })).toBeVisible();
+
+    opener(1).click();
+    await expect.poll(opened).toEqual([1]);
+    await box('Numerator').fill('7');
+    await expect.element(page.getByRole('group', { name: '4 to 5 to 14, 1/1 is 4' })).toBeVisible();
+
+    await box('Denominator').fill('');
+    await expect.element(chordRatio().getByText('Complete the ratio 7/? first.').first()).toBeVisible();
+  });
+
+  it.each([
+    [2, 390, 700],
+    [32, 390, 700],
+    [32, 320, 440],
+  ])('is at the bottom, and always whole: %i ratios, %i×%i px', async (count, width, height) => {
+    const { tab, scroller } = await show(FULL.slice(0, count), { width, height });
+    const pane = placeOf(chordRatio().element());
+
+    expect(pane.bottom).toBeCloseTo(placeOf(tab).bottom, 0);
+    expect(pane.top).toBeGreaterThanOrEqual(placeOf(tab.shadowRoot!.querySelector('.add')!).bottom);
+    expect(scroller.clientHeight).toBeGreaterThan(90); // one ratio, and the text above it
+  });
+
+  it.each([
+    [1280, 700],
+    [844, 342],
+  ])('is beside the list where the app is wide: %i×%i px', async (width, height) => {
+    const { scroller } = await show(FULL, { width, height });
+    const pane = placeOf(chordRatio().element());
+
+    expect(pane.left).toBeGreaterThan(placeOf(scroller).right);
+    expect(pane.top - placeOf(page.getByText(/^Measured from/).element()).top).toBeLessThanOrEqual(0);
+    expect(pane.bottom).toBeLessThanOrEqual(height);
+  });
+
+  it.each([1, 1.35])('fits beside the list in Safari on its side, with all its parts, text ×%f', async (textSize) => {
+    const size = { width: 844, height: 278, textSize };
+    const { clipboard, tab } = await show([...FULL.slice(0, 31), '999/1'], size); // one is too high to play
+    clipboard.isRefused = true;
+    press(button('Copy chord ratio'));
+    await expect.element(page.getByText('The chord ratio could not be copied.')).toBeVisible();
+    const pane = chordRatio().element();
+    if (textSize === 1) {
+      expect(pane.scrollHeight).toBeLessThanOrEqual(pane.clientHeight);
+    }
+    pane.scrollTop = pane.scrollHeight; // with larger text, there is no room for all of it at once
+
+    expect(placeOf(pane).bottom).toBeLessThanOrEqual(placeOf(tab).bottom);
+    expect(placeOf(page.getByText(/^Some notes/).element()).bottom).toBeLessThanOrEqual(placeOf(pane).bottom);
+    expect(placeOf(page.getByRole('group', { name: /^32 to/ }).element()).height).toBeGreaterThan(40);
+  });
+
+  it('is one line under the list on a small phone on its side, where + adds a ratio', async () => {
+    const { chord, scroller, opener } = await show(['3/2', '5/4', '7/4'], { width: 568, height: 211 });
+    expect(add().elements()).toHaveLength(1);
+    expect(placeOf(opener(1)).bottom).toBeLessThanOrEqual(placeOf(scroller).bottom + 6); // only its lower edge is cut off
+
+    press(add());
+
+    expect(chord()).toEqual(['3/2', '5/4', '7/4', '1/1']);
+    await expect.element(box('Numerator')).toBeVisible();
+    await expect.poll(focusedElement).toBe(box('Numerator').element());
+  });
+
+  it('is the only thing under the list while the on-screen keyboard is open, and + adds a ratio', async () => {
+    vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { chord, scroller, openKeyboard, player, rows } = await show(FULL.slice(0, 20), { height: 474 });
+    openKeyboard();
+    await expect.element(button('Play chord')).toBeVisible();
+    expect(add().elements()).toHaveLength(1);
+    expect(placeOf(chordRatio().element()).top - placeOf(scroller).bottom).toBeCloseTo(0, 0);
+
+    clickAt(...middleOf(add().element()));
+
+    expect(chord()).toHaveLength(21);
+    await expect.element(box('Numerator')).toBeVisible();
+    await expect.poll(focusedElement).toBe(box('Numerator').element());
+    await nextFrames();
+    expect(placeOf(rows()[20]!).bottom).toBeLessThanOrEqual(placeOf(scroller).bottom + 1);
+    clickAt(...middleOf(add().element())); // the second click of a double click
+    expect(chord()).toHaveLength(21);
+    clickAt(...middleOf(button('Play chord').element())); // only the place of + is protected
+    expect(player.requests).toHaveLength(1);
+  });
+
+  it('leaves its place to the box in use where there is no room for both', async () => {
+    const { openKeyboard } = await show(['3/2'], { width: 844, height: 87 });
+    openKeyboard();
+
+    await expect.poll(() => chordRatio().elements()).toEqual([]);
+    expect(add().elements()).toEqual([]);
   });
 });
 
@@ -190,7 +292,7 @@ describe('an open ratio of xc-chord-tab (CHD-1)', () => {
       .map(({ ariaLabel }) => ariaLabel);
     expect(targets).toEqual(['Send to From Ratio', 'Send to To Ratio', 'Send to Operations']);
 
-    press(button('One at a time'));
+    press(button('Melodic').first()); // the last one is that of the chord
 
     expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
     const [low, high] = player.requests[0]!.frequencies;
@@ -313,7 +415,7 @@ describe('Add ratio in xc-chord-tab (CHD-1)', () => {
   });
 
   it('scrolls to the new ratio', async () => {
-    const { rows, scroller } = await show(FULL.slice(0, 20), { height: 500 });
+    const { rows, scroller } = await show(FULL.slice(0, 20), { height: 600 });
 
     press(add());
 

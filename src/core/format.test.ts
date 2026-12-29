@@ -27,6 +27,7 @@ import {
   formatSize,
   quote,
   speakCents,
+  speakChordRatio,
   speakEdoSize,
   speakInteger,
   speakRatio,
@@ -38,6 +39,7 @@ import {
   unitName,
 } from './format.ts';
 import { DEFAULT_SEARCH } from './approximation.ts';
+import { chordRatioOf } from './chord.ts';
 import { centsOf, centsOfSteps } from './interval-size.ts';
 import { ratio } from './ratio.ts';
 
@@ -244,5 +246,17 @@ describe('a ratio as it was typed (CHD-1)', () => {
   ])('"%s"/"%s" is short, with ? for what is missing or wrong', (numerator, denominator, text, spoken) => {
     expect(formatRatioText({ numerator, denominator })).toBe(text);
     expect(speakRatioText({ numerator, denominator })).toBe(spoken);
+  });
+});
+
+describe('a chord ratio (CHD-3)', () => {
+  const long = 10n ** 38n;
+
+  it.each([
+    [[ratio(5, 4), ratio(3, 2)], '4 to 5 to 6, 1/1 is 4'],
+    [[ratio(5, 6), ratio(5, 4), ratio(3, 2)], '10 to 12 to 15 to 18, 1/1 is 12'],
+    [[ratio(long + 1n, long)], '39-digit number to 39-digit number, 1/1 is 39-digit number'],
+  ])('is spoken with the number of 1/1, and long numbers by their length: %#', (ratios, spoken) => {
+    expect(speakChordRatio(chordRatioOf(ratios))).toBe(spoken);
   });
 });

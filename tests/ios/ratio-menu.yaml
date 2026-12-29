@@ -24,7 +24,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - tapOn: "Paste"
 - assertVisible: "Play 6/4, 702\\.0 cents"
 - tapOn: "Ratio menu"
-- tapOn: "One at a time"
+- tapOn: "Melodic"
 - takeScreenshot: menu-playing
 - tapOn: "Numerator"
 - inputText: "7"

@@ -273,7 +273,7 @@ describe('the menu of a ratio (RAT-7)', () => {
     const { player } = await show('3/2');
     tap('Ratio menu');
 
-    tap('One at a time');
+    tap('Melodic');
 
     expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
     await expect.element(playButton()).toHaveAttribute('aria-pressed', 'true');

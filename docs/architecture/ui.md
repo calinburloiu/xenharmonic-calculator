@@ -32,7 +32,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-interval-names` | Names, with the wiki link | `ratio`, `level` as above | |
 | `xc-name-search-sheet` | Find an interval by name. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }`, `xc-restore` when Restore defaults is pressed, also if nothing changes |
-| `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, one line that also has `+` (Add ratio) | `ratios`, `error?` | `xc-add` |
+| `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, and on a small phone on its side, one line that also has `+` (Add ratio) | `ratios: RatioText[]`, which may be unfinished | `xc-add` |
 | `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading`, `tall` | `xc-sheet-open`, `xc-sheet-close` |
 | `xc-icon` | Inline SVG | `name` | |
 
@@ -46,7 +46,7 @@ Rules:
   from outside to another value than the text has, when the sheet is shown again, and on Restore defaults. Showing
   `String(number)` for a valid text would turn `15.05` into `155` while it is typed.
 - `xc-open-unit` and `xc-open-settings` are fired by the button itself, so `event.composedPath()[0]` is the `opener` of
-  the sheet. So are `xc-toggle` and `xc-restore`, because the tab needs the place of the button.
+  the sheet. So are `xc-toggle`, `xc-restore` and `xc-add`, because the tab needs the place of the button.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
 - `xc-send` is not stopped by anyone: `xc-app` handles it, and closes the sheet, because the history depends on the
@@ -69,6 +69,12 @@ Rules:
   focus from the numerator to the denominator, and ignores it in the denominator.
 - `xc-chord-ratio`, `xc-size-button` and `xc-ratio-sheet` find out themselves whether their notes are audible, from
   their properties and `settingsContext`.
+- `xc-chord-ratio` renders the same elements for the pane and for the line, and only its styles choose between them: the
+  keyboard, or the size of the app in `ONE_LINE`. So the sound goes on when the keyboard opens or closes. It scrolls the
+  number of the changed ratio to the middle also when its size changes, because the line appears only after the change.
+- `xc-chord-ratio` compares the items of `ratios` by identity to find the one that was changed: keep the others as they
+  are.
+- The names of the two ways to play, Harmonic and Melodic, are in `src/ui/play-modes.ts`.
 - `xc-ratio-sheet` has `Copied` beside the button and not in it: a status inside a button isn't announced.
 - **Playback from the menu**: the component that opened `xc-ratio-sheet` handles `xc-play` by calling `play(mode)` on
   the `xc-size-button` of the ratio that the menu is about. So the sheet can close, and that button shows the playing
@@ -98,7 +104,8 @@ Rules:
   Search settings, and the primes, Sort and Restore defaults in there prevent the default of `mousedown`. Otherwise
   tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the box, away
   from what was tapped. Sort does so only while the focus is outside it. `xc-segmented` doesn't do it by itself: its
-  other users can replace the box that has the focus.
+  other users can replace the box that has the focus. `xc-chord-ratio` does it for all of its line, because the chord
+  ratio in there can have the focus, too: it scrolls with the arrow keys.
 
 ## Context
 
@@ -270,8 +277,9 @@ browser's top layer, so they work inside any component.
 - **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part (`min-height:
   0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord ratio. In
   Operations, that is so only while the keyboard is open; otherwise the result scrolls with the rest. In Chord, the list
-  is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`. Until there is a pane, Add ratio
-  also stays below the list while the keyboard is open, except under 88 px, and the second column of a wide app is empty.
+  is `flex: 0 1 auto`, followed by Add ratio; the pane is in a row of its own at the bottom, or in the second column.
+  Where the app is low, the chord ratio in the pane gets lower and scrolls earlier: with one column so that the list
+  keeps some room, down to one line; with two so that the pane fits.
 - While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
@@ -380,10 +388,10 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
   `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `columnStyles` (the two columns of
   From Ratio and To Ratio), `numberBoxStyles` (the large box of a number), `errorStyles` (what is wrong with a number,
-  on the line of its size), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `VERY_LOW`, `LOWEST`
-  and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the
-  open keyboard, but alone it also matches a low desktop window: combine it with `keyboardContext`, or in `xc-app` with
-  `data-keyboard`.
+  on the line of its size), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `ONE_LINE`,
+  `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`.
+  `VERY_LOW` is for the open keyboard, but alone it also matches a low desktop window: combine it with
+  `keyboardContext`, or in `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

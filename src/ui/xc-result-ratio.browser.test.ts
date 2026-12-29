@@ -99,7 +99,7 @@ describe('xc-result-ratio (RAT-8)', () => {
       await expect.element(button(name)).toBeVisible();
     }
     expect(button('Paste').elements()).toEqual([]);
-    press('One at a time');
+    press('Melodic');
 
     await expect.element(button('Play 15/8, 1088.3 cents')).toHaveAttribute('aria-pressed', 'true');
   });

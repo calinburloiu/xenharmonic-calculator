@@ -29,6 +29,7 @@ import type { ClipboardRead, PlayRequest } from '../platform/ports.ts';
 import { chordFullContext, servicesContext, settingsContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
 import { pressEnd } from './last-input.ts';
+import { PLAY_MODES } from './play-modes.ts';
 import { baseStyles, listStyles } from './styles.ts';
 import { tabById } from './tabs.ts';
 import './xc-icon.ts';
@@ -49,11 +50,6 @@ const TRANSFORMS = [
   ['Normalize', normalize],
   ['Simplify', reduce],
   ['Invert', invert],
-] as const;
-
-const PLAY_MODES = [
-  ['Together', 'together'],
-  ['One at a time', 'oneAtATime'],
 ] as const;
 
 /** What the last choice has led to, if it didn't close the sheet at once. */
@@ -356,7 +352,7 @@ export class XcRatioSheet extends LitElement {
         </ul>
         <div class="buttons play">
           ${PLAY_MODES.map(
-            ([name, mode]) => html`
+            ({ name, mode }) => html`
               <button type="button" ?disabled=${!isAudible} @click=${() => this.#play(mode)}>
                 <xc-icon name="play"></xc-icon>${name}
               </button>

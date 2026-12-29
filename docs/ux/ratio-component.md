@@ -108,7 +108,7 @@ play buttons, the ratio's own size button shows that it plays, and stops it.
 | Normalize | The outcome, `3/2` | Invalid, or it changes nothing |
 | Simplify | The outcome, `3/2` | Invalid, or it changes nothing |
 | Invert | The outcome, `4/6` | Invalid, or it changes nothing |
-| ▶ Together, ▶ One at a time | | Invalid |
+| ▶ Harmonic, ▶ Melodic | | Invalid |
 | **Send to**: one button for each other tab | | Invalid, or over 60 digits. Chord also when it has 32 ratios |
 
 - Outcomes longer than 24 characters are left out.
@@ -164,7 +164,7 @@ high.
 | Menu button | `Ratio menu`, `aria-haspopup="dialog"` |
 | Row button | `5/4`, or `5/4, error −13.7 cents`. Unfinished: `3/?, unfinished` |
 | Sheet | `role="dialog"`, labelled by its title; `Close` |
-| Menu items | Their name and outcome: `Copy 6/4`, `Paste`, `Normalize 3/2`, `Together`, `One at a time`, `Send to Chord` |
+| Menu items | Their name and outcome: `Copy 6/4`, `Paste`, `Normalize 3/2`, `Harmonic`, `Melodic`, `Send to Chord` |
 
 The size is also in a polite live region that updates 500 ms after the last change, so that holding a stepper doesn't
 flood a screen reader. Errors use `role="alert"`, `Copied` uses `role="status"`.

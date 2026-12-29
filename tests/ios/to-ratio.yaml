@@ -40,7 +40,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Ratio 3/2"
 - waitForAnimationToEnd
 - takeScreenshot: to-ratio-menu
-- tapOn: "Together"
+- tapOn: "Harmonic"
 - assertVisible: "Play 3/2, 702\\.0 cents"
 - waitForAnimationToEnd
 - takeScreenshot: to-ratio-playing

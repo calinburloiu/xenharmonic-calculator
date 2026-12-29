@@ -16,7 +16,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, storeState, test } from './fixtures.ts';
+import { expect, openKeyboard, storeState, test } from './fixtures.ts';
 
 /** What `GEN-1` asks for. Without the last one, axe skips the size of touch targets. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -32,6 +32,8 @@ type Path = [string, string, ...string[]];
 /** Where the buttons with a fraction are, from the page inwards through the shadow roots. */
 const CANDIDATES: Path = ['xc-app', 'xc-to-tab', 'xc-ratio-row', '.main'];
 const IN_CHORD: Path = ['xc-app', 'xc-chord-tab', 'xc-ratio-row', '.main'];
+/** With their sizes. In the name of one that isn't audible, "cents," stands for "¢", and axe doesn't find the text. */
+const ROWS_IN_CHORD: Path = ['xc-app', 'xc-chord-tab', 'xc-ratio-row'];
 const FOUND_NAMES: Path = ['xc-app', 'xc-from-tab', 'xc-name-search-sheet', 'li button'];
 
 const CHORD = {
@@ -40,6 +42,13 @@ const CHORD = {
     { numerator: '3', denominator: '' },
   ],
 };
+
+const chordOf = (...ratios: readonly string[]) => ({
+  ratios: ratios.map((ratio) => {
+    const [numerator, denominator] = ratio.split('/');
+    return { numerator, denominator };
+  }),
+});
 
 type View = readonly [name: string, hash: string, state: object, text: string, withFraction?: Path];
 
@@ -70,6 +79,14 @@ const VIEWS: readonly View[] = [
   ],
   ['Chord, empty', '#/chord', {}, 'Add ratios to build a chord. For a major triad, add 5/4 and 3/2.'],
   ['Chord', '#/chord', { chord: CHORD }, '?', IN_CHORD],
+  [
+    'Chord, with its chord ratio',
+    '#/chord',
+    { chord: chordOf('5/6', '5/4', '3/2') },
+    '10 to 12 to 15 to 18, 1/1 is 12',
+    IN_CHORD,
+  ],
+  ['Chord, too high', '#/chord', { chord: chordOf('999/1') }, 'Some notes are too high to play.', ROWS_IN_CHORD],
   ['Chord, full', '#/chord', { chord: { ratios: Array(32).fill(CHORD.ratios[0]) } }, '32 ratios is the most', IN_CHORD],
 ];
 
@@ -146,6 +163,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await press(page.getByRole('button', { name: 'Remove from chord' }));
     await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expectNoViolations(page, IN_CHORD);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a chord that plays, and its line while typing, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({
+    page,
+    press,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await storeState(page, { chord: chordOf(...Array.from({ length: 32 }, (_, i) => `${i + 33}/32`)) });
+    await page.emulateMedia({ colorScheme });
+    await page.goto('./#/chord');
+    await press(page.getByRole('button', { name: 'Melodic', exact: true }).last());
+    await expectNoViolations(page, IN_CHORD);
+
+    await openKeyboard(page, 474);
+    await expect(page.getByRole('button', { name: 'Play chord' })).toHaveAttribute('aria-pressed', 'true');
     await expectNoViolations(page, IN_CHORD);
   });
 }

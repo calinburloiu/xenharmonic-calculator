@@ -9,8 +9,8 @@ xc-size-button / xc-chord-ratio ──play(owner, request)──► WebAudioPlay
 
 - `play` and `stop` are the whole interface. The owner is the component that plays, so each button knows whether it is
   the one that sounds. Starting one stops the other.
-- The component calls `stop(this)` when its interval changes and when it is removed. Only the active tab is in the DOM,
-  so changing tab stops the sound.
+- The component calls `stop(this)` when its interval or chord changes and when it is removed. Only the active tab is in
+  the DOM, so changing tab stops the sound.
 - The menu doesn't play by itself, because it closes. It lets the ratio's size button play: see
   [Components](ui.md#components).
 - An interval plays `1/1` and the interval. A chord plays `1/1` and all its notes. Equal frequencies play once.
@@ -30,10 +30,10 @@ export interface NoteEvent {
 export function schedule(request: PlayRequest): readonly NoteEvent[];
 ```
 
-| Mode | Start of note i | Duration | Gain of each of N notes |
-| ---- | --------------- | -------- | ----------------------- |
-| Together | 0 | 3 s | 0.8 / N |
-| One at a time | i × 0.6 s | 0.55 s | 0.4 |
+| Mode, and its name in the app | Start of note i | Duration | Gain of each of N notes |
+| ----------------------------- | --------------- | -------- | ----------------------- |
+| `together`, Harmonic | 0 | 3 s | 0.8 / N |
+| `oneAtATime`, Melodic | i × 0.6 s | 0.55 s | 0.4 |
 
 The gains can't clip, so there is no compressor: it would change the beating that the user listens for. Two sounds
 together could clip, so a sound that replaces another one starts only when that one has faded out.

@@ -216,7 +216,8 @@ export interface ChordRatio {
 }
 /** Adds 1/1. No ratios give { terms: [1n], rootIndex: 0 }. */
 export function chordRatioOf(ratios: readonly Ratio[]): ChordRatio;
-export function formatChordRatio(c: ChordRatio): string; // "4:5:6"
+export function termIndexOf(c: ChordRatio, r: Ratio): number; // of the term that stands for a ratio of the chord
+export function formatChordRatio(c: ChordRatio): string; // "4:5:6", for the clipboard
 ```
 
 Reduce every ratio, add `1/1`, take the least common multiple L of the denominators; the terms are
@@ -264,6 +265,7 @@ export function formatShortInteger(n: bigint): string; // over 9 digits "147 808
 export function formatLongInteger(n: bigint): string; // of a result; over 60 digits it is shortened
 export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
 export function speakRatio(r: Ratio): string; // "5/4", "39-digit number/38-digit number"
+export function speakChordRatio(c: ChordRatio): string; // "4 to 5 to 6, 1/1 is 4"
 export function quote(text: string): string; // “hello”, at most 20 characters, for a message about a pasted text
 ```
 

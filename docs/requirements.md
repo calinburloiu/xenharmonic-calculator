@@ -108,13 +108,14 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
 - **CHD-3** A pane that stays visible shows the chord ratio. `5/4` and `3/2` give `4:5:6`.
 - **CHD-4** The chord ratio is reduced, in ascending order, and lists equal ratios once.
 - **CHD-5** The chord ratio can be copied as text.
-- **CHD-6** The chord can be played, together or one note at a time.
+- **CHD-6** The chord can be played, harmonic (all notes together) or melodic (one note at a time).
 
 ## Sound (`SND`)
 
 - **SND-1** Any ratio, candidate or chord whose notes are audible can be played. The timbre has at least 8 harmonics,
   except those too high to hear, so that beating can be heard. The owner judges by ear whether it sounds good.
-- **SND-2** Notes play together or one at a time (arpeggio).
+- **SND-2** Notes play together, which the app calls Harmonic, or one at a time from low to high (arpeggio), which it calls
+  Melodic.
 - **SND-3** The base note, which sounds as `1/1`, is configurable as a note name with an A4 reference frequency, or as a
   frequency in Hz. The default is C4 with A4 = 440 Hz.
 - **SND-4** On iPhone, sound plays even when the mute switch is on, if the platform allows it.

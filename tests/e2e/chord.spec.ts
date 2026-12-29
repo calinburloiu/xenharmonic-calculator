@@ -25,6 +25,8 @@ const undo = (page: Page) => button(page, 'Undo');
 const rows = (page: Page) => page.locator('xc-ratio-row');
 /** What opens a row, counted from 0. */
 const opener = (page: Page, index: number) => rows(page).nth(index).locator('.main');
+const chordRatio = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
+const pane = (page: Page) => page.getByRole('region', { name: 'Chord ratio' });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 1 });
 
 /** After a tap on something that has put something else in its place, which ignores taps for so long. */
@@ -205,6 +207,136 @@ test('a double click on Add ratio adds one, on the bin removes one (CHD-1)', asy
   await expect(page.locator('xc-ratio-row[open]')).toHaveCount(0);
 });
 
+test('a chord gives its chord ratio, which is copied and played (CHD-3 to CHD-6)', async ({
+  page,
+  press,
+  context,
+  browserName,
+}) => {
+  if (browserName === 'chromium') {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  }
+  await page.goto('./#/chord');
+  await expect(pane(page).getByText('Only 1/1 so far.')).toBeVisible();
+  for (const ratio of ['5/4', '3/2']) {
+    await press(add(page));
+    await expect(box(page, 'Numerator')).toBeFocused();
+    await page.keyboard.type(ratio); // the `/` moves on to the denominator
+    await afterDoubleClick(page);
+  }
+  await expect(chordRatio(page, '4 to 5 to 6, 1/1 is 4')).toBeVisible();
+
+  await press(button(page, 'Copy chord ratio'));
+  await expect(pane(page).getByRole('status')).toHaveText('Copied');
+  if (browserName !== 'webkit') {
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('4:5:6');
+  }
+
+  const harmonic = pane(page).getByRole('button', { name: 'Harmonic' });
+  const melodic = pane(page).getByRole('button', { name: 'Melodic' });
+  await press(harmonic);
+  await expect(harmonic).toHaveAttribute('aria-pressed', 'true');
+  await press(melodic);
+  await expect(melodic).toHaveAttribute('aria-pressed', 'true');
+  await expect(harmonic).toHaveAttribute('aria-pressed', 'false');
+  await press(button(page, 'Play 3/2, 702.0 cents').first()); // only one thing sounds
+  await expect(melodic).toHaveAttribute('aria-pressed', 'false');
+
+  await press(add(page));
+  await page.keyboard.type('5/6');
+  await expect(chordRatio(page, '10 to 12 to 15 to 18, 1/1 is 12')).toBeVisible();
+  await page.keyboard.press('Backspace');
+  await expect(pane(page).getByText('Complete the ratio 5/? first.').first()).toBeVisible();
+  await expect(melodic).toHaveAttribute('aria-disabled', 'true');
+});
+
+for (const [where, width, height, visible, line] of [
+  ['app', 390, 844, 474, 52],
+  ['Safari', 390, 699, 395, 52],
+  ['app, on its side', 844, 390, 151, 44],
+  ['small phone', 320, 568, 300, 52],
+] as const) {
+  test(`${where}: 4:5:6:7 is built and played without closing the keyboard (CHD-3, CHD-6, PLT-5)`, async ({
+    page,
+    press,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./#/chord');
+    await press(add(page));
+    await expect(box(page, 'Numerator')).toBeFocused();
+    await openKeyboard(page, visible);
+    // Whenever the focus leaves the boxes, the keyboard of a phone closes
+    await page.evaluate(() => {
+      const watch = (root: ShadowRoot): void => {
+        root.addEventListener('focusin', (event) => {
+          const target = event.composedPath()[0] as Element;
+          if (!target.matches('input')) {
+            document.title = `focus on ${target.tagName}`;
+          }
+        });
+      };
+      watch(document.querySelector('xc-app')!.shadowRoot!);
+    });
+
+    for (const [index, ratio] of ['5/4', '3/2', '7/4'].entries()) {
+      if (index > 0) {
+        await press(add(page));
+        await expect(rows(page)).toHaveCount(index + 1);
+      }
+      await expect(box(page, 'Numerator')).toBeFocused();
+      await expect(box(page, 'Numerator')).toHaveValue('1');
+      await expect.poll(() => isVisibleAbove(box(page, 'Numerator'), visible)).toBe(true);
+      await page.keyboard.type(ratio);
+      await expect(box(page, 'Denominator')).toBeFocused();
+      await expect.poll(() => isVisibleAbove(box(page, 'Denominator'), visible)).toBe(true);
+      await afterDoubleClick(page);
+    }
+    await expect(chordRatio(page, '4 to 5 to 6 to 7, 1/1 is 4')).toBeVisible();
+    const { y, height: own } = (await pane(page).boundingBox())!;
+    expect(own).toBeCloseTo(line, 0);
+    expect(y + own).toBeCloseTo(visible, 0);
+
+    await press(button(page, 'Play chord'));
+    await expect(button(page, 'Play chord')).toHaveAttribute('aria-pressed', 'true');
+    await expect(box(page, 'Denominator')).toBeFocused();
+    await press(chordRatio(page, '4 to 5 to 6 to 7, 1/1 is 4'));
+    await expect(box(page, 'Denominator')).toBeFocused();
+    await expect(page).not.toHaveTitle(/^focus on/);
+  });
+}
+
+test('568×320: a small phone on its side shows ratios and the chord ratio, also without the keyboard (CHD-3, PLT-5)', async ({
+  page,
+  press,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await storeState(page, { chord: harmonics(8) });
+  await page.goto('./#/chord');
+  expect(await isVisibleAbove(pane(page), 320)).toBe(true);
+  expect(await isVisibleAbove(rows(page).first(), 320)).toBe(true);
+  await page.locator('xc-chord-tab .scroller').evaluate((area) => (area.scrollTop = area.scrollHeight));
+  expect(await isVisibleAbove(rows(page).nth(6), 320)).toBe(true);
+  expect(await isVisibleAbove(rows(page).last(), 320)).toBe(true);
+
+  await press(add(page));
+  await expect(rows(page)).toHaveCount(9);
+  await expect(box(page, 'Numerator')).toBeFocused();
+});
+
+test('the keyboard scrolls a long chord ratio, whose focus ring is whole (GEN-1)', async ({ page, browserName }) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await page.setViewportSize({ width: 390, height: 844 });
+  await storeState(page, { chord: harmonics(32) });
+  await page.goto('./#/chord');
+  const numbers = page.locator('xc-chord-ratio .chord');
+  await button(page, 'Copy chord ratio').focus();
+  await page.keyboard.press(tab);
+  await expect(numbers).toBeFocused();
+  await expect(page.locator('xc-chord-ratio .fade')).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('PageDown'); // on the emulated iPhone, the arrow keys scroll nothing
+  await expect.poll(() => numbers.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+});
+
 for (const [width, height] of [
   [320, 640],
   [390, 844],
@@ -269,11 +401,13 @@ for (const [where, width, height, reported] of [
   });
 }
 
-for (const [where, height, reported] of [
-  ['app', 844, 474],
-  ['Safari', 699, 395],
+for (const [where, height, reported, count] of [
+  ['app', 844, 474, 12],
+  ['Safari', 699, 395, 12],
+  ['app', 844, 474, 4],
+  ['Safari', 699, 395, 4],
 ] as const) {
-  test(`${where}: the whole new row stays visible when the keyboard opens, turns and closes (CHD-1, PLT-5)`, async ({
+  test(`${where}, ${count} ratios: the whole new row stays visible when the keyboard opens, turns and closes (CHD-1, PLT-5)`, async ({
     page,
     press,
   }) => {
@@ -283,7 +417,7 @@ for (const [where, height, reported] of [
       await expect.poll(() => isVisibleAbove(remove(page), visible), when).toBe(true); // the end of the row
     };
     await page.setViewportSize({ width: 390, height });
-    await storeState(page, { chord: harmonics(12) });
+    await storeState(page, { chord: harmonics(count) });
     await page.goto('./#/chord');
 
     await press(add(page));
@@ -293,7 +427,7 @@ for (const [where, height, reported] of [
 
     await afterDoubleClick(page);
     await press(add(page));
-    await expect(rows(page)).toHaveCount(14);
+    await expect(rows(page)).toHaveCount(count + 2);
     await expectWholeRow(reported, 'the keyboard is open already');
 
     await box(page, 'Denominator').focus();
@@ -308,7 +442,12 @@ for (const [where, height, reported] of [
     await closeKeyboard(page);
     await expectWholeRow(height, 'after Done');
   });
+}
 
+for (const [where, height, reported] of [
+  ['app', 844, 474],
+  ['Safari', 699, 395],
+] as const) {
   test(`${where}: a box in a row that was opened before shows the whole row (CHD-1, PLT-5)`, async ({
     page,
     press,
@@ -333,6 +472,7 @@ for (const [width, height] of [
   [320, 640],
   [360, 740],
   [390, 844],
+  [568, 320],
   [640, 360],
   [844, 390],
   [1280, 800],
@@ -356,8 +496,11 @@ for (const [width, height] of [
           const inRows = [...tab.querySelectorAll('xc-ratio-row')].map((row) =>
             row.shadowRoot!.querySelector('.line')!,
           );
-          return [...tab.querySelectorAll('.tab, .scroller, .add, .add *, li, li *'), ...inRows]
-            .filter((element) => !element.classList.contains('spoken') && element.scrollWidth > element.clientWidth)
+          const inPane = tab.querySelector('xc-chord-ratio')!.shadowRoot!.querySelectorAll('section, section *');
+          return [...tab.querySelectorAll('.tab, .scroller, .add, .add *, li, li *'), ...inRows, ...inPane]
+            .filter((element) => !element.matches('.spoken, .reason, small')) // hidden, or without a width
+            .filter((element) => !(element.matches('.chord') && getComputedStyle(element).flexWrap === 'nowrap'))
+            .filter((element) => element.scrollWidth > element.clientWidth)
             .filter((element) => element.clientWidth > 0) // `inline` elements have none
             .map((element) => `${element.className || element.tagName}: ${element.scrollWidth - element.clientWidth}`);
         });
