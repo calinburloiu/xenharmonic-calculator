@@ -42,8 +42,8 @@ function setUp() {
   return { scroller, one: one!, two: two!, focus };
 }
 
-const press = (type: string, key: string) =>
-  document.activeElement!.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, composed: true }));
+const press = (type: string, key: string, modifiers: KeyboardEventInit = {}) =>
+  document.activeElement!.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, composed: true, ...modifiers }));
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -80,6 +80,35 @@ describe('showFocusOnTab (GEN-1)', () => {
     press('keyup', 'Tab');
     await nextFrame();
     expect(scroller.scrollTop).toBe(0);
+  });
+
+  it.each([
+    ['Ctrl+Tab', { ctrlKey: true }],
+    ['Ctrl+Shift+Tab', { ctrlKey: true, shiftKey: true }],
+    ['Cmd+Tab', { metaKey: true }],
+  ])("doesn't scroll for %s, which switches to another tab or app", async (_, modifiers) => {
+    const { scroller, two, focus } = setUp();
+
+    focus(two, true);
+    press('keydown', 'Tab', modifiers);
+    press('keyup', 'Tab', modifiers);
+    await nextFrame();
+
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it.each([
+    ['Shift+Tab', { shiftKey: true }],
+    ['Alt+Tab', { altKey: true }],
+    ['Shift+Alt+Tab', { shiftKey: true, altKey: true }],
+  ])('scrolls for %s, too: Safari uses Alt for links and buttons', async (_, modifiers) => {
+    const { scroller, two, focus } = setUp();
+
+    focus(two, true);
+    press('keyup', 'Tab', modifiers);
+    await nextFrame();
+
+    expect(scroller.scrollTop).toBe(2 * 40 + 6 - 60);
   });
 
   it('stops', async () => {

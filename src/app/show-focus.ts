@@ -21,11 +21,12 @@ const EVENTS = ['keydown', 'keyup'] as const;
  * the control is visible already. Returns the function that stops this.
  *
  * It listens to the key, because `focusin` doesn't leave a shadow root when the focus moves within it. The focus may
- * move only after `keydown`, and while the key is held, there is no `keyup`.
+ * move only after `keydown`, and while the key is held, there is no `keyup`. With Ctrl or Cmd, Tab switches to another
+ * browser tab or app and leaves the focus where it is. Alt+Tab does move it: in Safari, to links and buttons, too.
  */
 export function showFocusOnTab(): () => void {
-  const onKey = ({ key }: KeyboardEvent): void => {
-    if (key === 'Tab') {
+  const onKey = ({ key, ctrlKey, metaKey }: KeyboardEvent): void => {
+    if (key === 'Tab' && !ctrlKey && !metaKey) {
       requestAnimationFrame(showFocus);
     }
   };
