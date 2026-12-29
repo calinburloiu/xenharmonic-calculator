@@ -32,5 +32,11 @@ export const factorizationStates: readonly ComponentState[] = [
     isOnGround: true,
     template: factorization(56n * (10n ** 18n + 3n) * (10n ** 40n + 121n), 1_000_003n * 1_000_033n),
   },
+  {
+    title: 'Not factored at all, 60 digits',
+    width: 288,
+    isOnGround: true,
+    template: factorization((10n ** 18n + 3n) * (10n ** 41n + 109n), 1),
+  },
   { title: 'Prime of 60 digits', width: 288, isOnGround: true, template: factorization(10n ** 60n - 161n, 1) },
 ];

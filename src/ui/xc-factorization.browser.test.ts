@@ -69,7 +69,7 @@ describe('xc-factorization (FROM-2)', () => {
     [
       COMPOSITE,
       1,
-      ['1_000_036_000_099 (not factored)', '1 has no prime factors'],
+      ['1_000_036_000_099 = 1_000_036_000_099 (not factored)', '1 has no prime factors'],
       ['13-digit number (not factored)', '1 has no prime factors'],
     ],
   ])('shows the prime factors of %s and %s as they are, also for screen readers', async (n, d, shown, spoken) => {
@@ -81,7 +81,7 @@ describe('xc-factorization (FROM-2)', () => {
 
   it('breaks long lines, so that nothing is wider than its place', async () => {
     document.body.style.width = '288px';
-    await show(10n ** 60n - 161n, 2n ** 199n - 1n);
+    await show(10n ** 60n - 161n, (10n ** 18n + 3n) * (10n ** 41n + 109n)); // a prime, and one that is all rest
 
     const factorization = document.querySelector('xc-factorization')!;
     expect(factorization.scrollWidth).toBeLessThanOrEqual(288);

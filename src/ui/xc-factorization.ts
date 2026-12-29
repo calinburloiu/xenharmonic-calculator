@@ -76,7 +76,10 @@ export class XcFactorization extends LitElement {
 function renderLine(n: bigint): TemplateResult {
   const factorization = factorize(n);
   const shown = partsOf(n, factorization, formatInteger, (base, exponent) => html`${base}<sup>${exponent}</sup>`);
-  const spoken = partsOf(n, factorization, speakInteger, (base, exponent) => `${base} to the power of ${exponent}`);
+  const spoken =
+    n === factorization.rest
+      ? `${speakInteger(n)} (not factored)` // not "60-digit number = 60-digit number"
+      : partsOf(n, factorization, speakInteger, (base, exponent) => `${base} to the power of ${exponent}`);
   return html`<p><span aria-hidden="true">${shown}</span><span class="spoken">${spoken}</span></p>`;
 }
 
@@ -93,9 +96,6 @@ function partsOf<T>(
   }
   if (n === factors[0]?.prime) {
     return [`${number} is prime`];
-  }
-  if (n === rest) {
-    return [`${number} (not factored)`];
   }
   const parts = factors.map(({ prime, exponent }) =>
     exponent === 1 ? format(prime) : formatPower(format(prime), exponent),
