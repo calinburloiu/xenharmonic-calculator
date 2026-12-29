@@ -196,11 +196,18 @@ export function unreachableControls(page: Page): Promise<string[]> {
       }
       return top >= -1 && bottom <= innerHeight + 1;
     };
+    const nameOf = (control: Element): string => {
+      const label = (control as HTMLInputElement).labels?.[0]?.textContent;
+      return (control.getAttribute('aria-label') ?? label ?? control.textContent).trim();
+    };
     const shown = controls.filter((control) => control.getClientRects().length > 0);
     const inSheet = shown.filter(isInSheet);
-    return (inSheet.length > 0 ? inSheet : shown)
-      .filter((control) => !isReachable(control))
-      .map((control) => (control.getAttribute('aria-label') ?? control.textContent).trim() || control.id);
+    const candidates = inSheet.length > 0 ? inSheet : shown;
+    const names = candidates.map(nameOf);
+    return candidates.flatMap((control, index) => {
+      const count = names.slice(0, index + 1).filter((name) => name === names[index]).length;
+      return isReachable(control) ? [] : [count === 1 ? names[index]! : `${names[index]!} (${count})`];
+    });
   });
 }
 

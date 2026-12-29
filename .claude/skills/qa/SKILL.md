@@ -23,13 +23,18 @@ Use `npm run qa`. It builds and serves the app and the commit of `main` that the
 tests of `tests/qa/` in parallel, each on 4 sizes × 2 text sizes × light and dark × Chromium, WebKit and Firefox. It
 prints its progress and each finding at once.
 
-- `npm run qa -- compare` compares every tab and sheet with `main`, in about a minute: pixels and scroll positions at
-  rest, and with the on-screen keyboard open and closed again; only the scroll positions after a tap on a control that is
-  partly visible, of a list at most 4 rows at each edge. A finding about pixels names an image: `main`, the PR, and what
-  differs, in red. Look at it and decide whether the PR wants it.
+- `npm run qa -- compare` compares every tab and sheet with `main`, in about a minute and a half, by:
+  - pixels, scroll positions and which areas scroll, at rest, and with the on-screen keyboard open and closed again. A
+    finding about pixels names an image: `main`, the PR, and what differs, in red. Look at it and decide whether the PR
+    wants it.
+  - controls that are cut off where nothing scrolls, at rest, unless they are in `main`, too.
+  - only the scroll positions after a tap on a control that is partly visible, of a list at most 4 rows at each edge.
+    `Numerator (2)` is the second control of that name.
+
   `BASE=<branch>` compares with something else.
-- It doesn't check the keyboard focus, what has to be scrolled to at every size, whether a tap does the right thing, or
-  the on-screen keyboard with the second of two boxes of the same name. Check that yourself.
+- It doesn't check the keyboard focus, how what has to be scrolled to looks, whether a tap does the right thing, motion,
+  the on-screen keyboard with the second of two boxes of the same name, or states other than `FULL_STATE` and panels
+  that aren't in `AREAS`. Check that yourself.
 - A tab or sheet that `main` doesn't have is reported as "new, not compared": the run opens it, looks for errors
   in the console and for controls that are cut off where nothing scrolls, and saves its pictures. The rest is up to you.
 - A test that FAILED, for example because the browser crashed twice, hasn't checked everything: run it again.
