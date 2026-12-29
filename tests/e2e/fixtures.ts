@@ -38,6 +38,17 @@ export async function storeState(where: Page | BrowserContext, state: object): P
   );
 }
 
+/**
+ * Call it before measuring text. Until its font is loaded, text has another one, which is wider. The font is requested
+ * only for text that is there: so first wait for the text.
+ */
+export async function fontsLoaded(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    document.body.getBoundingClientRect(); // the browser requests a font when it lays out the text
+    await document.fonts.ready;
+  });
+}
+
 /** Leaves only `height` px of the page visible, as the on-screen keyboard does. Browsers on a computer have none. */
 export async function openKeyboard(page: Page, height: number): Promise<void> {
   await page.evaluate((height) => {

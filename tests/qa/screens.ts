@@ -100,11 +100,12 @@ export const AREAS: readonly Area[] = [
   { name: 'settings', opener: 'Settings', boxes: [], sketch: 'settings.html' },
   { name: 'To Ratio', hash: '#/to', boxes: ['Cents'], sketch: 'to-ratio.html' },
   { name: 'Operations', hash: '#/operations', boxes: ['Numerator', 'Denominator'], sketch: 'operations.html' },
+  { name: 'Chord', hash: '#/chord', boxes: [], sketch: 'chord.html' },
 ];
 
 /**
  * For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, more search results than fit, more
- * candidates than are shown at first.
+ * candidates than are shown at first, more ratios in the chord than fit.
  */
 export const FULL_STATE = {
   settings: { unit: { kind: 'cents' }, recentEdos: [5, 7, 12, 19, 22, 24, 31, 41, 53, 72] },
@@ -120,6 +121,7 @@ export const FULL_STATE = {
     second: { numerator: '3', denominator: '2' },
     exponent: '12',
   },
+  chord: { ratios: Array.from({ length: 16 }, (_, i) => ({ numerator: `${i + 17}`, denominator: '16' })) },
 };
 
 export const boxIn = (page: Page, name: string): Locator => page.getByRole('textbox', { name }).first();

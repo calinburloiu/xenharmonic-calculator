@@ -14,16 +14,27 @@
  *    limitations under the License.
  */
 
-import { html } from 'lit';
+import { html, type TemplateResult } from 'lit';
 import { ref } from 'lit/directives/ref.js';
+import '../src/ui/xc-icon.ts';
 import '../src/ui/xc-ratio.ts';
 import type { XcRatio } from '../src/ui/xc-ratio.ts';
 import type { ComponentState } from './component-state.ts';
 
-const ratio = (text: string) => {
+const ratio = (text: string, lead?: TemplateResult) => {
   const [numerator, denominator] = text.split('/') as [string, string];
-  return html`<xc-ratio .value=${{ numerator, denominator }}></xc-ratio>`;
+  return html`<xc-ratio .value=${{ numerator, denominator }}>${lead}</xc-ratio>`;
 };
+
+const bin = html`
+  <button
+    slot="lead"
+    aria-label="Remove from chord"
+    style="display: grid; place-items: center; width: 44px; height: 44px"
+  >
+    <xc-icon name="bin"></xc-icon>
+  </button>
+`;
 
 async function play(element: Element | undefined): Promise<void> {
   const ratio = element as XcRatio | undefined;
@@ -45,6 +56,7 @@ const states: readonly ComponentState[] = [
     ></xc-ratio>`,
   },
   { title: 'In 31-EDO', width: 390, unit: { kind: 'edo', edo: 31 }, template: ratio('3/2') },
+  { title: 'With a button of its parent', width: 342, template: ratio('7/4', bin) },
   { title: 'Empty denominator', width: 390, template: ratio('5/') },
   { title: 'Zero', width: 390, template: ratio('0/4') },
   { title: 'Other characters', width: 390, template: ratio('5a/4') },

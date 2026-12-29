@@ -25,10 +25,12 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 - **Add ratio** and `+` append `1/1`, open it, scroll it into view and focus its numerator. This happens within the tap,
   so that the keyboard opens, or stays open. `1/1` is valid and in the chord already, so the chord doesn't change until
   the user types.
+- **Send to Chord**, in the menu of a ratio in another tab, also adds it at the end. The list scrolls to it, but it stays
+  closed, and the focus is on the heading.
 - With 32 ratios, **Add ratio** is unavailable and reads `32 ratios is the most`. So is `+`, with that text as its
   label.
-- **Remove** puts a row in the ratio's place: `Removed 7/4` and **Undo**. It stays until the next change to the list or
-  until the user leaves the tab.
+- **Remove** puts a row in the ratio's place: `Removed 7/4` and **Undo**. It stays until another ratio is added or
+  removed, or until the user leaves the tab.
 - An unfinished ratio shows `?` for what is missing, `3/?`, and no ruler or size in its line.
 
 ## Chord ratio pane

@@ -20,6 +20,7 @@
  */
 
 import { SEARCH_PRIMES, type SearchSettings } from './approximation.ts';
+import { parseInteger, type RatioText } from './input.ts';
 import { edoSizeOf } from './interval-size.ts';
 import type { Ratio } from './ratio.ts';
 import type { SizeUnit } from './state/app-state.ts';
@@ -27,6 +28,8 @@ import type { SizeUnit } from './state/app-state.ts';
 const MINUS = '\u2212';
 const THIN_SPACE = '\u2009';
 const NO_BREAK_SPACE = '\u00a0';
+
+const MISSING = '?';
 
 const MIN_GROUPED_DIGITS = 5;
 const MAX_SHORT_DIGITS = 9;
@@ -130,6 +133,24 @@ export function speakRatio(r: Ratio): string {
   return `${speakInteger(r.numerator)}/${speakInteger(r.denominator)}`;
 }
 
+/** A ratio as it was typed, with the numbers of a small fraction, and `?` for one that is missing or wrong: "3/?". */
+export function formatRatioText(t: RatioText): string {
+  return ratioText(t, formatShortInteger);
+}
+
+export function speakRatioText(t: RatioText): string {
+  return ratioText(t, speakInteger);
+}
+
+/** A number as it was typed, or `?` if it is missing or wrong. One that is too long can still be read. */
+export function formatTyped(text: string, format: (n: bigint) => string): string {
+  const parsed = parseInteger(text);
+  if (parsed.ok) {
+    return format(parsed.value);
+  }
+  return parsed.error === 'tooLong' ? format(BigInt(text)) : MISSING;
+}
+
 /** The start of a text that isn't ours, for a message about it: “hello”. */
 export function quote(text: string): string {
   const characters = [...text.trim().replace(/\s+/g, ' ')];
@@ -144,6 +165,10 @@ function primesText(primes: readonly number[], to: string): string {
   }
   const isFullRun = primes.every((prime, i) => prime === SEARCH_PRIMES[i]);
   return `primes ${isFullRun ? `${primes[0]}${to}${primes.at(-1)}` : primes.join(', ')}`;
+}
+
+function ratioText({ numerator, denominator }: RatioText, format: (n: bigint) => string): string {
+  return [numerator, denominator].map((text) => formatTyped(text, format)).join('/');
 }
 
 function sizeText(cents: number): string {

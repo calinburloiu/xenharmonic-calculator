@@ -17,7 +17,13 @@
 import { ContextProvider } from '@lit/context';
 import { NameIndex } from '../../src/core/interval-names.ts';
 import { INITIAL_STATE, type Settings, type SizeUnit } from '../../src/core/state/app-state.ts';
-import { keyboardContext, servicesContext, settingsContext, type Services } from '../../src/ui/contexts.ts';
+import {
+  chordFullContext,
+  keyboardContext,
+  servicesContext,
+  settingsContext,
+  type Services,
+} from '../../src/ui/contexts.ts';
 import { FakeClipboard } from './fake-clipboard.ts';
 import { FakePlayer } from './fake-player.ts';
 
@@ -48,12 +54,14 @@ export function provideContexts(element: HTMLElement, services: Partial<Services
   });
   const settings = new ContextProvider(element, { context: settingsContext, initialValue: INITIAL_STATE.settings });
   const keyboard = new ContextProvider(element, { context: keyboardContext, initialValue: false });
+  const chordFull = new ContextProvider(element, { context: chordFullContext, initialValue: false });
   const change = (changed: Partial<Settings>): void => settings.setValue({ ...settings.value, ...changed });
   return {
     clipboard,
     player,
     change,
     chooseUnit: (unit: SizeUnit): void => change({ unit }),
+    fillChord: (): void => chordFull.setValue(true),
     openKeyboard: (): void => keyboard.setValue(true),
   };
 }

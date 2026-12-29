@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import { closeKeyboard, expect, isVisibleAbove, openKeyboard, test } from './fixtures.ts';
+import { closeKeyboard, expect, fontsLoaded, isVisibleAbove, openKeyboard, test } from './fixtures.ts';
 
 const numerator = (page: Page) => page.getByRole('textbox', { name: 'Numerator' });
 const denominator = (page: Page) => page.getByRole('textbox', { name: 'Denominator' });
@@ -157,6 +157,7 @@ for (const [width, height, column] of [
 
     expect(Math.abs(own - column)).toBeLessThan(3);
     const scroller = page.locator('.scroller');
+    await fontsLoaded(page);
     expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   });
 }

@@ -66,7 +66,7 @@ describe('xc-from-tab', () => {
 
     await expect.element(page.getByRole('button', { name: 'Send to Operations' })).toBeVisible();
     const items = page.getByRole('button', { name: /^Send to/ }).elements();
-    expect(items.map((item) => item.ariaLabel)).toEqual(['Send to To Ratio', 'Send to Operations']);
+    expect(items.map((item) => item.ariaLabel)).toEqual(['Send to To Ratio', 'Send to Operations', 'Send to Chord']);
   });
 
   it.each([

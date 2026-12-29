@@ -30,5 +30,7 @@ export interface Services {
 export const servicesContext = createContext<Services>('xc-services');
 /** The interval size unit, the base note and the play mode. */
 export const settingsContext = createContext<Settings>('xc-settings');
+/** Whether the chord has as many ratios as it can: then none can be sent to it. */
+export const chordFullContext = createContext<boolean>('xc-chord-full');
 /** Whether the on-screen keyboard is open. */
 export const keyboardContext = createContext<boolean>('xc-keyboard');

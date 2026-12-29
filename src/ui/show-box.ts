@@ -24,19 +24,17 @@ export function showBox(box: HTMLInputElement): void {
 
 /** For a box that has got an error. If another one has the focus, that one is shown: the error may have moved it. */
 export function showNewError(box: HTMLInputElement): void {
-  if (isLastFocused()) {
-    showLastBox();
-  } else {
-    scrollTo(box);
-  }
+  scrollTo(isLastFocused() ? last! : box);
 }
 
 /**
  * For the box that had the focus last, when the on-screen keyboard has changed what is visible: the browser scrolls
- * before that, and when the keyboard closes, the box has already lost the focus. Does nothing if the box is gone.
+ * before that, and when the keyboard closes, the box has already lost the focus. If the box is in an open row of a list,
+ * the whole row is shown, or as much as there is room for. Does nothing if the box is gone.
  */
 export function showLastBox(): void {
   if (last?.isConnected) {
+    rowAround(last)?.scrollIntoView({ block: 'nearest' });
     scrollTo(last);
   }
 }
@@ -60,6 +58,20 @@ function scrollTo(box: HTMLInputElement): void {
     rootOf(box).getElementById(errorId)?.scrollIntoView({ block: 'nearest' });
   }
   box.scrollIntoView({ block: 'nearest' });
+}
+
+/** The row of a list that the box is in, also through shadow roots. */
+function rowAround(box: HTMLInputElement): Element | null {
+  let element: Element | undefined = box;
+  while (element !== undefined) {
+    const row = element.closest('xc-ratio-row');
+    if (row !== null) {
+      return row;
+    }
+    const root = rootOf(element);
+    element = root instanceof ShadowRoot ? root.host : undefined;
+  }
+  return null;
 }
 
 /** Of a connected element. */

@@ -16,7 +16,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, storeState, test } from './fixtures.ts';
 
 /** What `GEN-1` asks for. Without the last one, axe skips the size of touch targets. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -31,7 +31,15 @@ type Path = [string, string, ...string[]];
 
 /** Where the buttons with a fraction are, from the page inwards through the shadow roots. */
 const CANDIDATES: Path = ['xc-app', 'xc-to-tab', 'xc-ratio-row', '.main'];
+const IN_CHORD: Path = ['xc-app', 'xc-chord-tab', 'xc-ratio-row', '.main'];
 const FOUND_NAMES: Path = ['xc-app', 'xc-from-tab', 'xc-name-search-sheet', 'li button'];
+
+const CHORD = {
+  ratios: [
+    { numerator: '5', denominator: '4' },
+    { numerator: '3', denominator: '' },
+  ],
+};
 
 type View = readonly [name: string, hash: string, state: object, text: string, withFraction?: Path];
 
@@ -60,6 +68,9 @@ const VIEWS: readonly View[] = [
     { operations: { operation: 'power', exponent: '1000' } },
     'Complete the exponent.',
   ],
+  ['Chord, empty', '#/chord', {}, 'Add ratios to build a chord. For a major triad, add 5/4 and 3/2.'],
+  ['Chord', '#/chord', { chord: CHORD }, '?', IN_CHORD],
+  ['Chord, full', '#/chord', { chord: { ratios: Array(32).fill(CHORD.ratios[0]) } }, '32 ratios is the most', IN_CHORD],
 ];
 
 /** The sheets to scan: the name of each, which its button in From Ratio has, too, and its buttons with a fraction. */
@@ -118,6 +129,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('textbox', { name: 'Tolerance ±¢' }).fill('0');
     await expect(page.getByRole('alert')).toHaveText('Enter 0.1 to 100 cents.');
     await expectNoViolations(page, CANDIDATES);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`an open and a removed ratio of a chord, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({
+    page,
+    press,
+  }) => {
+    await storeState(page, { chord: CHORD });
+    await page.emulateMedia({ colorScheme });
+    await page.goto('./#/chord');
+    await press(page.getByRole('button', { name: '3/?, unfinished' }));
+    await expect(page.getByRole('alert')).toHaveText('Enter a number.');
+    await expectNoViolations(page, IN_CHORD);
+
+    await press(page.getByRole('button', { name: 'Remove from chord' }));
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expectNoViolations(page, IN_CHORD);
   });
 }
 

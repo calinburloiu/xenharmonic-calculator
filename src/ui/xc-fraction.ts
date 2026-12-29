@@ -17,11 +17,10 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
-import { formatShortInteger, speakInteger } from '../core/format.ts';
-import { parseInteger, type RatioText } from '../core/input.ts';
+import { formatShortInteger, formatTyped, speakRatioText } from '../core/format.ts';
+import type { RatioText } from '../core/input.ts';
 import { baseStyles } from './styles.ts';
 
-const MISSING = '?';
 /** From here on, both numbers are narrower. */
 const MIN_LONG_DIGITS = 6;
 
@@ -68,23 +67,14 @@ export class XcFraction extends LitElement {
   @property({ attribute: false }) value!: RatioText;
 
   override render() {
-    const numbers = [this.value.numerator, this.value.denominator].map(integerOf);
-    const isLong = numbers.some((n) => n !== undefined && n.toString().length >= MIN_LONG_DIGITS);
+    const { numerator, denominator } = this.value;
+    const numbers = [numerator, denominator];
+    const isLong = numbers.some((text) => formatTyped(text, String).length >= MIN_LONG_DIGITS);
     const classes = classMap({ number: true, long: isLong });
     return html`${numbers.map(
-        (n) =>
-          html`<span class=${classes} aria-hidden="true">${n === undefined ? MISSING : formatShortInteger(n)}</span>`,
-      )}<span class="spoken">${numbers.map((n) => (n === undefined ? MISSING : speakInteger(n))).join('/')}</span>`;
+        (text) => html`<span class=${classes} aria-hidden="true">${formatTyped(text, formatShortInteger)}</span>`,
+      )}<span class="spoken">${speakRatioText(this.value)}</span>`;
   }
-}
-
-/** Results may be longer than what can be typed. */
-function integerOf(text: string): bigint | undefined {
-  const parsed = parseInteger(text);
-  if (parsed.ok) {
-    return parsed.value;
-  }
-  return parsed.error === 'tooLong' ? BigInt(text) : undefined;
 }
 
 declare global {

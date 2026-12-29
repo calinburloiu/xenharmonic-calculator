@@ -28,6 +28,7 @@ import { DoubleClickGuard } from './double-click.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
 import { isKeyboardInUse } from './last-input.ts';
+import { keepInPlace, OpenRow } from './open-row.ts';
 import { SpokenText } from './spoken-text.ts';
 import { baseStyles, columnStyles, errorStyles, ONLY_BOX, tabStyles, VERY_LOW, VISUALLY_HIDDEN } from './styles.ts';
 import { targetsFrom } from './tabs.ts';
@@ -188,9 +189,6 @@ export class XcToTab extends LitElement {
   private _isKeyboardOpen = false;
 
   @state() private _shown = PAGE;
-  /** The position of the candidate that is open. */
-  @state() private _open: number | undefined;
-
   @state() private _areSettingsOpen = false;
 
   @query('.scroller') private readonly _scroller!: HTMLElement;
@@ -204,8 +202,14 @@ export class XcToTab extends LitElement {
   readonly #spoken = new SpokenText(this);
   /** For the rows, "Show 50 more" and the settings. It is around the whole tab: when the last row closes, all of it can move down. */
   readonly #doubleClick = new DoubleClickGuard();
+  readonly #openRow = new OpenRow(this, this.#doubleClick, () => this.#areas());
   /** Where the search settings were before the update that is going on, if it is one of theirs. */
   #settingsTop: number | undefined;
+
+  /** Only one of the two scrolls: see `columnStyles`. */
+  #areas(): readonly HTMLElement[] {
+    return [this._results, this._scroller];
+  }
 
   #change(changed: Partial<Input>): void {
     emit(this, 'xc-change', { value: { ...this.value, ...changed } });
@@ -279,36 +283,13 @@ export class XcToTab extends LitElement {
     row?.focus({ focusVisible: isKeyboardInUse() });
   };
 
-  /** The line that was tapped stays under the finger if there is room for the details. */
-  async #toggle(index: number, event: Event): Promise<void> {
-    const row = event.currentTarget as XcRatioRow;
-    const line = event.composedPath()[0] as HTMLElement;
-    const { top } = row.getBoundingClientRect();
-    const isOpening = this._open !== index;
-    this._open = isOpening ? index : undefined;
-    this.#doubleClick.start(line.getBoundingClientRect());
-    await new Promise(requestAnimationFrame); // the details and what is in them have been rendered by then
-    this.#keepInPlace(row, top);
-    if (isOpening) {
-      row.scrollIntoView({ block: 'nearest' });
-      line.scrollIntoView({ block: 'nearest' }); // the row may be higher than the visible part, with its line cut off
-    }
-  }
-
-  /** For something that has moved because what is above it has got higher or lower. Only one of the two areas scrolls: see `columnStyles`. */
-  #keepInPlace(element: Element, top: number): void {
-    for (const area of [this._results, this._scroller]) {
-      area.scrollTop += element.getBoundingClientRect().top - top;
-    }
-  }
-
   /**
    * With every change, the line above the settings can break in another way, and the list below them get shorter. Another
    * prime would then be under the finger. Where scrolling can't make up for it, there is room for more of it.
    */
   #keepSettingsInPlace(settings: XcSearchSettings, top: number): void {
     this.#removeRoom();
-    this.#keepInPlace(settings, top);
+    keepInPlace(settings, top, this.#areas());
     const moved = Math.round(settings.getBoundingClientRect().top - top);
     if (moved < 0) {
       this._header!.style.paddingBottom = `${-moved}px`;
@@ -317,7 +298,7 @@ export class XcToTab extends LitElement {
       const area = getComputedStyle(results).overflowY === 'visible' ? this._scroller : results;
       const end = area.getBoundingClientRect().bottom + moved - results.getBoundingClientRect().top + results.scrollTop;
       results.style.setProperty('--end', `${Math.ceil(end)}px`);
-      this.#keepInPlace(settings, top);
+      keepInPlace(settings, top, this.#areas());
     }
   }
 
@@ -341,7 +322,7 @@ export class XcToTab extends LitElement {
       this.#target = targetOf(this.value);
       this.#candidates = this.#target.ok ? findCandidates(this.#target.value, this.value.search) : [];
       this._shown = PAGE;
-      this._open = undefined;
+      this.#openRow.index = undefined;
       this.#spoken.follow(
         this.#target.ok ? this.#headingOf(this.#target.value, spokenInputOf(this.value, this.#target.value)) : '',
       );
@@ -482,11 +463,11 @@ export class XcToTab extends LitElement {
                 .value=${{ numerator: `${ratio.numerator}`, denominator: `${ratio.denominator}` }}
                 .error=${error}
                 .tolerance=${this.value.search.tolerance}
-                ?open=${index === this._open}
-                @xc-toggle=${(event: Event) => void this.#toggle(index, event)}
+                ?open=${index === this.#openRow.index}
+                @xc-toggle=${(event: Event) => void this.#openRow.toggle(index, event)}
                 @xc-play=${this.#onMenuPlay}
                 >${
-                  index === this._open
+                  index === this.#openRow.index
                     ? html`<xc-candidate-details .ratio=${ratio} .targets=${TARGETS}></xc-candidate-details>`
                     : nothing
                 }</xc-ratio-row

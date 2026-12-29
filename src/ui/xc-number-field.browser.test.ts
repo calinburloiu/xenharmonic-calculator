@@ -18,6 +18,7 @@ import '@fontsource-variable/archivo/standard.css';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
+import { alsoWithWiderText } from '../../tests/support/wider-text.ts';
 import type { XcNumberField, XcNumberFieldChange } from './xc-number-field.ts';
 import './xc-number-field.ts';
 
@@ -116,7 +117,10 @@ describe('xc-number-field', () => {
     await show({ value: '1200.12345', unit: '¢' }, { width: 264 });
 
     expect(fontSize()).toBeGreaterThan(20);
-    expect(input().scrollWidth).toBeLessThanOrEqual(input().clientWidth);
+    const problems = alsoWithWiderText(input(), () =>
+      input().scrollWidth > input().clientWidth ? ['the number is cut off'] : [],
+    );
+    expect(problems).toEqual([]);
   });
 
   it('is lower on a phone on its side while the keyboard is open', async () => {

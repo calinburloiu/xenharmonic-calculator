@@ -155,7 +155,7 @@ describe('the input of xc-to-tab (TO-1, TO-5)', () => {
 
     await expect.element(button('Send to Operations')).toBeVisible();
     const items = button(/^Send to/).elements();
-    expect(items.map((item) => item.ariaLabel)).toEqual(['Send to From Ratio', 'Send to Operations']);
+    expect(items.map((item) => item.ariaLabel)).toEqual(['Send to From Ratio', 'Send to Operations', 'Send to Chord']);
   });
 });
 
@@ -419,7 +419,7 @@ describe('an open candidate in xc-to-tab (TO-3)', () => {
     press(button('More…, 5/4'));
     await expect.element(button('Send to Operations')).toBeVisible();
     const items = button(/^Send to/).elements();
-    expect(items.map((item) => item.ariaLabel)).toEqual(['Send to From Ratio', 'Send to Operations']);
+    expect(items.map((item) => item.ariaLabel)).toEqual(['Send to From Ratio', 'Send to Operations', 'Send to Chord']);
 
     press(button('Send to Operations'));
 

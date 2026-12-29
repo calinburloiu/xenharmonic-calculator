@@ -18,6 +18,7 @@ import type { Page } from '@playwright/test';
 import { expect, storeState, test } from './fixtures.ts';
 
 const recentEdos = [5, 7, 12, 19, 22, 24, 31, 41, 53, 72];
+const ratios = [17, 18, 19, 20, 21, 22, 24, 26, 28].map((n) => ({ numerator: `${n}`, denominator: '16' }));
 
 /** The scrolling areas, the tab and the button that lead there, and a control in the area to start from. */
 const AREAS: readonly (readonly [name: string, hash: string, opener: string | undefined, last: string])[] = [
@@ -25,6 +26,8 @@ const AREAS: readonly (readonly [name: string, hash: string, opener: string | un
   ['To Ratio', '#/to', undefined, 'xc-to-tab li:last-child xc-size-button button'],
   ['an open candidate', '#/to', '5/4, error −13.7 cents', 'xc-candidate-details [aria-haspopup]'],
   ['Operations', '#/operations', undefined, 'xc-result-ratio .menu'],
+  ['Chord', '#/chord', undefined, 'xc-chord-tab li:last-child xc-size-button button'],
+  ['an open ratio of a chord', '#/chord', '28/16', 'xc-chord-tab li:last-child xc-ratio .menu'],
   ['the ratio menu', '#/from', 'Ratio menu', 'xc-ratio-sheet .targets button:last-child'],
   ['the unit sheet', '#/from', 'Interval size unit: cents', 'xc-unit-sheet li:last-child button'],
   ['the settings', '#/from', 'Settings', 'xc-settings-sheet .external'],
@@ -38,10 +41,10 @@ interface Focused {
   readonly cutOff: Readonly<Record<string, number>>;
 }
 
-/** With ten recent EDOs and larger text. */
+/** With ten recent EDOs, a chord and larger text. */
 async function open(page: Page, width: number, height: number, hash = ''): Promise<void> {
   await page.setViewportSize({ width, height });
-  await storeState(page, { settings: { unit: { kind: 'cents' }, recentEdos } });
+  await storeState(page, { settings: { unit: { kind: 'cents' }, recentEdos }, chord: { ratios } });
   await page.goto(`./${hash}`);
   await page.addStyleTag({ content: 'html { font-size: 135% }' });
 }
@@ -102,7 +105,7 @@ for (const [width, height] of [
       const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
       await open(page, width, height, hash);
       if (opener !== undefined) {
-        await press(page.getByRole('button', { name: opener }));
+        await press(page.getByRole('button', { name: opener }).first());
       }
       const wrong: Record<string, unknown> = {};
       const names = new Set<string>();

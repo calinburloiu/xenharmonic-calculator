@@ -22,6 +22,7 @@ type SolidIconName = 'play' | 'stop';
 export type IconName =
   | TabId
   | SolidIconName
+  | 'bin'
   | 'check'
   | 'chevron'
   | 'close'
@@ -65,6 +66,7 @@ const SOLID_ICONS: Record<SolidIconName, SVGTemplateResult> = {
 
 /** Drawn on 24×24. */
 const ICONS: Record<Exclude<IconName, TabId | SolidIconName>, SVGTemplateResult> = {
+  bin: svg`<path d="M4 7h16M10 4h4M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />`,
   check: svg`<path d="M4 12.5l5 5L20 6.5" />`,
   chevron: svg`<path d="M6 9l6 6 6-6" />`,
   close: svg`<path d="M6 6l12 12M18 6L6 18" />`,

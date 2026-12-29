@@ -15,11 +15,11 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-tab-bar` | Links to the four tabs: at the bottom, or in the toolbar where the app is wide | `current: TabId` | none, they are links |
 | `xc-unit-sheet` | Interval size unit. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-settings-sheet` | Base note, play mode, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
-| `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
-| `xc-ratio` | Editable ratio | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
+| `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs. `xc-chord-tab` has the method `showLast()`, for a ratio that was sent to it | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
+| `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
-| `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
+| `xc-ratio-row` | One line of a list, with a slot for its details: a candidate, or without `error` a ratio of a chord, which may be unfinished. Methods `play(mode)`, `show()`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, More… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
@@ -46,7 +46,7 @@ Rules:
   from outside to another value than the text has, when the sheet is shown again, and on Restore defaults. Showing
   `String(number)` for a valid text would turn `15.05` into `155` while it is typed.
 - `xc-open-unit` and `xc-open-settings` are fired by the button itself, so `event.composedPath()[0]` is the `opener` of
-  the sheet. So are `xc-toggle` and `xc-restore`, because `xc-to-tab` needs the place of the button.
+  the sheet. So are `xc-toggle` and `xc-restore`, because the tab needs the place of the button.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
 - `xc-send` is not stopped by anyone: `xc-app` handles it, and closes the sheet, because the history depends on the
@@ -82,19 +82,23 @@ Rules:
   `xc-ratio` has, it gets the smaller text and the two lines of the narrow variant. In one named `row`, which
   `xc-ratio-row` has around its line but not around its details, it follows the width of the list. How much room the
   other parts of the row need is written there in px: change it with them.
+- A component that keeps a state beside its `value`, as `xc-chord-tab` does, fires `xc-change` first and then changes
+  that state. So the parent renders first, and the next update of the component has both. The other way round, it would
+  render once with the new state and the old value.
 - `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
 - A click that puts something else under the pointer needs a `DoubleClickGuard`, from `src/ui/double-click.ts`: for
   500 ms, it ignores clicks in the place where the button was, and only there. The second click of a double click would
-  press what is there by then. `xc-sheet` has one for its opener, and `xc-to-tab` for the rows, **Search settings**,
-  **Restore defaults** and **Show 50 more**.
+  press what is there by then. `xc-sheet` has one for its opener, `xc-to-tab` for the rows, **Search settings**,
+  **Restore defaults** and **Show 50 more**, and `xc-chord-tab` for the rows, **Add ratio**, **Remove from chord** and
+  **Undo**.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
-- Play buttons, steppers, the button that opens a row, Copy in an open one, Search settings, and the primes, Sort and
-  Restore defaults in there prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
-  the box, and the keyboard closes. The app then scrolls to the box, away from what was tapped. Sort does so only while
-  the focus is outside it. `xc-segmented` doesn't do it by itself: its other users can replace the box that has the
-  focus.
+- Play buttons, steppers, the button that opens a row, Copy in an open candidate, Add ratio, Remove from chord, Undo,
+  Search settings, and the primes, Sort and Restore defaults in there prevent the default of `mousedown`. Otherwise
+  tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the box, away
+  from what was tapped. Sort does so only while the focus is outside it. `xc-segmented` doesn't do it by itself: its
+  other users can replace the box that has the focus.
 
 ## Context
 
@@ -266,15 +270,18 @@ browser's top layer, so they work inside any component.
 - **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part (`min-height:
   0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord ratio. In
   Operations, that is so only while the keyboard is open; otherwise the result scrolls with the rest. In Chord, the list
-  is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`.
+  is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`. Until there is a pane, Add ratio
+  also stays below the list while the keyboard is open, except under 88 px, and the second column of a wide app is empty.
 - While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
   `overflow: auto`. In To Ratio, it starts at the top again for another input, but not for another search setting: those
   are in that column.
-- **Opening a row in To Ratio** closes the one that was open, maybe above it. `xc-to-tab` scrolls by as much as that
-  moved the tapped line, so that it stays under the finger. Then it scrolls to the row as far as there is room, its line
-  first.
+- **Opening a row** closes the one that was open, maybe above it. `OpenRow`, from `src/ui/open-row.ts`, scrolls by as
+  much as that moved the tapped line, so that it stays under the finger. Then it scrolls to the row as far as there is
+  room, its line first.
+- In Chord, the focus may be in the row that closes. If it is in a number and another row opens, it goes to the numerator
+  there, so that the keyboard stays open. Otherwise it goes to the line that was tapped.
 - **Opening the search settings** scrolls to them as far as there is room, their button first. Without a valid input they
   are only hidden, so that they keep a text that is wrong. When they close while the focus is in them, it goes to their
   button.
@@ -318,7 +325,8 @@ browser's top layer, so they work inside any component.
   with the part of the page that is seen.
 - When the keyboard opens, closes or changes its height, `xc-app` calls `showLastBox`, which shows the last box that had
   the focus. The browser scrolls before the height changes, so without this the box can end up hidden. The focused
-  element isn't enough: when the keyboard closes, the box has already lost the focus.
+  element isn't enough: when the keyboard closes, the box has already lost the focus. If the box is in an open row of a
+  list, as in Chord, it shows the whole row, or as much as there is room for, but always the box.
 - When something else changes the visible height, such as the low bar that iOS shows with a hardware keyboard, `xc-app`
   calls `showFocusedBox`: a box that has the focus stays visible, and otherwise nothing scrolls.
 - While the keyboard is open, `--xc-safe-bottom` is 0, because the keyboard covers that edge of the screen.
