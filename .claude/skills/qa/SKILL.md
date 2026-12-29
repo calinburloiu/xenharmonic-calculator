@@ -27,26 +27,27 @@ prints its progress and each finding at once.
   rest, with the on-screen keyboard open and closed again, and after a tap on a control that is partly visible. A finding
   names an image: `main`, the PR, and what differs, in red. Look at it and decide whether the PR wants it. What has to be
   scrolled to at one size is compared only at the sizes that show it. `BASE=<branch>` compares with something else.
+- A tab or sheet that `main` doesn't have is reported as "new, not compared": the run only opens it, checks the console,
+  and saves its pictures.
+- `npm run qa -- overview` puts each tab and sheet at each size into one image: its sketch, then the app in both text
+  sizes and themes. The images are `test-results/qa/overview-*/overview.png`. Every run empties that folder.
+- What they cover is in `AREAS` in `tests/qa/screens.ts`. If something is missing there, that is a finding.
 - To narrow it down, add `--project=webkit`, or a part of the titles: `-g "320x640, text 135%, light unit sheet"`.
 - For your own checks, write tests in `tests/qa/local/`, which git ignores, and run `npm run qa -- local`. Don't write
   the matrix, the taps or the waiting yourself: `tests/qa/screens.ts` has them, and `openKeyboard`, which acts like the
   on-screen keyboard as a smaller window doesn't. The console is checked, too: any error or warning is a finding.
 
 ```ts
-import { pathToFileURL } from 'node:url';
-import { AREAS, compareImages, expect, forEachScreen, FULL_STATE, openArea, settled, storeState, test } from '../screens.ts';
+import { AREAS, expect, forEachScreen, FULL_STATE, openArea, settled, storeState, test } from '../screens.ts';
 
 forEachScreen((screen) => {
   test('unit sheet', async ({ page, press }, testInfo) => {
     await storeState(page, FULL_STATE); // or another part of the state
     await openArea(page, AREAS.find(({ name }) => name === 'unit sheet')!, screen, press);
-    const app = await page.screenshot({ path: testInfo.outputPath('app.png') }); // in test-results/qa/
+    await page.screenshot({ path: testInfo.outputPath('open.png') }); // in test-results/qa/
     await press(page.getByRole('button', { name: /^12-EDO/ })); // taps or clicks
     await settled(page); // instead of a fixed time
     await expect(page.getByRole('button', { name: 'Interval size unit: 12-EDO' })).toBeVisible();
-
-    await page.goto(pathToFileURL('docs/ux/sketches/unit-picker.html').href);
-    await compareImages(page, await page.screenshot(), app, testInfo.outputPath('beside-sketch.png'));
   });
 });
 ```
@@ -59,8 +60,9 @@ parts that run in parallel. Wait for its end or for a line of its output, never 
 Components that no tab uses yet are only on the component page, which the build leaves out: run `npm run dev` and open
 `/xenharmonic-calculator/dev/components.html`.
 
-Compare each screen with its sketch in `docs/ux/sketches/`, opened in the browser at the same size. Don't read the sketch
-files as text: they contain a font. If a sketch and a document disagree, the document is right.
+Compare each screen with its sketch in `docs/ux/sketches/`: the overviews have the main one, and for another state, open
+its sketch in the browser at the same size. Don't read the sketch files as text: they contain a font. If a sketch and a
+document disagree, the document is right.
 
 ## iPhone
 
@@ -132,3 +134,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - After Maestro types, the on-screen keyboard is away for a moment, and a swipe is undone when it comes back. Tap the box
   again and wait before you swipe.
 - In a Playwright script, drop the focus with `document.activeElement.blur()`. A click on `body` waits 30 s and fails.
+- To check that a focus ring is whole, sample the screenshot for its colour just inside its outer edge, on pills and round
+  buttons only in the middle of each side. Look at links on two lines by eye. Run the same test with a build that has the
+  bug, to see that it catches it.
+- Headless Firefox moves the focus on Meta+Tab, which a real Mac never passes to the page. Compare with `main` before you
+  report such a thing.
