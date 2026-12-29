@@ -82,6 +82,47 @@ describe('xc-ratio (RAT-1)', () => {
     await expect.element(page.getByRole('group', { name: 'First ratio' })).toBeInTheDocument();
   });
 
+  it('passes the focus on to the numerator, as soon as it has been rendered', async () => {
+    const { ratio } = await show('5/4');
+
+    ratio.focus();
+
+    expect(focusedElement()).toBe(numerator().element());
+  });
+
+  it.each([
+    ['numerator', numerator, true],
+    ['denominator', denominator, true],
+    ['menu button', () => button('Ratio menu'), false],
+  ])('knows whether it is typed in: the focus is in the %s', async (_, control, isTyping) => {
+    const { ratio } = await show('5/4');
+    expect(ratio.isTyping).toBe(false);
+
+    focus(control());
+
+    expect(ratio.isTyping).toBe(isTyping);
+  });
+
+  it.each([390, 200])('has room for a button of its parent at the lower left: %i px', async (width) => {
+    const { ratio } = await show('5/4', { width });
+    const lead = Object.assign(document.createElement('button'), { slot: 'lead', ariaLabel: 'Remove' });
+    lead.style.cssText = 'width: 44px; height: 44px; padding: 0; border: 0; margin: 0';
+    const before = rectOf(playButton());
+
+    ratio.append(lead);
+
+    const { left, right, top, bottom } = lead.getBoundingClientRect();
+    const play = rectOf(playButton());
+    const menu = rectOf(button('Ratio menu'));
+    expect(left).toBe(ratio.getBoundingClientRect().left);
+    expect(right).toBeLessThanOrEqual(play.left);
+    expect((top + bottom) / 2).toBeCloseTo((menu.top + menu.bottom) / 2, 0);
+    expect(play.top).toBe(before.top);
+    if (width === 390) {
+      expect(play.left).toBe(before.left);
+    }
+  });
+
   it('asks for a change with both numbers, as typed (RAT-6)', async () => {
     const { values } = await show('3/2');
 

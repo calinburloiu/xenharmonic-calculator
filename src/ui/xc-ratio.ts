@@ -46,7 +46,8 @@ const ERRORS: Record<NumberError, string> = {
 };
 
 /**
- * A ratio that can be edited, with its size, which plays it, and its menu. If it gets less height than it needs while
+ * A ratio that can be edited, with its size, which plays it, and its menu. A parent can add a button at the lower left,
+ * in the slot `lead`. If it gets less height than it needs while
  * the on-screen keyboard is open, its numbers scroll, and the line with the size stays.
  */
 @customElement('xc-ratio')
@@ -90,11 +91,17 @@ export class XcRatio extends LitElement {
         margin-top: 4px;
       }
 
-      .line > :first-child {
-        grid-column: 2;
+      ::slotted([slot='lead']) {
+        grid-area: 1 / 1;
+        justify-self: start;
+      }
+
+      .line > :not(slot, .menu) {
+        grid-area: 1 / 2;
       }
 
       .menu {
+        grid-area: 1 / 3;
         display: grid;
         place-items: center;
         justify-self: end;
@@ -113,12 +120,8 @@ export class XcRatio extends LitElement {
         }
 
         .line {
-          grid-template-columns: minmax(0, 1fr) 44px;
+          grid-template-columns: auto minmax(0, 1fr) 44px;
           justify-items: start;
-        }
-
-        .line > :first-child {
-          grid-column: 1;
         }
       }
 
@@ -160,6 +163,7 @@ export class XcRatio extends LitElement {
   @state()
   private _isKeyboardOpen = false;
 
+  @query('xc-stepper-field') private readonly _numerator!: XcStepperField;
   @query('#denominator') private readonly _denominator!: XcStepperField;
   /** Only while the ratio is valid. */
   @query('xc-size-button') private readonly _sizeButton!: XcSizeButton | null;
@@ -170,6 +174,23 @@ export class XcRatio extends LitElement {
 
   #change(changed: Partial<RatioText>): void {
     emit(this, 'xc-change', { value: { ...this.value, ...changed } });
+  }
+
+  /** The focus goes to the numerator. */
+  override focus(options?: FocusOptions): void {
+    this._numerator.focus(options);
+  }
+
+  /** Whether the focus is in one of the numbers. */
+  get isTyping(): boolean {
+    return this.renderRoot.querySelector('xc-stepper-field:focus-within') !== null;
+  }
+
+  /** Waits for the numerator, too, so that `focus` can be called right after it. */
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const isDone = await super.getUpdateComplete();
+    await this._numerator.updateComplete;
+    return isDone;
   }
 
   readonly #onNumeratorChange = (event: XcStepperFieldChange): void => {
@@ -243,6 +264,7 @@ export class XcRatio extends LitElement {
           ></xc-stepper-field>
         </div>
         <div class="line">
+          <slot name="lead"></slot>
           ${
             parsed.ok
               ? html`<xc-size-button .cents=${cents!} name=${speakRatio(parsed.value)}></xc-size-button>`

@@ -21,12 +21,12 @@ import { keyed } from 'lit/directives/keyed.js';
 import { quote, speakRatio } from '../core/format.ts';
 import { parsePastedRatio, parseRatioText, type RatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
-import { canBeInput } from '../core/limits.ts';
+import { canBeInput, MAX_CHORD_RATIOS } from '../core/limits.ts';
 import { audibility, baseFrequencyOf, chordFrequencies } from '../core/notes.ts';
 import { formatRatio, invert, normalize, reduce, type Ratio } from '../core/ratio.ts';
 import type { Settings, TabId } from '../core/state/app-state.ts';
 import type { ClipboardRead, PlayRequest } from '../platform/ports.ts';
-import { servicesContext, settingsContext, type Services } from './contexts.ts';
+import { chordFullContext, servicesContext, settingsContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
 import { pressEnd } from './last-input.ts';
 import { baseStyles, listStyles } from './styles.ts';
@@ -168,6 +168,10 @@ export class XcRatioSheet extends LitElement {
   @state()
   private _settings!: Settings;
 
+  @consume({ context: chordFullContext, subscribe: true })
+  @state()
+  private _isChordFull = false;
+
   @state() private _feedback: Feedback;
 
   @query('xc-sheet') private readonly _sheet!: XcSheet;
@@ -301,6 +305,8 @@ export class XcRatioSheet extends LitElement {
   }
 
   #renderTargets(ratio: Ratio | undefined, isTooLong: boolean): TemplateResult {
+    const isUnusable = ratio === undefined || isTooLong;
+    const isChordFull = this._isChordFull && this.targets.includes('chord');
     return html`
       <div class="send">
         <h3>Send to</h3>
@@ -311,7 +317,7 @@ export class XcRatioSheet extends LitElement {
               <button
                 type="button"
                 aria-label="Send to ${name}"
-                ?disabled=${ratio === undefined || isTooLong}
+                ?disabled=${isUnusable || (isChordFull && target === 'chord')}
                 @click=${() => emit(this, 'xc-send', { ratio, target })}
               >
                 ${name}
@@ -320,6 +326,11 @@ export class XcRatioSheet extends LitElement {
           })}
         </div>
         ${isTooLong ? html`<p class="note">Too long to send: over 60 digits.</p>` : nothing}
+        ${
+          isChordFull && !isUnusable
+            ? html`<p class="note">The chord has ${MAX_CHORD_RATIOS} ratios, which is the most it can have.</p>`
+            : nothing
+        }
       </div>
     `;
   }

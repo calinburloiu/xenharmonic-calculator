@@ -497,6 +497,7 @@ describe('the menu of a read-only ratio (RAT-8)', () => {
 
 describe('Send to (RAT-7)', () => {
   const TOO_LONG = 'Too long to send: over 60 digits.';
+  const FULL = 'The chord has 32 ratios, which is the most it can have.';
 
   it('has a button for each target, and asks to send the ratio as typed', async () => {
     const { sheet } = await open('6/4', ['from', 'operations']);
@@ -539,4 +540,29 @@ describe('Send to (RAT-7)', () => {
       await expect.element(page.getByText(TOO_LONG)).toBeVisible();
     },
   );
+
+  it('is disabled for a chord that is full, and says so (CHD-1)', async () => {
+    const { fillChord } = await open('6/4', ['from', 'chord']);
+    await expect.element(button('Send to Chord')).toBeEnabled();
+    expect(page.getByText(FULL).elements()).toEqual([]);
+
+    fillChord();
+
+    await expect.element(button('Send to Chord')).toBeDisabled();
+    await expect.element(button('Send to From Ratio')).toBeEnabled();
+    await expect.element(page.getByText(FULL)).toBeVisible();
+  });
+
+  it.each([
+    ['a ratio that can not be sent anywhere', `4/${DIGITS_61}`, ['from', 'chord'], TOO_LONG],
+    ['a ratio that is not valid', '5/', ['from', 'chord'], undefined],
+    ['a menu that does not offer the chord', '6/4', ['from'], undefined],
+  ] as const)('does not mention the full chord for %s', async (_, text, targets, note) => {
+    const { fillChord } = await open(text, targets);
+
+    fillChord();
+
+    await expect.poll(() => page.getByText(TOO_LONG).elements()).toHaveLength(note === undefined ? 0 : 1);
+    expect(page.getByText(FULL).elements()).toEqual([]);
+  });
 });
