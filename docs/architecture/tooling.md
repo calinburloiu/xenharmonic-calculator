@@ -201,8 +201,8 @@ The jobs of `ci.yml` do the same as `npm run check`, in parallel, in about 3 min
   repository settings, Pages with the source "GitHub Actions".
 - Every job has `timeout-minutes`, far above its usual time, so that a hanging test fails.
 - **CI doesn't build the iPhone app.** That happens on a Mac, with `npm run ios:run`: during QA, and before the merge of
-  any PR that changes `ios/`, `capacitor.config.ts`, `package-lock.json`, `src/platform/` or `vite.config.ts`, also if it
-  needs no QA.
+  any PR that changes `ios/`, `capacitor.config.ts`, `package.json`, `package-lock.json`, `scripts/ios.sh`,
+  `src/app/main.ts`, `src/platform/` or `vite.config.ts`, also if it needs no QA.
 
 ## Testing the iPhone app
 

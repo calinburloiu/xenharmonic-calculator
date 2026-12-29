@@ -56,7 +56,9 @@ with the reason not to change the code. The agent who opened a thread resolves i
 ## Merging
 
 Only the Manager merges, by squash, once all of these hold for the latest commit: CI is green, the Reviewer approved,
-no thread is unresolved, and QA passed or the Manager's comment says that no QA is needed.
+no thread is unresolved, and QA passed or the Manager's comment says that no QA is needed. If the PR changes a file that
+only a build of the iPhone app can check (`docs/architecture/tooling.md`, "CI", lists them), QA or the Manager has also
+run `npm run ios:run` on a Mac, and said so on the PR.
 
 Rounds are limited (see `code-factory`). After an approval with only nits left, or once a limit is reached, the Manager
 checks the last commits itself, resolves the threads that are left, and says in a `[Manager]` comment what it checked and
