@@ -71,7 +71,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - To test in mobile Safari, open the page with `xcrun simctl openurl xc-qa <localhost URL>`, then use a Maestro flow with
   `appId: com.apple.mobilesafari`. To close all tabs, `longPressOn` the tab button, then `tapOn: "Close All .* Tabs"`
   twice: the second one confirms.
-- Before a screenshot with the keyboard, use `waitForAnimationToEnd`. Screenshots of a phone on its side are stored turned.
+- Before a screenshot with the keyboard, use `waitForAnimationToEnd`. Screenshots of a phone on its side
+  carry their orientation and are shown upright: don't turn them.
 - `launchApp` with `clearState` installs the app again under a new path, so change installed files only after it.
 - To test zoom in Safari without a pinch, serve a copy of the build with `initial-scale=2` in its viewport tag.
 - If `xc-qa` shows only a low bar instead of the on-screen keyboard, it thinks that a hardware keyboard is attached, and
@@ -83,7 +84,7 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   `tests/e2e/fixtures.ts` does.
 - For 500 ms after a sheet opens, it ignores clicks where its opener is, against double clicks. Wait before tapping there.
 - `vite preview` refuses a second server for the project. Serve a copy of the build with `python3 -I -m http.server`, in a
-  folder named `xenharmonic-calculator/`.
+  folder named `xenharmonic-calculator/`. The web build is in `dist/web/`.
 - `forcedColors` in Playwright changes the colors only in Chromium, although WebKit matches the media query.
 - On the component page, Maestro's `tapOn` by name takes the first match. Tap by point to reach a particular state.
 - In a Maestro flow, tapping a box that already has the focus doesn't select its content, so `inputText` appends.
@@ -98,3 +99,6 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - A Maestro flow that waits in `evalScript` still counts as running. Start the next one only when its process has ended.
 - Taps sent straight to Maestro's driver use the points of the screen as it is turned, 844×390 on its side. For a double
   tap, send one after the other: of two at once, the second is refused.
+- After Maestro types, the on-screen keyboard is away for a moment, and a swipe is undone when it comes back. Tap the box
+  again and wait before you swipe.
+- In a Playwright script, drop the focus with `document.activeElement.blur()`. A click on `body` waits 30 s and fails.
