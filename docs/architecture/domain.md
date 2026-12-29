@@ -35,6 +35,8 @@ export function bitLength(n: bigint): number; // also for the sizes below
 ## Sizes: `interval-size.ts`
 
 ```ts
+/** In cents. Smaller differences between calculated sizes are rounding errors. */
+export const PRECISION = 1e-9;
 export function centsOf(r: Ratio): number;
 export interface EdoSize {
   readonly steps: number;
@@ -191,7 +193,7 @@ calculated from the two ratios with `centsOf`, so it is never 0 and has the righ
 | `531441/524288` (23.5¢) | 15 | `49/48` +12.2, `50/49` +11.5, `55/54` +8.3, `56/55` +7.7, `64/63` +3.8 | `78/77` −1.1, `81/80` −2.0, `66/65` +3.0 |
 
 Measured in WebKit, Chromium and Firefox on an Apple silicon Mac: 0.1 ms with the defaults, at most 14 ms in the worst
-case (all 11 primes, maximum 10000, ±100¢: up to 19,891 candidates). So it runs on every key press, on the main
+case (all 11 primes, maximum 10000, ±100¢: about 19,900 candidates). So it runs on every key press, on the main
 thread, without a Web Worker.
 
 ## Chords: `chord.ts`
