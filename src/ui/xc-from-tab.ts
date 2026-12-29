@@ -16,14 +16,19 @@
 
 import { consume } from '@lit/context';
 import { css, html, LitElement } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { parseRatioText } from '../core/input.ts';
 import type { AppState } from '../core/state/app-state.ts';
-import { keyboardContext } from './contexts.ts';
+import { keyboardContext, servicesContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
-import { baseStyles, tabStyles, VERY_LOW, WIDE } from './styles.ts';
+import { ignoreHeldEnter } from './held-enter.ts';
+import { baseStyles, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
 import './xc-factorization.ts';
+import './xc-icon.ts';
+import './xc-interval-names.ts';
+import './xc-name-search-sheet.ts';
+import type { XcNameSearchSheet, XcNameSearchSheetChange, XcNameSearchSheetSelect } from './xc-name-search-sheet.ts';
 import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
 
@@ -41,9 +46,46 @@ export class XcFromTab extends LitElement {
         gap: 20px;
       }
 
+      .input,
+      .results {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: 16px;
+      }
+
       p {
         margin: 0;
         color: var(--xc-ink-2);
+      }
+
+      .find {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--xc-touch);
+        padding: 4px 14px;
+        background: var(--xc-control);
+        font-weight: 600;
+        line-height: 1.15;
+      }
+
+      .find:disabled {
+        opacity: 0.4;
+      }
+
+      /* Hidden only from the eye: the search may close while the keyboard is open, and the focus returns here */
+      @container app ${VERY_LOW} {
+        .keyboard .input {
+          position: relative;
+        }
+
+        .keyboard .find {
+          ${VISUALLY_HIDDEN}
+          min-height: 0;
+          padding: 0;
+        }
       }
 
       @container app ${WIDE} {
@@ -69,6 +111,7 @@ export class XcFromTab extends LitElement {
           .keyboard .input {
             display: flex;
             flex-direction: column;
+            gap: 0;
             min-height: 0;
           }
 
@@ -86,9 +129,27 @@ export class XcFromTab extends LitElement {
   @state()
   private _isKeyboardOpen = false;
 
+  @consume({ context: servicesContext })
+  private _services!: Services;
+
+  @query('xc-name-search-sheet') private readonly _search!: XcNameSearchSheet;
+
   readonly #onRatioChange = (event: XcRatioChange): void => {
     event.stopPropagation(); // the change of this tab is another one
     emit(this, 'xc-change', { value: { ...this.value, ratio: event.detail.value } });
+  };
+
+  readonly #openSearch = (event: Event): void => this._search.show(event.currentTarget as HTMLElement);
+
+  readonly #onSearchChange = (event: XcNameSearchSheetChange): void => {
+    event.stopPropagation();
+    emit(this, 'xc-change', { value: { ...this.value, nameSearch: event.detail.value } });
+  };
+
+  readonly #onSelect = (event: XcNameSearchSheetSelect): void => {
+    const { numerator, denominator } = event.detail.ratio;
+    const ratio = { numerator: `${numerator}`, denominator: `${denominator}` };
+    emit(this, 'xc-change', { value: { ...this.value, ratio } });
   };
 
   override render() {
@@ -98,16 +159,34 @@ export class XcFromTab extends LitElement {
         <div class="columns">
           <div class="input">
             <xc-ratio .value=${this.value.ratio} @xc-change=${this.#onRatioChange}></xc-ratio>
+            <button
+              type="button"
+              class="find"
+              aria-haspopup="dialog"
+              ?disabled=${this._services.names === undefined}
+              @keydown=${ignoreHeldEnter}
+              @click=${this.#openSearch}
+            >
+              <xc-icon name="search"></xc-icon>Find an interval by name
+            </button>
           </div>
           <div class="results">
             ${
               ratio.ok
-                ? html`<xc-factorization .ratio=${ratio.value}></xc-factorization>`
-                : html`<p>Prime factors appear when the ratio is valid.</p>`
+                ? html`
+                    <xc-factorization .ratio=${ratio.value}></xc-factorization>
+                    <xc-interval-names .ratio=${ratio.value}></xc-interval-names>
+                  `
+                : html`<p>Prime factors and names appear when the ratio is valid.</p>`
             }
           </div>
         </div>
       </div>
+      <xc-name-search-sheet
+        .query=${this.value.nameSearch}
+        @xc-change=${this.#onSearchChange}
+        @xc-select=${this.#onSelect}
+      ></xc-name-search-sheet>
     `;
   }
 }

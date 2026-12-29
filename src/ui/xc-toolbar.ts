@@ -58,12 +58,17 @@ export class XcToolbar extends LitElement {
         display: flex;
         flex: none;
         align-items: center;
+        justify-content: center;
         gap: 4px;
+        min-width: var(--xc-touch);
         min-height: var(--xc-touch);
-        margin-left: auto;
         padding: 0 10px;
         font-weight: 600;
         white-space: nowrap;
+      }
+
+      .unit {
+        margin-left: auto;
       }
 
       /* Inside the button: outside, the window would cut the ring off */
@@ -119,8 +124,9 @@ export class XcToolbar extends LitElement {
     this._heading.focus();
   }
 
-  /** Comes from the button itself, because the focus returns there when the sheet closes. */
+  /** Both come from the button itself, because the focus returns there when the sheet closes. */
   readonly #openUnit = (event: Event): void => emit(event.currentTarget!, 'xc-open-unit');
+  readonly #openSettings = (event: Event): void => emit(event.currentTarget!, 'xc-open-settings');
 
   override render() {
     const unit = unitName(this._settings.unit);
@@ -131,12 +137,22 @@ export class XcToolbar extends LitElement {
         <h1 tabindex="-1">${this.heading}</h1>
         <button
           type="button"
+          class="unit"
           aria-label="Interval size unit: ${unit}"
           aria-haspopup="dialog"
           @keydown=${ignoreHeldEnter}
           @click=${this.#openUnit}
         >
           ${unit}<xc-icon name="chevron"></xc-icon>
+        </button>
+        <button
+          type="button"
+          aria-label="Settings"
+          aria-haspopup="dialog"
+          @keydown=${ignoreHeldEnter}
+          @click=${this.#openSettings}
+        >
+          <xc-icon name="settings"></xc-icon>
         </button>
       </header>
     `;

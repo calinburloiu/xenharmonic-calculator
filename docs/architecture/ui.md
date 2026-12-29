@@ -14,7 +14,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-toolbar` | Tab name, unit button, settings button, and a slot for the tabs. Method `focusHeading()` | `heading` | `xc-open-unit`, `xc-open-settings` |
 | `xc-tab-bar` | Links to the four tabs: at the bottom, or in the toolbar where the app is wide | `current: TabId` | none, they are links |
 | `xc-unit-sheet` | Interval size unit. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
-| `xc-settings-sheet` | Base note, play mode, about | `settings` | `xc-change` `{ value: Settings }` |
+| `xc-settings-sheet` | Base note, play mode, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio; one line while the keyboard is open | `ratio: Ratio`, `label`, `targets: TabId[]` | |
@@ -24,14 +24,14 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio` | |
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±`. `focus()` goes to the box | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
-| `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button | `value: string`, `label`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
+| `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button. `select()` goes to the box and selects its text | `value: string`, `label`, `label-hidden`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group | `options`, `value`, `label` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio: Ratio` | |
 | `xc-interval-names` | Names, with the wiki link | `ratio` | |
-| `xc-name-search-sheet` | Find an interval by name | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
+| `xc-name-search-sheet` | Find an interval by name. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }` |
 | `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, one line that also has `+` (Add ratio) | `ratios`, `error?` | `xc-add` |
-| `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading` | `xc-sheet-open`, `xc-sheet-close` |
+| `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading`, `tall` | `xc-sheet-open`, `xc-sheet-close` |
 | `xc-icon` | Inline SVG | `name` | |
 
 Rules:
@@ -225,6 +225,14 @@ browser's top layer, so they work inside any component.
   do it as well, or the sound starts and stops all the time.
 - A sheet always opens at the top. Browsers bring back the old scroll position of a dialog, so `show` resets it, after
   `showModal()`: a closed dialog can't be scrolled.
+- With `tall`, the sheet is as tall as the screen allows, whatever is in it, so that it doesn't jump while the user
+  types. Its content then fills it and scrolls in parts: in `xc-name-search-sheet`, only the list. While the keyboard is
+  open on a phone on its side, it is also as wide as the app.
+- `xc-name-search-sheet` moves the focus on from Close to its field in the same step, still inside the tap. Otherwise
+  iOS doesn't open the keyboard. It has rows only while it is open, because an empty field lists every interval.
+  `content-visibility: auto` would draw them faster, but their heights then change while the list scrolls.
+- The list of `xc-name-search-sheet` has a margin, a padding and a `scroll-padding`, which give room to the focus rings
+  of its rows, also at its edges. Firefox doesn't scroll to a focused row that is partly visible, so the list does.
 - The dialog also covers the part of the window behind the keyboard. Only its grid row, in which the sheet stands, is
   `--xc-visible-height` high, so the sheet ends above the keyboard.
 

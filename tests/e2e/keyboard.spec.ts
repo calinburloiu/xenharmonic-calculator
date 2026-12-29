@@ -81,6 +81,46 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
     });
   }
 
+  for (const [where, width, height, reported, hasRoomForRow] of [
+    ['app', 390, 844, 474, true],
+    ['Safari', 390, 699, 395, true],
+    ['app, on its side', 844, 390, 151, true],
+    ['Safari, on its side', 844, 326, 87, true],
+    ['Safari, turned while typing', 844, 326, 41, false],
+    ['small phone on its side', 568, 320, 120, true],
+  ] as const) {
+    test(`${where}: the field of the name search and the first interval stay visible (FROM-4)`, async ({
+      page,
+      press,
+    }) => {
+      const visible = Math.max(reported, 51);
+      const field = page.getByRole('textbox', { name: 'Interval name' });
+      const rows = page.locator('xc-name-search-sheet li button');
+      await page.setViewportSize({ width, height });
+      await page.goto('./');
+      await press(page.getByRole('button', { name: 'Find an interval by name' }));
+      await openKeyboard(page, reported);
+
+      await field.fill('second');
+
+      await expectAbove(field, visible);
+      await expectAbove(close(page), visible);
+      if (hasRoomForRow) {
+        await expectAbove(rows.first(), visible);
+        await expectAbove(page.getByRole('status'), visible);
+      }
+      await rows.last().scrollIntoViewIfNeeded();
+      await expectAbove(field, visible); // only the list scrolls
+      if (hasRoomForRow) {
+        await expectAbove(rows.last(), visible);
+      }
+
+      await closeKeyboard(page);
+      await expect(page.getByRole('heading', { name: 'Find an interval by name' })).toBeInViewport({ ratio: 1 });
+      await expect(field).toBeInViewport({ ratio: 1 });
+    });
+  }
+
   // With a hardware keyboard, iOS shows only a low bar at the bottom. It isn't an on-screen keyboard
   for (const [width, height, visible] of [
     [844, 390, 335],

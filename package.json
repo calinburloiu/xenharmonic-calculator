@@ -1,6 +1,6 @@
 {
   "name": "xenharmonic-calculator",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "A pocket calculator for composers of microtonal music",
   "private": true,
   "license": "Apache-2.0",

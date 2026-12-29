@@ -19,7 +19,8 @@ file of its own (`NAME-5`), and never becomes part of a JavaScript bundle:
   the app, so it works offline on every target.
 - It never gets the Apache header: the header rule covers only TypeScript files outside `data/`. The JSON carries its
   source, revision, license and changes itself.
-- Tests that need names invent them. Those that need the real ones read the file.
+- Tests that need names invent them, as `NAMES` in `tests/support/contexts.ts` does. Those that need the real ones read
+  the file.
 
 ## Generated file
 

@@ -19,6 +19,8 @@ import { provideContexts } from '../tests/support/contexts.ts';
 import type { ComponentState } from './component-state.ts';
 import { factorizationStates } from './xc-factorization.ts';
 import { fractionStates } from './xc-fraction.ts';
+import { intervalNamesStates } from './xc-interval-names.ts';
+import { nameSearchSheetStates } from './xc-name-search-sheet.ts';
 import { ratioStates } from './xc-ratio.ts';
 import { ratioSheetStates } from './xc-ratio-sheet.ts';
 import { rulerStates } from './xc-ruler.ts';
@@ -31,6 +33,8 @@ const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
   'xc-ruler': rulerStates,
   'xc-fraction': fractionStates,
   'xc-factorization': factorizationStates,
+  'xc-interval-names': intervalNamesStates,
+  'xc-name-search-sheet': nameSearchSheetStates,
 };
 
 const app = document.querySelector('xc-app')!;

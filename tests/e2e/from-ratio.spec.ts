@@ -15,7 +15,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { expect, openKeyboard, test } from './fixtures.ts';
+import { closeKeyboard, expect, openKeyboard, test } from './fixtures.ts';
 
 const numerator = (page: Page) => page.getByRole('textbox', { name: 'Numerator' });
 const denominator = (page: Page) => page.getByRole('textbox', { name: 'Denominator' });
@@ -72,7 +72,7 @@ test('the prime factors follow what is typed, also where a number is too hard to
   await expect(line('60-digit number = 2 to the power of 3 · 7 · 59-digit number (not factored)')).toBeAttached();
 
   await numerator(page).fill('');
-  await expect(line('Prime factors appear when the ratio is valid.')).toBeVisible();
+  await expect(line('Prime factors and names appear when the ratio is valid.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Prime factors' })).toBeHidden();
 });
 
@@ -125,16 +125,14 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
   }
 });
 
-test('the keyboard is open on a phone on its side: the prime factors scroll by themselves (PLT-5)', async ({
-  page,
-}) => {
+test('the keyboard is open on a phone on its side: the results scroll by themselves (PLT-5)', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 326 });
   await page.goto('./');
   await numerator(page).fill('9'.repeat(60));
   await denominator(page).fill('8'.repeat(60));
   await openKeyboard(page, 91);
-  const lastLine = page.locator('xc-factorization p').last();
-  const isAtEnd = () => lastLine.evaluate((line) => line.getBoundingClientRect().bottom <= 91 + 1);
+  const link = page.getByRole('link', { name: /on the Xenharmonic Wiki$/ }); // is the last of them
+  const isAtEnd = () => link.evaluate((link) => link.getBoundingClientRect().bottom <= 91 + 1);
   await expect.poll(() => isVisibleAbove(denominator(page), 91)).toBe(true);
   expect(await isAtEnd()).toBe(false);
 
@@ -143,6 +141,24 @@ test('the keyboard is open on a phone on its side: the prime factors scroll by t
   expect(await isAtEnd()).toBe(true);
   expect(await isVisibleAbove(denominator(page), 91)).toBe(true);
   expect(await isVisibleAbove(size(page), 91)).toBe(true);
+});
+
+test('on its side, the focus returns to the search button, which has no room while the keyboard is open (FROM-4)', async ({
+  page,
+  press,
+}) => {
+  const button = page.getByRole('button', { name: 'Find an interval by name' });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('./');
+  await press(button);
+  await openKeyboard(page, 155);
+  await press(page.getByRole('button', { name: 'Close' }));
+
+  await expect(button).toBeFocused();
+  expect((await button.boundingBox())!.height).toBeLessThanOrEqual(1);
+
+  await closeKeyboard(page);
+  await expect(button).toBeInViewport({ ratio: 1 });
 });
 
 for (const [width, height, column] of [

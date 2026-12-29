@@ -19,7 +19,19 @@ import { customElement, property } from 'lit/decorators.js';
 import type { TabId } from '../core/state/app-state.ts';
 
 type SolidIconName = 'play' | 'stop';
-export type IconName = TabId | SolidIconName | 'check' | 'chevron' | 'close' | 'menu' | 'minus' | 'plus' | 'warning';
+export type IconName =
+  | TabId
+  | SolidIconName
+  | 'check'
+  | 'chevron'
+  | 'close'
+  | 'external'
+  | 'menu'
+  | 'minus'
+  | 'plus'
+  | 'search'
+  | 'settings'
+  | 'warning';
 
 /** Drawn on 28×24. */
 const TAB_ICONS: Record<TabId, SVGTemplateResult> = {
@@ -55,9 +67,15 @@ const ICONS: Record<Exclude<IconName, TabId | SolidIconName>, SVGTemplateResult>
   check: svg`<path d="M4 12.5l5 5L20 6.5" />`,
   chevron: svg`<path d="M6 9l6 6 6-6" />`,
   close: svg`<path d="M6 6l12 12M18 6L6 18" />`,
+  external: svg`<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8 8" />`,
   menu: svg`<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4" />`,
   minus: svg`<path d="M5 12h14" />`,
   plus: svg`<path d="M5 12h14M12 5v14" />`,
+  search: svg`<circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" />`,
+  settings: svg`
+    <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+    <circle cx="16" cy="7" r="3" />
+    <circle cx="8" cy="17" r="3" />`,
   warning: svg`<path d="M12 3.5L22 20H2z" /><path d="M12 10v4.5M12 17.2h.01" />`,
 };
 

@@ -15,7 +15,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { showLastBox } from './show-box.ts';
 import type { XcTextField, XcTextFieldChange } from './xc-text-field.ts';
 import './xc-text-field.ts';
@@ -39,6 +39,23 @@ describe('xc-text-field', () => {
     await expect.element(box()).toHaveAttribute('placeholder', '200 to 1000');
     await expect.element(box()).toHaveAttribute('inputmode', 'decimal');
     await expect.element(page.getByText('A4 in Hz')).toBeVisible();
+  });
+
+  it('can keep its label for screen readers only', async () => {
+    const field = await show({ isLabelHidden: true });
+
+    await expect.element(box()).toBeVisible();
+    expect(field.shadowRoot!.querySelector('label')!.getBoundingClientRect().height).toBeLessThanOrEqual(1);
+    expect(field.offsetHeight).toBe((box().element() as HTMLElement).offsetHeight);
+  });
+
+  it('takes the focus with its text selected, so that typing replaces it', async () => {
+    const field = await show({ value: '440' });
+
+    field.select();
+    await userEvent.keyboard('5');
+
+    await expect.element(box()).toHaveValue('5');
   });
 
   it('asks for a change with what is typed, valid or not', async () => {

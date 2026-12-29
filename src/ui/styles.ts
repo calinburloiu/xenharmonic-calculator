@@ -72,6 +72,21 @@ export const listStyles = css`
   }
 `;
 
+/** Links in the content. One that stands alone has the class `external`, and its icon after the text. */
+export const linkStyles = css`
+  a {
+    color: var(--xc-accent);
+    text-underline-offset: 3px;
+  }
+
+  .external {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--xc-touch);
+  }
+`;
+
 /** Sizes of the app, for `@container app`: see "Layout" in docs/ux/README.md. */
 export const WIDE = css`((width >= 840px) or ((width >= 640px) and (height < 440px)))`;
 export const LOW = css`(height < 440px)`;

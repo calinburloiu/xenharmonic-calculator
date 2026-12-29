@@ -314,6 +314,6 @@ for (const [width, height] of [
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
-    expect(await overflowOf(page.locator('xc-sheet .content'))).toBeLessThanOrEqual(0);
+    expect(await overflowOf(page.locator('xc-unit-sheet .content'))).toBeLessThanOrEqual(0);
   });
 }

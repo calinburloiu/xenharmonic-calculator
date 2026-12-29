@@ -68,29 +68,35 @@ describe('xc-toolbar', () => {
     await expect.element(edo).toHaveTextContent('31-EDO');
   });
 
-  it('asks to open the unit sheet, and the button is what asks', async () => {
-    show('From Ratio');
-    const button = page.getByRole('button', { name: 'Interval size unit: Cents' });
-    await expect.element(button).toBeVisible();
-    const onOpenUnit = vi.fn((event: Event) => event.composedPath()[0]);
-    document.body.addEventListener('xc-open-unit', onOpenUnit, { once: true });
+  describe.each([
+    ['Interval size unit: Cents', 'xc-open-unit'],
+    ['Settings', 'xc-open-settings'],
+  ])('the button "%s"', (name, type) => {
+    const button = page.getByRole('button', { name, exact: true });
 
-    (button.element() as HTMLElement).click();
+    it('asks to open its sheet, and is itself what asks', async () => {
+      show('From Ratio');
+      await expect.element(button).toBeVisible();
+      await expect.element(button).toHaveAttribute('aria-haspopup', 'dialog');
+      const onOpen = vi.fn((event: Event) => event.composedPath()[0]);
+      document.body.addEventListener(type, onOpen, { once: true });
 
-    expect(onOpenUnit).toHaveReturnedWith(button.element());
-  });
+      (button.element() as HTMLElement).click();
 
-  it.each([
-    ['Enter', true, false],
-    ['Enter', false, true],
-    ['Tab', true, true],
-  ])('lets the unit button handle %s, with repeat %s: %s', async (key, repeat, isHandled) => {
-    show('From Ratio');
-    const button = page.getByRole('button', { name: 'Interval size unit: Cents' });
-    await expect.element(button).toBeVisible();
+      expect(onOpen).toHaveReturnedWith(button.element());
+    });
 
-    const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, composed: true, cancelable: true });
+    it.each([
+      ['Enter', true, false],
+      ['Enter', false, true],
+      ['Tab', true, true],
+    ])('handles %s, with repeat %s: %s', async (key, repeat, isHandled) => {
+      show('From Ratio');
+      await expect.element(button).toBeVisible();
 
-    expect(button.element().dispatchEvent(event)).toBe(isHandled);
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, composed: true, cancelable: true });
+
+      expect(button.element().dispatchEvent(event)).toBe(isHandled);
+    });
   });
 });

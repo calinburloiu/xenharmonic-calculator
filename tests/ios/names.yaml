@@ -1,0 +1,42 @@
+# An interval is found by its name while the on-screen keyboard is open, upright and with the phone on its side, and a
+# link opens the browser without changing the app (FROM-3, FROM-4, NAME-4, NAME-5). The names have another license than
+# the code, so none is written here.
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Find an interval by name"
+- assertVisible: "426 intervals"
+- inputText: "third" # without a tap: the field has the focus
+- assertVisible: "67 intervals"
+- waitForAnimationToEnd
+- takeScreenshot: names-search
+- tapOn: "26/25, .*, 67\\.9 cents"
+- assertVisible: "Play 26/25, 67\\.9 cents"
+- assertVisible: "26/25 on the Xenharmonic Wiki"
+- waitForAnimationToEnd
+- takeScreenshot: names-found
+- setOrientation: LANDSCAPE_LEFT
+- tapOn: "Find an interval by name"
+- assertVisible: "67 intervals" # the text is kept
+- waitForAnimationToEnd
+- takeScreenshot: names-search-on-its-side
+- inputText: "zzz" # replaces the text, which is selected
+- assertVisible: "No interval is named “zzz”\\. Try a shorter word\\."
+- tapOn: "Close"
+- setOrientation: PORTRAIT
+- tapOn: "Settings"
+- assertVisible: "About"
+- waitForAnimationToEnd
+- takeScreenshot: names-credits
+- tapOn: "CC BY-NC-SA 4\\.0"
+- extendedWaitUntil:
+    notVisible: "About"
+    timeout: 10000
+- takeScreenshot: names-browser
+- launchApp:
+    stopApp: false
+- assertVisible: "About" # the app is as it was
+- tapOn: "Close"
+- assertVisible: "Play 26/25, 67\\.9 cents"

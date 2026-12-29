@@ -157,6 +157,21 @@ describe('xc-app', () => {
     await expect.poll(() => back).toHaveBeenCalledTimes(1); // leaves the history entry of the sheet
   });
 
+  it('opens the settings, and the focus returns to their button', async () => {
+    vi.spyOn(history, 'back').mockReturnValue(); // see docs/architecture/tooling.md#tests
+    await start('from');
+    const button = page.getByRole('button', { name: 'Settings' });
+    await expect.element(button).toBeVisible();
+    const element = button.element() as HTMLElement;
+
+    element.click();
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    (page.getByRole('button', { name: 'Close' }).element() as HTMLElement).click();
+
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(focusedElement()).toBe(element);
+  });
+
   it('stops following the address when it is removed', async () => {
     const { store } = await start('from');
     document.body.replaceChildren();

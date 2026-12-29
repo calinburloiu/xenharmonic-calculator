@@ -154,14 +154,15 @@ for (const [width, height] of [
   });
 
   for (const colorScheme of ['light', 'dark'] as const) {
-    test(`${width}×${height}, ${colorScheme}: the focus ring is inside the tabs and the unit button and stands out`, async ({
+    test(`${width}×${height}, ${colorScheme}: the focus ring is inside the tabs and the buttons of the toolbar, and stands out`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
       await open(page, width, height, '100%');
 
       const links = TABS.map((name) => page.getByRole('link', { name }));
-      for (const control of [...links, page.getByRole('button', { name: 'Interval size unit' })]) {
+      const buttons = ['Interval size unit', 'Settings'].map((name) => page.getByRole('button', { name }));
+      for (const control of [...links, ...buttons]) {
         await control.focus();
         const ring = await control.evaluate((element) => {
           const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(element);

@@ -106,6 +106,17 @@ export class XcSheet extends LitElement {
         overflow: auto;
       }
 
+      :host([tall]) section {
+        height: calc(100% - var(--xc-safe-top) - 8px);
+        padding-bottom: 0;
+      }
+
+      :host([tall]) .content {
+        grid-template-rows: minmax(0, 1fr);
+        align-content: stretch;
+        overflow: clip;
+      }
+
       @media (prefers-reduced-motion: no-preference) {
         section {
           animation: slide-in 200ms ease-out;
@@ -128,6 +139,11 @@ export class XcSheet extends LitElement {
           max-height: min(720px, 100% - 48px);
           padding: 8px 16px 16px;
           border-radius: var(--xc-r-sheet);
+        }
+
+        :host([tall]) section {
+          height: 100%;
+          padding-bottom: 8px;
         }
       }
 
@@ -163,11 +179,20 @@ export class XcSheet extends LitElement {
         .keyboard .content {
           grid-area: 1 / 1;
         }
+
+        :host([tall]) .keyboard {
+          width: 100%;
+          height: 100%;
+          padding: 6px max(16px, var(--xc-safe-right)) 0 max(16px, var(--xc-safe-left));
+          border-radius: 0;
+        }
       }
     `,
   ];
 
   @property() heading = '';
+  /** As tall as the screen allows, whatever is in it. Then the content doesn't scroll as a whole, only parts of it. */
+  @property({ type: Boolean, reflect: true }) tall = false;
 
   @consume({ context: keyboardContext, subscribe: true })
   @state()
