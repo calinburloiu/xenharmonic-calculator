@@ -27,8 +27,8 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
   the user types.
 - With 32 ratios, **Add ratio** is unavailable and reads `32 ratios is the most`. So is `+`, with that text as its
   label.
-- **Remove** puts a row in the ratio's place: `Removed 7/4` and **Undo**. It stays until the next change to the list or
-  until the user leaves the tab.
+- **Remove** puts a row in the ratio's place: `Removed 7/4` and **Undo**. It stays until another ratio is added or
+  removed, or until the user leaves the tab.
 - An unfinished ratio shows `?` for what is missing, `3/?`, and no ruler or size in its line.
 
 ## Chord ratio pane
