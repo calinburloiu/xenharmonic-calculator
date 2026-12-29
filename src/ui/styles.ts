@@ -107,6 +107,31 @@ export const VISUALLY_HIDDEN = css`
   clip-path: inset(50%);
 `;
 
+/** What is wrong with a number, on the line where its size would be. The container `ratio` is around both. */
+export const errorStyles = css`
+  .error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--xc-error);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  @container ratio (width < 260px) {
+    .error {
+      font-size: var(--xc-text-s);
+    }
+  }
+
+  @container ratio (width < 136px) {
+    .error xc-icon {
+      display: none;
+    }
+  }
+`;
+
 /** A tab fills its place and scrolls by itself. */
 export const tabStyles = css`
   :host {

@@ -16,8 +16,11 @@
 
 import { html } from 'lit';
 import { parseRatioText } from '../src/core/input.ts';
+import type { TabId } from '../src/core/state/app-state.ts';
 import '../src/ui/xc-ratio-sheet.ts';
 import type { ComponentState } from './component-state.ts';
+
+const targets: readonly TabId[] = ['from', 'operations'];
 
 /** A sheet covers the page, so each state is a button that opens it. */
 const menu = (text: string, isReadOnly = false) => {
@@ -32,8 +35,8 @@ const menu = (text: string, isReadOnly = false) => {
     <button type="button" @click=${show}>Open the menu</button>
     ${
       isReadOnly && parsed.ok
-        ? html`<xc-ratio-sheet .ratio=${parsed.value}></xc-ratio-sheet>`
-        : html`<xc-ratio-sheet .value=${value}></xc-ratio-sheet>`
+        ? html`<xc-ratio-sheet .ratio=${parsed.value} .targets=${targets}></xc-ratio-sheet>`
+        : html`<xc-ratio-sheet .value=${value} .targets=${targets}></xc-ratio-sheet>`
     }
   `;
 };
@@ -46,6 +49,7 @@ const states: readonly ComponentState[] = [
   { title: 'Too high to play', width: 160, template: menu('100/1') },
   { title: '24 characters', width: 160, template: menu('123456789012/12345678901') },
   { title: '25 characters', width: 160, template: menu('123456789012/123456789013') },
+  { title: 'Over 60 digits', width: 160, template: menu(`${'9'.repeat(61)}/4`) },
   { title: 'Read-only', width: 160, template: menu('15/8', true) },
 ];
 

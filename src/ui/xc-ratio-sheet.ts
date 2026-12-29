@@ -21,19 +21,22 @@ import { keyed } from 'lit/directives/keyed.js';
 import { quote, speakRatio } from '../core/format.ts';
 import { parsePastedRatio, parseRatioText, type RatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
+import { canBeInput } from '../core/limits.ts';
 import { audibility, baseFrequencyOf, chordFrequencies } from '../core/notes.ts';
 import { formatRatio, invert, normalize, reduce, type Ratio } from '../core/ratio.ts';
-import type { Settings } from '../core/state/app-state.ts';
+import type { Settings, TabId } from '../core/state/app-state.ts';
 import type { ClipboardRead, PlayRequest } from '../platform/ports.ts';
 import { servicesContext, settingsContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
 import { pressEnd } from './last-input.ts';
 import { baseStyles, listStyles } from './styles.ts';
+import { tabById } from './tabs.ts';
 import './xc-icon.ts';
 import './xc-sheet.ts';
 import type { XcSheet } from './xc-sheet.ts';
 
 export type XcRatioSheetChange = CustomEvent<{ readonly value: RatioText }>;
+export type XcRatioSheetSend = CustomEvent<{ readonly ratio: Ratio; readonly target: TabId }>;
 export type XcRatioSheetPlay = CustomEvent<{ readonly mode: PlayRequest['mode'] }>;
 
 /** A longer ratio doesn't fit in its line and is left out. */
@@ -108,13 +111,17 @@ export class XcRatioSheet extends LitElement {
         overflow-wrap: anywhere;
       }
 
-      .play {
+      .buttons {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
       }
 
-      .play button {
+      .targets {
+        grid-template-columns: repeat(auto-fit, minmax(calc(88 * var(--xc-u)), 1fr));
+      }
+
+      .buttons button {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -126,14 +133,33 @@ export class XcRatioSheet extends LitElement {
         line-height: 1.15;
       }
 
-      .play xc-icon {
+      .buttons xc-icon {
         color: var(--xc-accent);
+      }
+
+      .send {
+        display: grid;
+        gap: 8px;
+      }
+
+      h3 {
+        margin: 0;
+        font-size: inherit;
+        font-weight: 600;
+      }
+
+      .note {
+        padding: 0;
+        color: var(--xc-ink-2);
+        font-weight: 400;
       }
     `,
   ];
 
   @property({ attribute: false }) value: RatioText | undefined;
   @property({ attribute: false }) ratio: Ratio | undefined;
+  /** The tabs that the ratio can be sent to. */
+  @property({ attribute: false }) targets: readonly TabId[] = [];
 
   @consume({ context: servicesContext })
   private _services!: Services;
@@ -274,9 +300,35 @@ export class XcRatioSheet extends LitElement {
     `;
   }
 
+  #renderTargets(ratio: Ratio | undefined, isTooLong: boolean): TemplateResult {
+    return html`
+      <div class="send">
+        <h3>Send to</h3>
+        <div class="buttons targets">
+          ${this.targets.map((target) => {
+            const { name } = tabById(target);
+            return html`
+              <button
+                type="button"
+                aria-label="Send to ${name}"
+                ?disabled=${ratio === undefined || isTooLong}
+                @click=${() => emit(this, 'xc-send', { ratio, target })}
+              >
+                ${name}
+              </button>
+            `;
+          })}
+        </div>
+        ${isTooLong ? html`<p class="note">Too long to send: over 60 digits.</p>` : nothing}
+      </div>
+    `;
+  }
+
   override render() {
     const isReadOnly = this.ratio !== undefined;
-    const ratio = this.ratio ?? parseValue(this.value);
+    const parsed = this.value && parseRatioText(this.value);
+    const ratio = this.ratio ?? (parsed?.ok ? parsed.value : undefined);
+    const isTooLong = ratio ? !canBeInput(ratio) : parsed?.ok === false && parsed.error.error === 'tooLong';
     const isAudible = ratio !== undefined && this.#isAudible(ratio);
     return html`
       <xc-sheet heading=${`Ratio ${shownRatio(ratio)}`.trim()} @xc-sheet-close=${this.#onSheetClose}>
@@ -291,7 +343,7 @@ export class XcRatioSheet extends LitElement {
                 `
           }
         </ul>
-        <div class="play">
+        <div class="buttons play">
           ${PLAY_MODES.map(
             ([name, mode]) => html`
               <button type="button" ?disabled=${!isAudible} @click=${() => this.#play(mode)}>
@@ -300,14 +352,10 @@ export class XcRatioSheet extends LitElement {
             `,
           )}
         </div>
+        ${this.targets.length > 0 ? this.#renderTargets(ratio, isTooLong) : nothing}
       </xc-sheet>
     `;
   }
-}
-
-function parseValue(value: RatioText | undefined): Ratio | undefined {
-  const parsed = value && parseRatioText(value);
-  return parsed?.ok ? parsed.value : undefined;
 }
 
 /** The ratio, or what is wrong. */
