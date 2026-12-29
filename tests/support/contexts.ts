@@ -27,7 +27,7 @@ import { FakePlayer } from './fake-player.ts';
 export function provideContexts(element: HTMLElement) {
   const clipboard = new FakeClipboard();
   const player = new FakePlayer();
-  new ContextProvider(element, { context: servicesContext, initialValue: { clipboard, player } });
+  new ContextProvider(element, { context: servicesContext, initialValue: { clipboard, player, names: undefined } });
   const settings = new ContextProvider(element, { context: settingsContext, initialValue: INITIAL_STATE.settings });
   const keyboard = new ContextProvider(element, { context: keyboardContext, initialValue: false });
   const change = (changed: Partial<Settings>): void => settings.setValue({ ...settings.value, ...changed });

@@ -29,7 +29,7 @@ import './xc-app.ts';
 
 const TAB_TAGS = ['xc-from-tab', 'xc-to-tab', 'xc-operations-tab', 'xc-chord-tab'];
 
-const SERVICES: Services = { clipboard: new WebClipboard(), player: new WebAudioPlayer() };
+const SERVICES: Services = { clipboard: new WebClipboard(), player: new WebAudioPlayer(), names: undefined };
 
 let address: string;
 

@@ -14,12 +14,12 @@ The names are under CC BY-NC-SA 4.0, the code under Apache 2.0. So the JSON stay
 file of its own (`NAME-5`), and never becomes part of a JavaScript bundle:
 
 - `app/main.ts` does `import namesUrl from '../../data/xen-wiki/interval-names.json?url'` and fetches it. A normal
-  import of the JSON is a mistake.
+  import of the JSON is a mistake. An end-to-end test looks for the names in the scripts of the build.
 - Vite emits it with a hash in its name, in both builds. The service worker precaches it, and Capacitor copies it into
   the app, so it works offline on every target.
 - It never gets the Apache header: the header rule covers only TypeScript files outside `data/`. The JSON carries its
   source, revision, license and changes itself.
-- Test data in the code has a few entries at most, not a copy of the file.
+- Tests that need names invent them. Those that need the real ones read the file.
 
 ## Generated file
 
@@ -32,7 +32,7 @@ result with the committed JSON, so they can't drift apart.
   "revision": 237678,
   "attribution": "Contributors of the Xenharmonic Wiki",
   "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-  "changes": "Only ratios and names were kept. Monzos and footnote marks were removed.",
+  "changes": "Only ratios and names were kept. Monzos and footnote marks were removed. Whether …",
   "intervals": [["1/1", true, ["unity", "perfect prime", "Tonic", "unison"]]]
 }
 ```
@@ -44,9 +44,15 @@ The script holds these fields as constants; update `revision` together with the 
 2. Split at commas that are outside brackets, and trim.
 3. Keep everything else as it is, including `(purple 3rd)` and quotes. The order is the wiki's.
 
-The script fails if a ratio isn't reduced, is listed twice or is out of order, or if a name still contains `[` or `⟩`. A
-prototype on the current data gave 427 intervals, 635 names, 37 intervals without a page, 1 without names (`51/41`), and
-22 KB of JSON.
+The script fails if a ratio isn't reduced, is listed twice or is out of order, or if a name is empty or still contains
+`[` or `⟩`. The current data gives 427 intervals, 635 names, 37 intervals without a page, 1 without names (`51/41`), and
+26 KB of JSON (5 KB compressed), with one interval on each line.
+
+## Loading
+
+`loadNames` in `src/app/load-names.ts` never fails: if the file is missing, wrong, or not there after 5 seconds, `names`
+in the [services](ui.md#context) is `undefined`, and the app works without names. The limit is there because the app
+waits for the names before it shows anything.
 
 ## Lookup and search: `src/core/interval-names.ts`
 
@@ -88,6 +94,8 @@ export class NameIndex {
 A lookup is a `Map` keyed by `"n/d"`.
 
 `search` returns the intervals with a name that contains the query. Both sides are compared in lower case, with
-diacritics removed (`normalize('NFD')`), `’` turned into `'`, and runs of spaces turned into one. The UI finds the part
-to highlight with the same function, `findMatch(name, query): { start: number; end: number } | undefined`. A linear scan
-over 635 names on each key press is fast enough.
+diacritics removed (`normalize('NFD')`), curly quotes turned into straight ones (`‘’‚‛` into `'`, `“”„‟` into `"`),
+because the keyboard of an iPhone types curly ones, and runs of spaces turned into one. Spaces around the query are
+ignored, because the keyboard of a phone adds one after a word. The UI finds the part to highlight with the same
+function, `findMatch(name, query): { start: number; end: number } | undefined`. A linear scan over 635 names runs on
+every key press: it takes at most 4 ms in WebKit, Chromium and Firefox on an Apple silicon Mac.

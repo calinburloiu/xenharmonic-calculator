@@ -17,6 +17,7 @@
     "test": "vitest run",
     "build": "vite build",
     "e2e": "playwright test",
+    "names": "node scripts/build-interval-names.ts",
     "ios:sync": "vite build --mode native && cap sync ios",
     "ios:run": "npm run ios:sync && scripts/ios.sh run",
     "ios:test": "scripts/ios.sh test"

@@ -78,7 +78,7 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 
 | Level | Files | Covers |
 | ----- | ----- | ------ |
-| Unit | `src/{core,platform,app}/**/*.test.ts`, without `*.browser.test.ts` | All logic that doesn't need a browser. Property tests with fast-check for laws: `a × b ÷ b = a`, normalized range, chord terms have gcd 1 |
+| Unit | `src/{core,platform,app}/**/*.test.ts` and `scripts/**/*.test.ts`, without `*.browser.test.ts` | All logic that doesn't need a browser. Property tests with fast-check for laws: `a × b ÷ b = a`, normalized range, chord terms have gcd 1 |
 | Component | `src/**/*.browser.test.ts` | One component in real browsers with fake services. `page.getByRole` finds elements through nested shadow roots |
 | End to end | `tests/e2e/*.spec.ts` | One main path per tab, persistence after reload, history, offline, an axe scan of each tab in both themes |
 | iPhone | `tests/ios/*.yaml` | What differs in the app: keyboard, paste, storage, safe areas |

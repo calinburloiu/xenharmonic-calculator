@@ -15,13 +15,16 @@
  */
 
 import { createContext } from '@lit/context';
+import type { NameIndex } from '../core/interval-names.ts';
 import type { Settings } from '../core/state/app-state.ts';
 import type { ClipboardPort, PlayerPort } from '../platform/ports.ts';
 
-/** What components need from the platform. `xc-app` provides it. */
+/** What components need from outside. `xc-app` provides it. */
 export interface Services {
   readonly clipboard: ClipboardPort;
   readonly player: PlayerPort;
+  /** `undefined` if the file with the names couldn't be loaded. */
+  readonly names: NameIndex | undefined;
 }
 
 export const servicesContext = createContext<Services>('xc-services');
