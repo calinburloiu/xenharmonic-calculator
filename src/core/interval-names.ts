@@ -95,7 +95,7 @@ function isTextList(json: unknown): json is readonly string[] {
 
 /**
  * The first part of the name that matches the query, for `name.slice(start, end)`. Case, diacritics, the form of
- * apostrophes, and the number of spaces make no difference.
+ * quotes and apostrophes, and the number of spaces make no difference.
  */
 export function findMatch(name: string, query: string): { readonly start: number; readonly end: number } | undefined {
   const searched = fold(query).text.trim();
@@ -113,7 +113,13 @@ function fold(original: string): { readonly text: string; readonly positions: re
   const positions: number[] = [];
   let position = 0;
   for (const character of original) {
-    const folded = character.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace('’', "'").replace(/\s/, ' ');
+    const folded = character
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[‘’‚‛]/, "'")
+      .replace(/[“”„‟]/, '"')
+      .replace(/\s/, ' ');
     if (folded !== ' ' || !text.endsWith(' ')) {
       text += folded;
       positions.push(...Array.from({ length: folded.length }, () => position));

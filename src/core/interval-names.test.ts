@@ -87,6 +87,7 @@ describe('looking up the names of a ratio', () => {
     ['6/4', '3/2 +0'], // reduced first
     ['1/1', '1/1 +0'],
     ['7/7', '1/1 +0'],
+    ['10/2', '5/1 +0'], // and not 5/4, two octaves lower
   ])('finds %s (NAME-3)', (text, expected) => {
     expect(lookUp(INDEX, text)).toBe(expected);
   });
@@ -157,6 +158,12 @@ describe('the part of a name that matches (FROM-4)', () => {
     ['Red step', 'rED', 'Red'],
     ['Zoë’s leap', "zoe's", 'Zoë’s'],
     ["Zoe's leap", 'Zoë’s', "Zoe's"],
+    ['the "odd" leap', '“odd” l', '"odd" l'], // the keyboard of an iPhone types curly quotes
+    ['the “odd” leap', '"odd" l', '“odd” l'],
+    ['the „odd‟ leap', '“odd”', '„odd‟'],
+    ["the 'odd' leap", '‘odd’ l', "'odd' l"],
+    ['the ‘odd’ leap', "'odd' l", '‘odd’ l'],
+    ['the ‚odd‛ leap', '‘odd’', '‚odd‛'],
     ['Zoe\u0308 leaps', 'zoe', 'Zoe\u0308'], // with a combining character
     ['Zoe\u0308 leaps', 'leaps', 'leaps'],
     ['narrow  green step', 'narrow green', 'narrow  green'],
