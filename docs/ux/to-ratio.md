@@ -30,7 +30,7 @@ for its size and use Invert on the result, or enter it as a ratio.
   `10 ratios near 400¢`, `1 ratio near 400¢`, `8 ratios near 10\31`. For a ratio: `9 simpler ratios near 729/512`,
   `1 simpler ratio near 45/32`.
 - Below it, 13 px, the settings in use: `±15¢, primes 2–13, up to 128`. Primes that are not a full run from 2 are
-  listed: `primes 3, 5, 7`.
+  listed: `primes 3, 5, 7`. A single prime is in the singular: `prime 2`.
 - At the right, **Search settings** opens and closes the settings panel between the header and the list
   (`aria-expanded`). It is closed when the tab opens.
 
