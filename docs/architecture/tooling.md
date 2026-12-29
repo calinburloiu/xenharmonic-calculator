@@ -29,6 +29,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run typecheck` | `tsc` for everything, then for `core` without DOM types |
 | `npm test` | Vitest: `core` project in Node, which has all unit tests, `browser` project in Chromium, WebKit and Firefox |
 | `npm run build`, `npm run e2e` | Web build; Playwright against `vite preview`, which serves the last build, so run `build` first |
+| `npm run qa` | Compares the app with `main` on many screens, and runs a QA agent's own tests: see the [`qa` skill](../../.claude/skills/qa/SKILL.md#web). Not part of `check` |
 | `npm run names` | Regenerates `interval-names.json` |
 | `npm run icons` | Regenerates the [icons](#icons) |
 | `npm run ios:sync` | Native build and `cap sync ios` |
@@ -83,6 +84,7 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 | Unit | `src/{core,platform,app}/**/*.test.ts` and `scripts/**/*.test.ts`, without `*.browser.test.ts` | All logic that doesn't need a browser. Property tests with fast-check for laws: `a × b ÷ b = a`, normalized range, chord terms have gcd 1 |
 | Component | `src/**/*.browser.test.ts` | One component in real browsers with fake services. `page.getByRole` finds elements through nested shadow roots |
 | End to end | `tests/e2e/*.spec.ts` | One main path per tab, persistence after reload, history, offline, an axe scan of each tab in both themes |
+| QA | `tests/qa/` | Not a level of its own: tools for the [`qa` skill](../../.claude/skills/qa/SKILL.md#web), which `check` and CI don't run |
 | iPhone | `tests/ios/*.yaml` | What differs in the app: keyboard, paste, storage, safe areas |
 
 - Follow the `tdd` skill. Name the requirement ID in the test title.
@@ -106,6 +108,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
   it skips the size of touch targets. It finds only part of the problems. QA checks by hand: the order and visibility of
   the focus, a focused box hidden behind a pinned result, and text at 200%. To scan another tab or another state of one,
   add a line to `VIEWS` in `tests/e2e/accessibility.spec.ts`, and for a sheet, to `SHEETS`.
+- `npm run qa` compares only what is in `AREAS` in `tests/qa/screens.ts`. An issue that adds a tab or a sheet adds it
+  there.
 
 ## Browsers
 

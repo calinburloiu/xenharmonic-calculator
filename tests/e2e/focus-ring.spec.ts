@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, storeState, test } from './fixtures.ts';
 
 const recentEdos = [5, 7, 12, 19, 22, 24, 31, 41, 53, 72];
 
@@ -38,10 +38,7 @@ interface Focused {
 /** With ten recent EDOs and larger text. */
 async function open(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.addInitScript((recentEdos) => {
-    const settings = { unit: { kind: 'cents' }, recentEdos };
-    localStorage.setItem('xenharmonic-calculator/state', JSON.stringify({ version: 1, settings }));
-  }, recentEdos);
+  await storeState(page, { settings: { unit: { kind: 'cents' }, recentEdos } });
   await page.goto('./');
   await page.addStyleTag({ content: 'html { font-size: 135% }' });
 }

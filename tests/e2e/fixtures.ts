@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-import { test as base, type Locator, type Page } from '@playwright/test';
+import { test as base, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
@@ -24,6 +24,19 @@ export const test = base.extend<{ press: (locator: Locator) => Promise<void> }>(
     await use((locator) => (hasTouch ? locator.tap() : locator.click()));
   },
 });
+
+/** Whenever the app opens in the page or in the context, it finds this as the saved part of its state. */
+export async function storeState(where: Page | BrowserContext, state: object): Promise<void> {
+  await where.addInitScript(
+    (json) => {
+      // An empty page has no storage
+      if (location.href !== 'about:blank') {
+        localStorage.setItem('xenharmonic-calculator/state', json);
+      }
+    },
+    JSON.stringify({ version: 1, ...state }),
+  );
+}
 
 /** Leaves only `height` px of the page visible, as the on-screen keyboard does. Browsers on a computer have none. */
 export async function openKeyboard(page: Page, height: number): Promise<void> {

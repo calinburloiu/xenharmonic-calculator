@@ -1,0 +1,187 @@
+/*
+ * Copyright 2026 Calin-Andrei Burloiu
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+import { writeFile } from 'node:fs/promises';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test as base } from '../e2e/fixtures.ts';
+
+export { closeKeyboard, expect, openKeyboard, storeState } from '../e2e/fixtures.ts';
+
+interface Fixtures {
+  /** Takes note of something that isn't as it should be, and goes on. The test then fails at its end. */
+  report: (finding: string) => void;
+}
+
+/**
+ * Taps where the size is one of a phone, and always in WebKit, whose mouse can miss on a Mac. Reports the errors and
+ * warnings in the console.
+ */
+export const test = base.extend<Fixtures>({
+  hasTouch: async ({ browserName, viewport }, use) => {
+    await use(browserName === 'webkit' || (browserName === 'chromium' && viewport!.width < 1000));
+  },
+  report: [
+    async ({ context }, use) => {
+      const findings = new Set<string>();
+      context.on('console', (message) => {
+        if (['error', 'warning'].includes(message.type())) {
+          findings.add(`console of ${message.page()?.url()}: ${message.text()}`);
+        }
+      });
+      context.on('weberror', (error) => findings.add(`uncaught: ${error.error().message}`));
+      await use((finding) => void findings.add(finding));
+      if (findings.size > 0) {
+        throw new Error([...findings].join('\n'));
+      }
+    },
+    { auto: true },
+  ],
+});
+
+const SIZES = [
+  [390, 844],
+  [320, 640],
+  [844, 390], // a phone on its side
+  [1280, 800],
+] as const;
+
+export interface Screen {
+  readonly height: number;
+  readonly textSize: '100%' | '135%';
+  readonly colorScheme: 'light' | 'dark';
+}
+
+/** Declares tests for each size, text size and theme. Their titles start with "390x844, text 135%, light". */
+export function forEachScreen(declareTests: (screen: Screen) => void): void {
+  for (const [width, height] of SIZES) {
+    for (const textSize of ['100%', '135%'] as const) {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        test.describe(`${width}x${height}, text ${textSize}, ${colorScheme}`, () => {
+          test.use({ viewport: { width, height }, colorScheme });
+          declareTests({ height, textSize, colorScheme });
+        });
+      }
+    }
+  }
+}
+
+export interface Area {
+  readonly name: string;
+  /** The button that opens it, if it is a sheet. */
+  readonly opener?: string;
+  /** Its boxes, which open the on-screen keyboard. */
+  readonly boxes: readonly string[];
+}
+
+/** What the app has to show. An issue that adds a tab or a sheet adds it here. */
+export const AREAS: readonly Area[] = [
+  { name: 'From Ratio', boxes: ['Numerator', 'Denominator'] },
+  { name: 'ratio menu', opener: 'Ratio menu', boxes: [] },
+  { name: 'unit sheet', opener: 'Interval size unit: cents', boxes: ['Another EDO'] },
+  { name: 'name search', opener: 'Find an interval by name', boxes: ['Interval name'] },
+  { name: 'settings', opener: 'Settings', boxes: [] },
+];
+
+/** For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, and a search with more rows than fit. */
+export const FULL_STATE = {
+  settings: { unit: { kind: 'cents' }, recentEdos: [5, 7, 12, 19, 22, 24, 31, 41, 53, 72] },
+  from: { ratio: { numerator: '81', denominator: '80' }, nameSearch: 'comma' },
+};
+
+/** Opens the app at `url` and shows the area, also if the page has been used before. Returns where its opener is, if it has one. */
+export async function openArea(
+  page: Page,
+  { opener }: Area,
+  { textSize }: Pick<Screen, 'textSize'>,
+  press: (locator: Locator) => Promise<void>,
+  url = './',
+) {
+  await page.goto(url);
+  await page.addStyleTag({ content: `html { font-size: ${textSize} }` });
+  const button = opener === undefined ? undefined : page.getByRole('button', { name: opener });
+  const box = await button?.boundingBox();
+  if (button !== undefined) {
+    await press(button);
+    await expect(page.getByRole('dialog')).toBeVisible();
+  }
+  await settled(page);
+  return box ?? null;
+}
+
+/** Waits until nothing has moved, scrolled, appeared or disappeared for some frames. Use it instead of a fixed time. */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const layoutOf = (root: ParentNode): string =>
+      Array.from(root.querySelectorAll('*'), (element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const inside = element.shadowRoot === null ? '' : layoutOf(element.shadowRoot);
+        return `${x} ${y} ${width} ${height} ${element.scrollTop} ${element.scrollLeft} ${inside}`;
+      }).join();
+    await document.fonts.ready;
+    let last = '';
+    for (let unchanged = 0; unchanged < 6; unchanged++) {
+      await new Promise(requestAnimationFrame);
+      const layout = layoutOf(document);
+      if (layout !== last) {
+        unchanged = 0;
+        last = layout;
+      }
+    }
+  });
+}
+
+/**
+ * How many pixels of two screenshots of the same size differ visibly, that is, by more than 2 of 255 in a colour. If any
+ * do, it writes a PNG file with the first image, the second one, and where they differ, in red. Any page can do the work.
+ */
+export async function compareImages(page: Page, first: Buffer, second: Buffer, path: string): Promise<number> {
+  const { pixels, png } = await page.evaluate(
+    async (files) => {
+      const [one, two] = await Promise.all(
+        files.map(async (file) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${file}`;
+          await image.decode();
+          return image;
+        }),
+      );
+      const { width, height } = one!;
+      const gap = 16;
+      const canvas = document.createElement('canvas');
+      canvas.width = 3 * width + 2 * gap;
+      canvas.height = height;
+      const context = canvas.getContext('2d', { willReadFrequently: true })!;
+      context.drawImage(one!, 0, 0);
+      context.drawImage(two!, width + gap, 0);
+      const { data } = context.getImageData(0, 0, width, height);
+      const { data: other } = context.getImageData(width + gap, 0, width, height);
+      const marks = context.createImageData(width, height);
+      let pixels = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const differs = [i, i + 1, i + 2].some((channel) => Math.abs(data[channel]! - other[channel]!) > 2);
+        pixels += Number(differs);
+        marks.data.set(differs ? [255, 0, 0, 255] : [255, 255, 255, 255], i);
+      }
+      context.putImageData(marks, 2 * (width + gap), 0);
+      return { pixels, png: canvas.toDataURL('image/png').split(',')[1]! };
+    },
+    [first, second].map((file) => file.toString('base64')),
+  );
+  if (pixels > 0) {
+    await writeFile(path, Buffer.from(png, 'base64'));
+  }
+  return pixels;
+}
