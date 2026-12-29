@@ -17,7 +17,7 @@
 import { ContextEvent } from '@lit/context';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
-import { INITIAL_STATE, type SizeUnit, type TabId } from '../core/state/app-state.ts';
+import { type AppState, INITIAL_STATE, type SizeUnit, type TabId } from '../core/state/app-state.ts';
 import { WebAudioPlayer } from '../platform/web-audio-player.ts';
 import { WebClipboard } from '../platform/web-clipboard.ts';
 import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
@@ -42,10 +42,10 @@ afterEach(() => {
 /** Not after each test: WebKit allows 100 changes of the history in 10 s, for all test files together. */
 afterAll(() => history.replaceState(null, '', address));
 
-async function start(tab: TabId) {
+async function start(tab: TabId, changed: Partial<AppState> = {}) {
   history.replaceState(null, '', tabById(tab).href);
   const app = document.createElement('xc-app');
-  app.store = new Store({ ...INITIAL_STATE, tab });
+  app.store = new Store({ ...INITIAL_STATE, ...changed, tab });
   app.services = SERVICES;
   document.body.append(app);
   await app.updateComplete;
@@ -129,6 +129,45 @@ describe('xc-app', () => {
 
     expect(store.state).toEqual({ ...INITIAL_STATE, tab: 'to', to: { ...INITIAL_STATE.to, cents: '702' } });
     await expect.element(page.getByRole('button', { name: 'Play 3/2, 702.0 cents' })).toBeInTheDocument();
+  });
+
+  it('keeps the ratios of the chord in the store (SET-1)', async () => {
+    const { store } = await start('chord');
+    const button = page.getByRole('button', { name: 'Add ratio' });
+    await expect.element(button).toBeVisible();
+
+    (button.element() as HTMLElement).click();
+    const numerator = page.getByRole('textbox', { name: 'Numerator' });
+    await expect.element(numerator).toBeVisible();
+    expect(focusedElement()).toBe(numerator.element());
+    await numerator.fill('7');
+
+    expect(store.state).toEqual({
+      ...INITIAL_STATE,
+      tab: 'chord',
+      chord: { ratios: [{ numerator: '7', denominator: '1' }] },
+    });
+  });
+
+  it.each([
+    [31, true],
+    [32, false],
+  ])('sends a ratio to the chord only as long as there is room: %i ratios (CHD-1)', async (count, isSent) => {
+    const ratios = Array.from({ length: count }, () => ({ numerator: '5', denominator: '4' }));
+    const { store, openTabs } = await start('from', { chord: { ratios } });
+    const button = page.getByRole('button', { name: 'Ratio menu' });
+    await expect.element(button).toBeVisible();
+    (button.element() as HTMLElement).click();
+    const send = page.getByRole('button', { name: 'Send to Chord' });
+    await expect.element(send).toBeVisible();
+
+    (send.element() as HTMLElement).click();
+
+    await expect.poll(openTabs).toEqual([isSent ? 'xc-chord-tab' : 'xc-from-tab']);
+    expect(store.state.chord.ratios).toEqual(isSent ? [...ratios, INITIAL_STATE.from.ratio] : ratios);
+    if (!isSent) {
+      await expect.element(page.getByText('The chord has 32 ratios, which is the most it can have.')).toBeVisible();
+    }
   });
 
   it('sends a ratio to another tab, and focuses its heading (RAT-7)', async () => {

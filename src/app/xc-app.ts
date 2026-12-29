@@ -18,11 +18,13 @@ import { provide } from '@lit/context';
 import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import type { Settings, TabId } from '../core/state/app-state.ts';
-import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
+import { MAX_CHORD_RATIOS } from '../core/limits.ts';
+import { chordFullContext, keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
 import { showFocusedBox, showLastBox } from '../ui/show-box.ts';
 import { baseStyles, VERY_LOW, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
+import type { XcChordTabChange } from '../ui/xc-chord-tab.ts';
 import '../ui/xc-from-tab.ts';
 import type { XcFromTabChange } from '../ui/xc-from-tab.ts';
 import '../ui/xc-operations-tab.ts';
@@ -124,6 +126,10 @@ export class XcApp extends LitElement {
   @state()
   private _settings!: Settings;
 
+  @provide({ context: chordFullContext })
+  @state()
+  private _isChordFull = false;
+
   @provide({ context: keyboardContext })
   @state()
   private _isKeyboardOpen = false;
@@ -208,6 +214,10 @@ export class XcApp extends LitElement {
     this.store.update((state) => ({ ...state, operations: event.detail.value }));
   };
 
+  readonly #onChordChange = (event: XcChordTabChange): void => {
+    this.store.update((state) => ({ ...state, chord: event.detail.value }));
+  };
+
   readonly #onSend = (event: XcRatioSheetSend): void => {
     const { ratio, target } = event.detail;
     if (this.#navigation.send(ratio, target)) {
@@ -227,12 +237,14 @@ export class XcApp extends LitElement {
           @xc-change=${this.#onOperationsChange}
         ></xc-operations-tab>`;
       case 'chord':
-        return html`<xc-chord-tab></xc-chord-tab>`;
+        return html`<xc-chord-tab .value=${this.store.state.chord} @xc-change=${this.#onChordChange}></xc-chord-tab>`;
     }
   }
 
   override willUpdate(): void {
-    this._settings = this.store.state.settings;
+    const { settings, chord } = this.store.state;
+    this._settings = settings;
+    this._isChordFull = chord.ratios.length >= MAX_CHORD_RATIOS;
   }
 
   override render() {
