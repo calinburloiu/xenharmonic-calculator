@@ -163,9 +163,18 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   `xcrun simctl terminate xc-qa com.apple.mobilesafari`.
 - A screenshot right after `launchApp` can be blank, even after `waitForAnimationToEnd`. Use `assertVisible` first.
 - Safari refuses some ports, such as 4190, as a "restricted network port". 4180 works.
+- Safari keeps the state of each port, also from earlier QA agents. Serve on a port that nobody used, or clear it first.
 - To fill the app in `xc-qa` without tapping, terminate it and write its state, a JSON text with `"version":1`:
   `xcrun simctl spawn xc-qa defaults write "$(xcrun simctl get_app_container xc-qa org.calinburloiu.xenharmoniccalculator
   data)/Library/Preferences/org.calinburloiu.xenharmoniccalculator" "CapacitorStorage.xenharmonic-calculator/state"
   -string '<state>'`. For Safari, serve a copy of the build whose `index.html` writes `localStorage` in a script.
 - On its side without the keyboard, the two columns of a tab scroll together. To scroll only the results, tap the box
   first, then swipe in the results.
+- Maestro's `scrollUntilVisible` and `tapOn` also take a row behind Safari's toolbar, the tab bar or the keyboard as
+  visible, and the tap then hits what covers it. Scroll the target to the middle first, also before a tap by coordinates.
+- The buttons of the ratio menu are in a slot, so `getByRole('dialog').getByRole(…)` doesn't find them. Search from the
+  page.
+- In a Playwright test, replace `navigator.clipboard.writeText` with a function of your own. Otherwise Copy doesn't say
+  that it copied.
+- `npm run qa -- local` runs every file in `tests/qa/local/`, and each run empties `test-results/qa`. Choose your tests
+  with `-g`, copy the pictures you need, and remove your files at the end.
