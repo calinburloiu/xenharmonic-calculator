@@ -117,7 +117,7 @@ describe('xc-number-field', () => {
     await show({ value: '1200.12345', unit: '¢' }, { width: 264 });
 
     expect(fontSize()).toBeGreaterThan(20);
-    const problems = alsoWithWiderText(document.body, () =>
+    const problems = alsoWithWiderText(input(), () =>
       input().scrollWidth > input().clientWidth ? ['the number is cut off'] : [],
     );
     expect(problems).toEqual([]);

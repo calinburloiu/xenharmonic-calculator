@@ -25,12 +25,14 @@ const isLinux = navigator.userAgent.includes('Linux');
 
 /**
  * The problems that `measure` finds with the text in `root` as it is, and those with wider characters. Nested shadow
- * roots inherit them. On Linux the text is wide enough as it is.
+ * roots inherit them, but what has a `letter-spacing` of its own, as number boxes do, doesn't: pass that element as
+ * `root`. On Linux the text is wide enough as it is.
  */
 export function alsoWithWiderText(root: HTMLElement, measure: () => readonly string[]): string[] {
   const problems = [...measure()];
   if (!isLinux) {
-    root.style.letterSpacing = `${WIDER}px`;
+    const own = parseFloat(getComputedStyle(root).letterSpacing) || 0; // it can be `normal`
+    root.style.letterSpacing = `${own + WIDER}px`;
     problems.push(...measure().map((problem) => `with wider text: ${problem}`));
     root.style.letterSpacing = '';
   }
