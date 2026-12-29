@@ -20,13 +20,16 @@ import { expect, test } from './fixtures.ts';
 /** What `GEN-1` asks for. Without the last one, axe skips the size of touch targets. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** The states of the tabs to scan: what is scanned, the hash, and the part of the stored state that brings it about. */
-const VIEWS = [
-  ['From Ratio', '#/from', { from: { ratio: { numerator: '45', denominator: '32' } } }],
-  ['From Ratio, invalid', '#/from', { from: { ratio: { numerator: '45', denominator: '' } } }],
-] as const;
+/**
+ * The states of the tabs to scan: what is scanned, the hash, the part of the stored state that brings it about, and a
+ * text that only this state has. Without the text, a mistake in the others would scan another state unnoticed.
+ */
+const VIEWS: readonly (readonly [name: string, hash: string, state: object, text: string])[] = [
+  ['From Ratio', '#/from', { from: { ratio: { numerator: '45', denominator: '32' } } }, '45 = 3 to the power of 2 · 5'],
+  ['From Ratio, invalid', '#/from', { from: { ratio: { numerator: '45', denominator: '' } } }, 'Enter a number.'],
+];
 
-for (const [name, hash, state] of VIEWS) {
+for (const [name, hash, state, text] of VIEWS) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`${name}, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page }) => {
       await page.addInitScript(
@@ -37,7 +40,8 @@ for (const [name, hash, state] of VIEWS) {
       );
       await page.emulateMedia({ colorScheme });
       await page.goto(`./${hash}`);
-      await expect(page.locator('.scroller')).toBeVisible();
+      await expect(page.getByText(text, { exact: true }).first()).toBeAttached(); // it may be there twice, or only spoken
+      await expect(page).toHaveURL((url) => url.hash === hash); // the app replaces an unknown hash
 
       const { violations, passes } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
 
