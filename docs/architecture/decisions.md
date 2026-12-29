@@ -67,8 +67,8 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
   `@capacitor/preferences`.
 - Maestro 2.14.0 taps, types into, and asserts on Lit components in nested shadow roots in the app; a flow also ran in
   mobile Safari. Closing the keyboard, a `<dialog>`, and the system's paste work. The Paste bubble hangs it.
-- Clipboard in the app: copy, paste of the app's own text without a prompt, and the bubble for other text, both accepted
-  and dismissed.
+- Clipboard in the app and in mobile Safari: copy, paste of the app's own text without a prompt, and the bubble for
+  other text, both accepted and dismissed.
 - `navigator.audioSession.type = 'playback'` is accepted in the app, and the audio context runs.
 - The keyboard rule and the visible heights, in the app and in mobile Safari, upright and on its side, also zoomed. In
   desktop Chromium, WebKit and Firefox, lower windows aren't taken for a keyboard. A tap that focuses a new box opens

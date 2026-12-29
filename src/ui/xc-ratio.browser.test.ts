@@ -169,6 +169,88 @@ describe('playback of a ratio (RAT-9)', () => {
   });
 });
 
+describe('pasting into a box', () => {
+  /** Pastes into the box as the browser does. Returns whether the browser is left to insert the text. */
+  function paste(into: ReturnType<typeof numerator>, text: string): boolean {
+    // Not a ClipboardEvent: in Firefox, one that a script creates has no text
+    const event = new Event('paste', { bubbles: true, composed: true, cancelable: true });
+    Object.assign(event, { clipboardData: { getData: () => text } });
+    return into.element().dispatchEvent(event);
+  }
+
+  it.each([
+    ['numerator', numerator],
+    ['denominator', denominator],
+  ])('fills both numbers with a ratio: %s', async (_, box) => {
+    const { values } = await show('3/2');
+
+    const isLeftToBrowser = paste(box(), ' 5 : 4\n');
+
+    expect(isLeftToBrowser).toBe(false);
+    expect(values).toEqual(['5/4']);
+    await expect.element(numerator()).toHaveValue('5');
+    await expect.element(denominator()).toHaveValue('4');
+  });
+
+  it.each(['7', 'hello', '0/4', `${'9'.repeat(61)}/4`])('leaves %s to the browser', async (text) => {
+    const { values } = await show('3/2');
+
+    expect(paste(numerator(), text)).toBe(true);
+    expect(values).toEqual([]);
+  });
+});
+
+describe('the menu of a ratio (RAT-7)', () => {
+  const dialog = () => page.getByRole('dialog', { name: 'Ratio 6/4' });
+
+  it('opens from its button, which gets the focus back', async () => {
+    const { ratio, values } = await show('6/4');
+    await expect.element(button('Ratio menu')).toHaveAttribute('aria-haspopup', 'dialog');
+
+    tap('Ratio menu');
+    await expect.element(dialog()).toBeVisible();
+    tap('Simplify 3/2');
+
+    await expect.element(numerator()).toHaveValue('3');
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(values).toEqual(['3/2']);
+    expect(focusedElement()).toBe(ratio.shadowRoot!.querySelector('[aria-label="Ratio menu"]'));
+  });
+
+  it('is there for a ratio that is not valid', async () => {
+    const { clipboard } = await show('6/');
+    clipboard.text = '5/4';
+
+    tap('Ratio menu');
+    tap('Paste');
+
+    await expect.element(denominator()).toHaveValue('4');
+  });
+
+  it('plays, and the size button shows and stops it (SND-2)', async () => {
+    const { player } = await show('3/2');
+    tap('Ratio menu');
+
+    tap('One at a time');
+
+    expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
+    await expect.element(playButton()).toHaveAttribute('aria-pressed', 'true');
+
+    tap(/^Play/);
+    expect(player.current).toBeUndefined();
+  });
+
+  it('opens once while Enter is held', async () => {
+    await show('6/4');
+    const menu = button('Ratio menu').element();
+    const isRepeatIgnored = !menu.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }),
+    );
+
+    expect(isRepeatIgnored).toBe(true);
+  });
+});
+
 describe('the size for screen readers (GEN-1)', () => {
   const spoken = (ratio: Element) => ratio.shadowRoot!.querySelector('[aria-live="polite"]')!.textContent;
 

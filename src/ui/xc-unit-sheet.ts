@@ -23,7 +23,7 @@ import { MAX_EDO } from '../core/limits.ts';
 import { ratio } from '../core/ratio.ts';
 import { useEdo, type Settings, type SizeUnit } from '../core/state/app-state.ts';
 import { emit } from './emit.ts';
-import { baseStyles } from './styles.ts';
+import { baseStyles, listStyles } from './styles.ts';
 import './xc-icon.ts';
 import './xc-sheet.ts';
 import type { XcSheet } from './xc-sheet.ts';
@@ -39,30 +39,8 @@ const EXAMPLE_CENTS = centsOf(ratio(3n, 2n));
 export class XcUnitSheet extends LitElement {
   static override styles = [
     baseStyles,
+    listStyles,
     css`
-      ul {
-        margin: 0;
-        padding: 0;
-        border-radius: var(--xc-r-body);
-        background: var(--xc-surface);
-        list-style: none;
-      }
-
-      li + li {
-        border-top: 1px solid var(--xc-control);
-      }
-
-      li button {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        width: 100%;
-        min-height: 48px;
-        padding: 4px 14px;
-        font-weight: 600;
-        text-align: left;
-      }
-
       .name {
         white-space: nowrap;
       }

@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { INITIAL_STATE, type SizeUnit, type TabId } from '../core/state/app-state.ts';
 import { WebAudioPlayer } from '../platform/web-audio-player.ts';
+import { WebClipboard } from '../platform/web-clipboard.ts';
 import { keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
 import { fakeViewport } from '../../tests/support/fake-viewport.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
@@ -28,7 +29,7 @@ import './xc-app.ts';
 
 const TAB_TAGS = ['xc-from-tab', 'xc-to-tab', 'xc-operations-tab', 'xc-chord-tab'];
 
-const SERVICES: Services = { player: new WebAudioPlayer() };
+const SERVICES: Services = { clipboard: new WebClipboard(), player: new WebAudioPlayer() };
 
 let address: string;
 

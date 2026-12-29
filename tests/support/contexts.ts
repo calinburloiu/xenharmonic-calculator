@@ -17,6 +17,7 @@
 import { ContextProvider } from '@lit/context';
 import { INITIAL_STATE, type Settings, type SizeUnit } from '../../src/core/state/app-state.ts';
 import { keyboardContext, servicesContext, settingsContext } from '../../src/ui/contexts.ts';
+import { FakeClipboard } from './fake-clipboard.ts';
 import { FakePlayer } from './fake-player.ts';
 
 /**
@@ -24,12 +25,14 @@ import { FakePlayer } from './fake-player.ts';
  * sound.
  */
 export function provideContexts(element: HTMLElement) {
+  const clipboard = new FakeClipboard();
   const player = new FakePlayer();
-  new ContextProvider(element, { context: servicesContext, initialValue: { player } });
+  new ContextProvider(element, { context: servicesContext, initialValue: { clipboard, player } });
   const settings = new ContextProvider(element, { context: settingsContext, initialValue: INITIAL_STATE.settings });
   const keyboard = new ContextProvider(element, { context: keyboardContext, initialValue: false });
   const change = (changed: Partial<Settings>): void => settings.setValue({ ...settings.value, ...changed });
   return {
+    clipboard,
     player,
     change,
     chooseUnit: (unit: SizeUnit): void => change({ unit }),

@@ -19,11 +19,13 @@ import { provideContexts } from '../tests/support/contexts.ts';
 import type { ComponentState } from './component-state.ts';
 import { fractionStates } from './xc-fraction.ts';
 import { ratioStates } from './xc-ratio.ts';
+import { ratioSheetStates } from './xc-ratio-sheet.ts';
 import { rulerStates } from './xc-ruler.ts';
 import { stepperFieldStates } from './xc-stepper-field.ts';
 
 const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
   'xc-ratio': ratioStates,
+  'xc-ratio-sheet': ratioSheetStates,
   'xc-stepper-field': stepperFieldStates,
   'xc-ruler': rulerStates,
   'xc-fraction': fractionStates,

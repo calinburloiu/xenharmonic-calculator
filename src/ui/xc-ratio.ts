@@ -19,15 +19,19 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { speakRatio, speakSize } from '../core/format.ts';
-import { type NumberError, parseInteger, parseRatioText, type RatioText } from '../core/input.ts';
+import { type NumberError, parseInteger, parsePastedRatio, parseRatioText, type RatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
 import type { Settings } from '../core/state/app-state.ts';
 import { keyboardContext, settingsContext } from './contexts.ts';
 import { emit } from './emit.ts';
+import { ignoreHeldEnter } from './held-enter.ts';
 import { baseStyles, ONLY_BOX, VERY_LOW, VISUALLY_HIDDEN } from './styles.ts';
 import './xc-icon.ts';
+import './xc-ratio-sheet.ts';
+import type { XcRatioSheet, XcRatioSheetChange, XcRatioSheetPlay } from './xc-ratio-sheet.ts';
 import './xc-ruler.ts';
 import './xc-size-button.ts';
+import type { XcSizeButton } from './xc-size-button.ts';
 import './xc-stepper-field.ts';
 import type { XcStepperField, XcStepperFieldChange } from './xc-stepper-field.ts';
 
@@ -44,8 +48,8 @@ const ERRORS: Record<NumberError, string> = {
 const SPEAK_DELAY = 500;
 
 /**
- * A ratio that can be edited, with its size, which plays it. If it gets less height than it needs while the on-screen
- * keyboard is open, its numbers scroll, and the line with the size stays.
+ * A ratio that can be edited, with its size, which plays it, and its menu. If it gets less height than it needs while
+ * the on-screen keyboard is open, its numbers scroll, and the line with the size stays.
  */
 @customElement('xc-ratio')
 export class XcRatio extends LitElement {
@@ -79,12 +83,24 @@ export class XcRatio extends LitElement {
 
       .line {
         display: grid;
+        grid-template-columns: 48px minmax(0, 1fr) 48px;
         flex: none;
         align-items: center;
         justify-items: center;
         min-height: var(--xc-touch);
         margin-top: 4px;
-        padding: 0 48px;
+      }
+
+      .line > :first-child {
+        grid-column: 2;
+      }
+
+      .menu {
+        display: grid;
+        place-items: center;
+        justify-self: end;
+        width: var(--xc-touch);
+        height: var(--xc-touch);
       }
 
       p {
@@ -108,8 +124,12 @@ export class XcRatio extends LitElement {
         }
 
         .line {
+          grid-template-columns: minmax(0, 1fr) 44px;
           justify-items: start;
-          padding: 0 44px 0 0;
+        }
+
+        .line > :first-child {
+          grid-column: 1;
         }
 
         p {
@@ -143,7 +163,6 @@ export class XcRatio extends LitElement {
         .keyboard .line {
           ${VISUALLY_HIDDEN}
           min-height: 0;
-          padding: 0;
         }
       }
     `,
@@ -164,6 +183,9 @@ export class XcRatio extends LitElement {
   @state() private _spoken = '';
 
   @query('#denominator') private readonly _denominator!: XcStepperField;
+  /** Only while the ratio is valid. */
+  @query('xc-size-button') private readonly _sizeButton!: XcSizeButton | null;
+  @query('xc-ratio-sheet') private readonly _menu!: XcRatioSheet;
 
   /** The size as a screen reader says it, or nothing if the ratio isn't valid. */
   #size = '';
@@ -191,6 +213,28 @@ export class XcRatio extends LitElement {
   /** "/" was typed. In the denominator it does nothing. */
   readonly #onSeparator = (): void => this._denominator.focus();
 
+  /** A ratio fills both numbers. Any other text is left to the browser, and the box says what is wrong with it. */
+  readonly #onPaste = (event: ClipboardEvent): void => {
+    const pasted = parsePastedRatio(event.clipboardData?.getData('text') ?? '');
+    if (pasted.ok) {
+      event.preventDefault();
+      this.#change(pasted.value);
+    }
+  };
+
+  readonly #openMenu = (event: Event): void => this._menu.show(event.currentTarget as HTMLElement);
+
+  readonly #onMenuChange = (event: XcRatioSheetChange): void => {
+    event.stopPropagation();
+    this.#change(event.detail.value);
+  };
+
+  /** The size button plays, so that it shows and stops the sound after the menu has closed. */
+  readonly #onMenuPlay = (event: XcRatioSheetPlay): void => {
+    event.stopPropagation();
+    this._sizeButton?.play(event.detail.mode);
+  };
+
   override willUpdate(): void {
     const parsed = parseRatioText(this.value);
     const size = parsed.ok ? speakSize(centsOf(parsed.value), this._settings.unit) : '';
@@ -215,7 +259,7 @@ export class XcRatio extends LitElement {
         aria-label=${this.label}
         style="--xc-digits: ${digits}"
       >
-        <div class="numbers">
+        <div class="numbers" @paste=${this.#onPaste}>
           <xc-stepper-field
             label="Numerator"
             .value=${numerator}
@@ -239,9 +283,24 @@ export class XcRatio extends LitElement {
               ? html`<xc-size-button .cents=${cents!} name=${speakRatio(parsed.value)}></xc-size-button>`
               : html`<p role="alert"><xc-icon name="warning"></xc-icon>${ERRORS[parsed.error.error]}</p>`
           }
+          <button
+            type="button"
+            class="menu"
+            aria-label="Ratio menu"
+            aria-haspopup="dialog"
+            @keydown=${ignoreHeldEnter}
+            @click=${this.#openMenu}
+          >
+            <xc-icon name="menu"></xc-icon>
+          </button>
         </div>
         <span class="spoken" aria-live="polite">${this._spoken || nothing}</span>
       </div>
+      <xc-ratio-sheet
+        .value=${this.value}
+        @xc-change=${this.#onMenuChange}
+        @xc-play=${this.#onMenuPlay}
+      ></xc-ratio-sheet>
     `;
   }
 }

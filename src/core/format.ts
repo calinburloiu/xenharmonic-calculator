@@ -29,6 +29,7 @@ const THIN_SPACE = '\u2009';
 const MIN_GROUPED_DIGITS = 5;
 const MAX_SHORT_DIGITS = 9;
 const MAX_SPOKEN_DIGITS = 12;
+const MAX_QUOTED_CHARACTERS = 20;
 
 /** A size: "386.3¢". It has a plus sign only if it isn't zero but rounds to it: "+0.0¢". */
 export function formatCents(cents: number): string {
@@ -98,6 +99,13 @@ export function speakInteger(n: bigint): string {
 /** "5/4", with long numbers as `speakInteger` gives them. */
 export function speakRatio(r: Ratio): string {
   return `${speakInteger(r.numerator)}/${speakInteger(r.denominator)}`;
+}
+
+/** The start of a text that isn't ours, for a message about it: “hello”. */
+export function quote(text: string): string {
+  const characters = [...text.trim().replace(/\s+/g, ' ')];
+  const start = characters.slice(0, MAX_QUOTED_CHARACTERS).join('');
+  return `“${start}${characters.length > MAX_QUOTED_CHARACTERS ? '…' : ''}”`;
 }
 
 function sizeText(cents: number): string {

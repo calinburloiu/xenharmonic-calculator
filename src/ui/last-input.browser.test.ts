@@ -14,8 +14,8 @@
  *    limitations under the License.
  */
 
-import { describe, expect, it } from 'vitest';
-import { isKeyboardInUse } from './last-input.ts';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { isKeyboardInUse, pressEnd } from './last-input.ts';
 
 const input = (type: string) => document.body.dispatchEvent(new Event(type, { bubbles: true }));
 
@@ -38,5 +38,116 @@ describe('isKeyboardInUse', () => {
     input('keydown');
 
     expect(isKeyboardInUse()).toBe(true);
+  });
+});
+
+describe('pressEnd', () => {
+  it('comes after a moment when nothing is pressed', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(1000);
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('waits for the click of a quick tap, which is over already', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(10);
+    input('pointerdown');
+    await vi.advanceTimersByTimeAsync(50);
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(499);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('also waits for a press that is reported a moment later', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(50);
+    input('pointerdown');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it.each(['pointerup', 'pointercancel'])('comes after %s, and after the click that may follow it', async (type) => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    input(type);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('also waits for the next press, if that begins before the wait is over', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    input('pointerup');
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(450);
+    input('pointerdown');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onEnd).not.toHaveBeenCalled();
+
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(499);
+    expect(onEnd).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['before', 0],
+    ['during', 1000],
+  ])('does not wait for a release that was never reported, once a key is pressed %s the wait', async (_, delay) => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(1000);
+    input('pointerdown');
+    const onEnd = vi.fn();
+    if (delay === 0) {
+      input('keydown');
+    }
+    void pressEnd().then(onEnd);
+    await vi.advanceTimersByTimeAsync(delay);
+    if (delay > 0) {
+      expect(onEnd).not.toHaveBeenCalled();
+      input('keydown');
+    }
+
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(onEnd).toHaveBeenCalledOnce();
   });
 });

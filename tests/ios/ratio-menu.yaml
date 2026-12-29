@@ -1,0 +1,43 @@
+# The ratio menu copies, pastes, changes and plays a ratio, also when it is opened while the on-screen keyboard is open,
+# and a ratio pasted into a box fills both (RAT-7, SND-2). Only text copied in the app is pasted: other text brings up
+# the system's Paste bubble, which hangs Maestro.
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Numerator"
+- inputText: "6"
+- tapOn: "Denominator"
+- inputText: "4"
+- tapOn: "Ratio menu" # the keyboard is still open
+- assertVisible: "Ratio 6/4"
+- waitForAnimationToEnd
+- takeScreenshot: menu
+- tapOn: "Copy 6/4"
+- waitForAnimationToEnd
+- assertNotVisible: "Ratio 6/4"
+- tapOn: "Ratio menu"
+- tapOn: "Normalize 3/2"
+- assertVisible: "Play 3/2, 702\\.0 cents"
+- tapOn: "Ratio menu"
+- tapOn: "Paste"
+- assertVisible: "Play 6/4, 702\\.0 cents"
+- tapOn: "Ratio menu"
+- tapOn: "One at a time"
+- takeScreenshot: menu-playing
+- tapOn: "Numerator"
+- inputText: "7"
+- longPressOn: "Numerator"
+- tapOn: "Paste"
+- assertVisible: "Play 6/4, 702\\.0 cents"
+- waitForAnimationToEnd
+- takeScreenshot: menu-pasted-into-box
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- tapOn: "Ratio menu"
+- waitForAnimationToEnd
+- takeScreenshot: menu-on-its-side
+- tapOn: "Invert 4/6"
+- assertVisible: "Play 4/6, −702\\.0 cents"
+- setOrientation: PORTRAIT

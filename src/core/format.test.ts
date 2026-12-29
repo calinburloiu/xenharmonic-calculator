@@ -22,6 +22,7 @@ import {
   formatShortInteger,
   formatSignedCents,
   formatSize,
+  quote,
   speakCents,
   speakEdoSize,
   speakInteger,
@@ -171,5 +172,17 @@ describe('size in the unit chosen (UNIT-1)', () => {
     expect(unitName(unit)).toBe(name);
     expect(formatSize(fifth, unit)).toBe(text);
     expect(speakSize(fifth, unit)).toBe(spoken);
+  });
+});
+
+describe('quote (RAT-7)', () => {
+  it.each([
+    ['hello', '“hello”'],
+    ['x'.repeat(20), `“${'x'.repeat(20)}”`],
+    ['x'.repeat(21), `“${'x'.repeat(20)}…”`],
+    ['  two\n\n lines ', '“two lines”'],
+    [`${'𝄞'.repeat(21)}`, `“${'𝄞'.repeat(20)}…”`], // never half a character
+  ])('%j is %s', (text, quoted) => {
+    expect(quote(text)).toBe(quoted);
   });
 });
