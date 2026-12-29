@@ -37,7 +37,6 @@ interface Focused {
 
 /** With ten recent EDOs and larger text. */
 async function open(page: Page, width: number, height: number): Promise<void> {
-  await page.emulateMedia({ reducedMotion: 'reduce' }); // measures nothing while a sheet slides in
   await page.setViewportSize({ width, height });
   await page.addInitScript((recentEdos) => {
     const settings = { unit: { kind: 'cents' }, recentEdos };

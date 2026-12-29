@@ -50,13 +50,15 @@ interface Context {
   readonly hasTouch: boolean;
 }
 
+const WAYS_TO_CLOSE: readonly (readonly [way: string, close: (context: Context) => Promise<unknown>])[] = [
+  ['Back', ({ page }) => page.goBack()],
+  ['Escape', ({ page }) => page.keyboard.press('Escape')],
+  ['Close', ({ page, press }) => press(page.getByRole('button', { name: 'Close' }))],
+  ['a tap outside', ({ page, hasTouch }) => (hasTouch ? page.touchscreen.tap(20, 20) : page.mouse.click(20, 20))],
+];
+
 test.describe('the unit sheet closes and the focus returns to its button (GEN-1)', () => {
-  for (const [way, close] of [
-    ['Back', ({ page }) => page.goBack()],
-    ['Escape', ({ page }) => page.keyboard.press('Escape')],
-    ['Close', ({ page, press }) => press(page.getByRole('button', { name: 'Close' }))],
-    ['a tap outside', ({ page, hasTouch }) => (hasTouch ? page.touchscreen.tap(20, 20) : page.mouse.click(20, 20))],
-  ] as [string, (context: Context) => Promise<unknown>][]) {
+  for (const [way, close] of WAYS_TO_CLOSE) {
     test(way, async ({ page, press, hasTouch }) => {
       await page.goto('./');
       await press(page.getByRole('link', { name: 'Chord' }));
@@ -71,6 +73,30 @@ test.describe('the unit sheet closes and the focus returns to its button (GEN-1)
 
       await page.goBack(); // no entry of the sheet is left
       await expect(heading(page, 'From Ratio')).toBeAttached();
+    });
+  }
+});
+
+test.describe('the unit sheet closes while it still slides in (GEN-1)', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  // Not Close: Playwright waits until the button stands still
+  for (const [way, close] of WAYS_TO_CLOSE.filter(([way]) => way !== 'Close')) {
+    test(way, async ({ page, press, hasTouch }) => {
+      await page.goto('./');
+      const section = page.locator('xc-unit-sheet section');
+      await section.evaluate((element) => {
+        const slow = new CSSStyleSheet();
+        slow.replaceSync('section { animation-duration: 60s !important }');
+        (element.getRootNode() as ShadowRoot).adoptedStyleSheets.push(slow);
+      });
+      await press(unitButton(page, 'Cents'));
+      await expect(sheet(page)).toBeVisible();
+      expect(await section.evaluate((element) => element.getAnimations().length)).toBe(1);
+
+      await closeWith(page, () => close({ page, press, hasTouch: hasTouch ?? false }));
+
+      await expect(unitButton(page, 'Cents')).toBeFocused();
     });
   }
 });

@@ -88,6 +88,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 - Follow the `tdd` skill. Name the requirement ID in the test title.
 - Playwright projects: `chromium-phone`, `webkit-phone`, `chromium-desktop`, `firefox-desktop`. All run the same tests.
   Playwright can't emulate a phone in Firefox. Edge has the engine of Chrome and isn't tested separately.
+- End-to-end tests run with reduced motion, because a click can miss its button while a sheet slides in. A test about
+  motion sets `reducedMotion: 'no-preference'` itself.
 - **WebKit's mouse can miss.** On a Mac, Playwright 1.66.1 sent every click in WebKit to a wrong place, also on a page
   with only a link. Touch works. So end-to-end tests use `press` from `tests/e2e/fixtures.ts`, which taps on the phone
   projects and clicks on the others, and component tests call `click()` of the element, not of the locator.

@@ -13,6 +13,7 @@ export default defineConfig({
   use: {
     baseURL: URL,
     trace: 'retain-on-failure',
+    reducedMotion: 'reduce', // while a sheet slides in, a click can miss its button
   },
   projects: [
     { name: 'chromium-phone', use: devices['Pixel 7'] },

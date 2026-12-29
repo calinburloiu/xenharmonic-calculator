@@ -48,7 +48,7 @@ async function expectNoViolations(page: Page, withoutRules: string[] = []): Prom
 for (const [name, withoutRules] of SHEETS) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`the sheet "${name}", ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.emulateMedia({ colorScheme });
       await page.goto('./');
       await press(page.getByRole('button', { name }));
       await expect(page.getByRole('dialog', { name })).toBeVisible();
