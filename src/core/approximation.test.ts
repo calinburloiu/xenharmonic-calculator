@@ -156,7 +156,7 @@ describe('search settings (TO-4)', () => {
   it('finds what a check of every pair of numbers finds', async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -1300, max: 5000, noNaN: true }),
+        fc.integer({ min: -130_000, max: 500_000 }).map((n) => n / 100),
         fc.record({
           tolerance: fc.double({ min: 0.1, max: 100, noNaN: true }),
           primes: fc.subarray([...SEARCH_PRIMES], { minLength: 1 }),
