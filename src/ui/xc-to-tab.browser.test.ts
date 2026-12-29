@@ -396,8 +396,8 @@ describe('an open candidate in xc-to-tab (TO-3)', () => {
     const { player } = await show({ kind: 'ratio' });
     await expect.poll(() => openers().length).toBe(9);
     openers()[1]!.click();
-    await expect.element(button('Send to…, 56/39')).toBeVisible();
-    press(button('Send to…, 56/39'));
+    await expect.element(button('More…, 56/39')).toBeVisible();
+    press(button('More…, 56/39'));
     await expect.element(page.getByRole('dialog', { name: 'Ratio 56/39' })).toBeVisible();
 
     press(button('One at a time').last()); // the first one is in the closed menu of the input
@@ -415,10 +415,10 @@ describe('an open candidate in xc-to-tab (TO-3)', () => {
     tab.addEventListener('xc-send', sent);
     await expect.poll(() => openers().length).toBe(10);
     openers()[0]!.click();
-    await expect.element(button('Send to…, 5/4')).toBeVisible();
-    press(button('Send to…, 5/4'));
+    await expect.element(button('More…, 5/4')).toBeVisible();
+    press(button('More…, 5/4'));
     await expect.element(button('Send to Operations')).toBeVisible();
-    const items = button(/^Send to [^…]/).elements();
+    const items = button(/^Send to/).elements();
     expect(items.map((item) => item.ariaLabel)).toEqual(['Send to From Ratio', 'Send to Operations']);
 
     press(button('Send to Operations'));
@@ -542,5 +542,234 @@ describe('an open candidate in xc-to-tab (TO-3)', () => {
 
     await new Promise(requestAnimationFrame);
     expect(opened()).toEqual(expected);
+  });
+});
+
+describe('the search settings of xc-to-tab (TO-4)', () => {
+  const settings = () => button('Search settings');
+  const panel = () => page.getByRole('group', { name: 'Primes allowed as factors' });
+  const top = (element: Element) => element.getBoundingClientRect().top;
+
+  /** With the settings open, in a tab of this size. */
+  async function showSettings(changed: Partial<To> = {}, width = 390, height = 700) {
+    const shown = await show(changed);
+    shown.tab.style.cssText = `width: ${width}px; height: ${height}px; font: 15px sans-serif`;
+    press(settings());
+    await expect.element(panel()).toBeVisible();
+    return { ...shown, scroller: shown.tab.shadowRoot!.querySelector<HTMLElement>('.scroller')! };
+  }
+
+  it('are closed until their button is pressed, which closes them again', async () => {
+    await show();
+    await expect.element(settings()).toHaveAttribute('aria-expanded', 'false');
+    expect(panel().elements()).toEqual([]);
+
+    press(settings());
+    await expect.element(panel()).toBeVisible();
+    await expect.element(settings()).toHaveAttribute('aria-expanded', 'true');
+
+    press(settings());
+    await expect.element(panel()).not.toBeInTheDocument();
+    await expect.element(settings()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('are between the header and the list', async () => {
+    await showSettings();
+
+    expect(top(panel().element())).toBeGreaterThan(top(settings().element()));
+    expect(top(panel().element())).toBeLessThan(top(openers()[0]!));
+  });
+
+  it('apply at once, and a wrong one leaves the last valid one in use', async () => {
+    const { tab } = await showSettings();
+
+    await box('Maximum number').fill('5');
+    await expect.poll(shownHeading).toBe('1 ratio near 400¢');
+    await box('Maximum number').fill('');
+    await expect.element(page.getByText('Enter 2 to 10000.')).toBeVisible();
+
+    expect(shownHeading()).toBe('1 ratio near 400¢');
+    expect(tab.value).toEqual({ ...INITIAL_STATE.to, search: { ...DEFAULT_SEARCH, maximum: 5 } });
+  });
+
+  it('stay as they are while the input is not valid, but can not be seen', async () => {
+    await showSettings();
+    await box('Tolerance ±¢').fill('0');
+
+    await box('Cents').fill('');
+    await expect.element(page.getByText('Enter a size to see the ratios near it.')).toBeVisible();
+    expect(settings().elements()).toEqual([]);
+    expect(panel().elements()).toEqual([]);
+
+    await box('Cents').fill('702');
+    await expect.element(panel()).toBeVisible();
+    await expect.element(box('Tolerance ±¢')).toHaveValue('0');
+  });
+
+  it('leave the open candidate alone when they open and close, and close it when they change', async () => {
+    await show();
+    await expect.poll(() => openers().length).toBe(10);
+    openers()[1]!.click();
+    await expect.poll(opened).toEqual([1]);
+
+    press(settings());
+    await expect.element(panel()).toBeVisible();
+    press(settings());
+    await expect.element(panel()).not.toBeInTheDocument();
+    expect(opened()).toEqual([1]);
+
+    press(settings());
+    await expect.element(panel()).toBeVisible();
+    press(button('17'));
+    await expect.poll(opened).toEqual([]);
+  });
+
+  it('do not scroll the results to the top when they change, only the input does', async () => {
+    const { tab } = await showSettings();
+    const results = tab.shadowRoot!.querySelector<HTMLElement>('.results')!;
+    results.style.cssText = 'height: 150px; overflow: auto'; // as on a phone on its side while the keyboard is open
+    results.scrollTop = 120;
+
+    press(button('17'));
+    await expect.element(button('17')).toHaveAttribute('aria-pressed', 'true');
+    expect(results.scrollTop).toBeGreaterThan(80);
+
+    await box('Cents').fill('401');
+    await expect.poll(shownHeading).toMatch(/401¢$/);
+    expect(results.scrollTop).toBe(0);
+  });
+
+  /** Presses the primes, one after the other, and expects them not to move. */
+  async function expectNoMove(tab: HTMLElementTagNameMap['xc-to-tab'], primes: readonly number[]) {
+    const place = top(panel().element());
+    for (const prime of primes) {
+      press(button(`${prime}`));
+      await tab.updateComplete;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      expect(Math.abs(top(panel().element()) - place), `after ${prime}`).toBeLessThanOrEqual(1.5);
+    }
+  }
+
+  it.each([
+    [0, 700],
+    [60, 700],
+    [0, 2000], // where nothing scrolls
+  ])('stay under the finger when the header changes its height: scrolled by %i of %i px', async (scrolled, height) => {
+    const search = { ...DEFAULT_SEARCH, primes: [2, 3, 5, 7] };
+    const { tab, scroller } = await showSettings({ search }, 264, height);
+    const text = tab.shadowRoot!.querySelector<HTMLElement>('.header div')!;
+    scroller.scrollTop = scrolled;
+    const heights = new Set<number>();
+
+    for (const primes of [[3], [17, 19], [23, 29, 31], [31, 29, 23], [19, 17], [3], [3, 5, 7]]) {
+      heights.add(text.offsetHeight);
+      await expectNoMove(tab, primes);
+    }
+    heights.add(text.offsetHeight);
+    expect(heights.size).toBeGreaterThan(1); // or this shows nothing
+  });
+
+  it('stay under the finger when the header gets lower and nothing is scrolled', async () => {
+    const search = { ...DEFAULT_SEARCH, primes: [2, 3, 5, 7, 17, 19, 23, 29, 31] };
+    const { tab, scroller } = await showSettings({ search }, 390, 2000);
+    const text = tab.shadowRoot!.querySelector<HTMLElement>('.header div')!;
+    const { offsetHeight } = text;
+
+    await expectNoMove(tab, [31, 29, 23, 19, 17, 7, 5, 3]);
+
+    expect(text.offsetHeight).toBeLessThan(offsetHeight); // or this shows nothing
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it.each(['.scroller', '.results'])('stay under the finger when the list gets shorter: %s scrolls', async (area) => {
+    const { tab } = await showSettings({}, 390, area === '.results' ? 900 : 500); // only one of the two scrolls
+    const scrolling = tab.shadowRoot!.querySelector<HTMLElement>(area)!;
+    if (area === '.results') {
+      scrolling.style.cssText = 'height: 300px; overflow: auto'; // as on a phone on its side while the keyboard is open
+    }
+    scrolling.scrollTop += top(panel().element()) - top(scrolling) + 60;
+    const list = () => tab.shadowRoot!.querySelectorAll('li').length;
+    expect(list()).toBe(10);
+
+    await expectNoMove(tab, [2, 3, 5, 7, 11]);
+    expect(list()).toBe(0);
+    const spare = scrolling.scrollHeight - scrolling.clientHeight - scrolling.scrollTop;
+    expect(Math.abs(spare)).toBeLessThanOrEqual(2); // no more room than needed
+
+    await box('Cents').fill('401');
+    await expect.poll(shownHeading).toMatch(/401¢$/);
+    expect(tab.shadowRoot!.querySelector<HTMLElement>('.results')!.style.getPropertyValue('--end')).toBe('');
+  });
+
+  it.each([
+    [420, true],
+    [250, false],
+  ])('are scrolled to as far as there is room, their button first: %i px', async (height, isWhole) => {
+    const { tab, scroller } = await showSettings({}, 390, height);
+    const isVisible = (element: Element) => {
+      const outer = scroller.getBoundingClientRect();
+      const { top, bottom } = element.getBoundingClientRect();
+      return top >= outer.top - 1 && bottom <= outer.bottom + 1;
+    };
+
+    await expect.poll(() => scroller.scrollTop).toBeGreaterThan(0);
+    await new Promise(requestAnimationFrame);
+    expect(isVisible(tab.shadowRoot!.querySelector('xc-search-settings')!)).toBe(isWhole);
+    expect(top(settings().element()) - top(scroller)).toBeGreaterThanOrEqual(5); // room for the focus ring
+    expect(isVisible(settings().element())).toBe(true);
+  });
+
+  it.each([
+    ['their own box', 'Tolerance ±¢', () => settings().element()],
+    ['another box', 'Cents', () => box('Cents').element()],
+  ])('leave the focus somewhere useful when they close: it was in %s (GEN-1)', async (_, name, expected) => {
+    await showSettings();
+    (box(name).element() as HTMLElement).focus();
+
+    press(settings());
+
+    await expect.element(panel()).not.toBeInTheDocument();
+    expect(focusedElement()).toBe(expected());
+  });
+
+  it('keep the focus in the box when their button is tapped (PLT-5)', async () => {
+    await show();
+
+    const event = new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true });
+    settings().element().dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it.each([
+    ['ignore the second click of a double click', 300, 'true'],
+    ['are closed by a later tap', 600, 'false'],
+  ])('%s', async (_, delay, expanded) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    await show();
+    const { x, y } = settings().element().getBoundingClientRect();
+    const click = () =>
+      settings()
+        .element()
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, composed: true, detail: 1, clientX: x + 5, clientY: y + 5 }),
+        );
+    click();
+    await expect.element(panel()).toBeVisible();
+
+    now.mockReturnValue(1000 + delay);
+    click();
+
+    await expect.element(settings()).toHaveAttribute('aria-expanded', expanded);
+  });
+
+  it('do not open and close again and again while Enter is held', async () => {
+    await show();
+
+    const held = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+    settings().element().dispatchEvent(held);
+
+    expect(held.defaultPrevented).toBe(true);
   });
 });

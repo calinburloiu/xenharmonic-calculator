@@ -20,13 +20,13 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
 | `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
-| `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, Send to… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
+| `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, More… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio`, or empty for a size that doesn't come from one | |
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±`. `focus()` goes to the box | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
 | `xc-number-field` | Large box for a number without steppers, with its unit inside | `value: string`, `label`, `mode: 'numeric' \| 'decimal'`, `unit`, `error?` | `xc-change` `{ value: string }` |
-| `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button. `select()` goes to the box and selects its text | `value: string`, `label`, `label-hidden`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
+| `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button. `select()` goes to the box and selects its text | `value: string`, `label`, `label-hidden`, `label-optional`: in a very low app its error takes the place of the label, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group that looks like buttons, one below the other or beside each other | `options: SegmentedOption[]`: what each shows and its name, `value`, `label`, `horizontal` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio: Ratio`, `level`: of its heading, 2 or 3 | |
 | `xc-interval-names` | Names, with the wiki link | `ratio`, `level` as above | |
@@ -85,11 +85,13 @@ Rules:
 - `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
 - A click that puts something else under the pointer needs a `DoubleClickGuard`, from `src/ui/double-click.ts`: for
   500 ms, it ignores clicks in the place where the button was, and only there. The second click of a double click would
-  press what is there by then. `xc-sheet` has one for its opener, and `xc-to-tab` for the rows and **Show 50 more**.
+  press what is there by then. `xc-sheet` has one for its opener, and `xc-to-tab` for the rows, **Search settings** and
+  **Show 50 more**.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
-- Play buttons, steppers, the button that opens a row, and Copy in an open one prevent the default of `mousedown`.
+- Play buttons, steppers, the button that opens a row, Copy in an open one, Search settings, and the primes and Restore
+  defaults in there prevent the default of `mousedown`.
   Otherwise tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the
   box, away from the row.
 
@@ -267,10 +269,17 @@ browser's top layer, so they work inside any component.
 - While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
-  `overflow: auto`. In To Ratio, it starts at the top again for a new search.
+  `overflow: auto`. In To Ratio, it starts at the top again for another input, but not for another search setting: those
+  are in that column.
 - **Opening a row in To Ratio** closes the one that was open, maybe above it. `xc-to-tab` scrolls by as much as that
   moved the tapped line, so that it stays under the finger. Then it scrolls to the row as far as there is room, its line
   first.
+- **Opening the search settings** scrolls to them as far as there is room, their button first. Without a valid input they
+  are only hidden, so that they keep a text that is wrong. When they close while the focus is in them, it goes to their
+  button.
+- **A changed search setting stays under the finger.** The line above the settings may then break in another way, and
+  the list below them may get too short for the scroll position. `xc-to-tab` scrolls by as much as they moved, and where
+  that isn't enough, it makes the header higher or lets the end be scrolled further, until the next change.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field`, `xc-number-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when

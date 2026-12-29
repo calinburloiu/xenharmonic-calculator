@@ -57,7 +57,7 @@ Changes apply at once. A wrong value shows its error under the field, and the se
   input. So the input itself is never listed.
 - Each is a [row](ratio-component.md#row) with its error. The list shows 50, then a button **Show 50 more**. Pressing it
   moves the focus to the first new row, because the button may go away.
-- An open row shows Prime factors and Names as in [From Ratio](from-ratio.md), then **Copy** and **Send to…**, which
+- An open row shows Prime factors and Names as in [From Ratio](from-ratio.md), then **Copy** and **More…**, which
   opens the read-only ratio menu. Copy changes to `Copied` for 1.5 s. If the system refuses,
   `The ratio could not be copied.` appears under the buttons until the next try.
 - One row is open at a time. A new search closes it.
@@ -79,7 +79,7 @@ Changes apply at once. A wrong value shows its error under the field, and the se
 | Size under the box | `Play 400.0 cents`; in an EDO `Play 10 steps of 31-EDO, +12.9 cents` |
 | Settings | `Tolerance ±¢`, `Maximum number`, `radiogroup` `Sort` |
 | Primes | `group`, `Primes allowed as factors`: toggle buttons with `aria-pressed` |
-| Buttons of an open row | `Copy 5/4`, `Send to…, 5/4` |
+| Buttons of an open row | `Copy 5/4`, `More…, 5/4` |
 
 The results header is a polite live region, updated 500 ms after the last change. A copy that worked or failed is
 announced.

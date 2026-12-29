@@ -176,12 +176,12 @@ export class XcCandidateDetails extends LitElement {
         </button>
         <button
           type="button"
-          aria-label="Send to…, ${name}"
+          aria-label="More…, ${name}"
           aria-haspopup="dialog"
           @keydown=${ignoreHeldEnter}
           @click=${this.#openMenu}
         >
-          <span>Send to…</span>
+          <span>More…</span>
         </button>
         <span role="status">${isCopied ? 'Copied' : nothing}</span>
       </div>

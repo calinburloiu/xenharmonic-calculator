@@ -28,6 +28,7 @@ import { ratioRowStates } from './xc-ratio-row.ts';
 import { ratioSheetStates } from './xc-ratio-sheet.ts';
 import { resultRatioStates } from './xc-result-ratio.ts';
 import { rulerStates } from './xc-ruler.ts';
+import { searchSettingsStates } from './xc-search-settings.ts';
 import { segmentedStates } from './xc-segmented.ts';
 import { stepperFieldStates } from './xc-stepper-field.ts';
 
@@ -40,6 +41,7 @@ const COMPONENTS: Readonly<Record<string, readonly ComponentState[]>> = {
   'xc-number-field': numberFieldStates,
   'xc-ratio-row': ratioRowStates,
   'xc-candidate-details': candidateDetailsStates,
+  'xc-search-settings': searchSettingsStates,
   'xc-ruler': rulerStates,
   'xc-fraction': fractionStates,
   'xc-factorization': factorizationStates,

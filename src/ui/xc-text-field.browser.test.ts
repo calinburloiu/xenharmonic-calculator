@@ -170,22 +170,26 @@ describe('xc-text-field', () => {
   });
 
   it.each([
-    [100, false],
-    [99, true],
-  ])('in an app %i px high, the error takes the place of the label: %s', async (height, isInPlace) => {
-    const field = await show({ error: 'Enter 200 to 1000 Hz.' });
-    const app = document.createElement('div');
-    app.style.cssText = `container: app / size; height: ${height}px`;
-    document.body.append(app);
-    app.append(field);
+    [100, true, false],
+    [99, true, true],
+    [99, false, false],
+  ])(
+    'in an app %i px high, the error takes the place of a label that is optional (%s): %s',
+    async (height, isLabelOptional, isInPlace) => {
+      const field = await show({ error: 'Enter 200 to 1000 Hz.', isLabelOptional });
+      const app = document.createElement('div');
+      app.style.cssText = `container: app / size; height: ${height}px`;
+      document.body.append(app);
+      app.append(field);
 
-    await expect.element(box()).toBeInTheDocument(); // the label still names it
-    const topOf = (element: Element) => element.getBoundingClientRect().top;
-    const error = page.getByRole('alert').element();
-    expect(topOf(error) < topOf(box().element())).toBe(isInPlace);
-    expect(topOf(isInPlace ? error : page.getByText('A4 in Hz').element())).toBe(topOf(field));
-    expect(page.getByText('A4 in Hz').element().getBoundingClientRect().height > 1).toBe(!isInPlace);
-  });
+      await expect.element(box()).toBeInTheDocument(); // the label still names it
+      const topOf = (element: Element) => element.getBoundingClientRect().top;
+      const error = page.getByRole('alert').element();
+      expect(topOf(error) < topOf(box().element())).toBe(isInPlace);
+      expect(topOf(isInPlace ? error : page.getByText('A4 in Hz').element())).toBe(topOf(field));
+      expect(page.getByText('A4 in Hz').element().getBoundingClientRect().height > 1).toBe(!isInPlace);
+    },
+  );
 
   describe('with another field', () => {
     async function showTwo() {
