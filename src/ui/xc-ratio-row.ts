@@ -112,10 +112,21 @@ export class XcRatioRow extends LitElement {
         font-size: min(calc(18 * var(--xc-u)), 6.25cqi);
       }
 
-      /* As wide as a number gets, or almost: cut in the middle, it has 8 digits */
+      /* As wide as a number gets, or almost: cut in the middle, it has 8 digits. Some px of the line stay free, because
+         other systems draw the font a little wider than a Mac */
+      .long {
+        font-size: min(calc(18 * var(--xc-u)), 5.6cqi);
+      }
+
       @container row (width < 360px) {
         .long {
           font-size: min(16.5px, 5.2cqi);
+        }
+      }
+
+      @container row (width < 288px) {
+        .long {
+          font-size: 4.8cqi;
         }
       }
 

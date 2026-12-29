@@ -15,7 +15,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { closeKeyboard, expect, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
+import { closeKeyboard, expect, fontsLoaded, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
 
 const group = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
 const box = (page: Page, operand: string, name: string) => group(page, operand).getByRole('textbox', { name });
@@ -134,6 +134,7 @@ for (const [name, first, exponent] of [
     await openWith(page, { first, operation: 'power', exponent });
     await expect(result(page).getByRole('button', { name: 'Ratio menu' })).toBeVisible();
 
+    await fontsLoaded(page);
     const { right } = await page
       .locator('xc-operations-tab .scroller')
       .evaluate((element) => ({ right: element.scrollWidth - element.clientWidth }));

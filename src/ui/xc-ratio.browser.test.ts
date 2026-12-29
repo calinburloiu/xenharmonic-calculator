@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
+import { alsoWithWiderText } from '../../tests/support/wider-text.ts';
 import type { RatioText } from '../core/input.ts';
 import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
@@ -375,7 +376,12 @@ describe('the layout of xc-ratio', () => {
         chooseUnit(edo === 0 ? { kind: 'cents' } : { kind: 'edo', edo });
         await ratio.updateComplete;
         await expect.element(button(new RegExp(`^Play ${text}`))).toBeInTheDocument();
-        expect(rectOf(playButton()).right).toBeLessThanOrEqual(ratio.getBoundingClientRect().right - 44);
+        const problems = alsoWithWiderText(parent, () =>
+          rectOf(playButton()).right > ratio.getBoundingClientRect().right - 44
+            ? ['the size reaches into the menu']
+            : [],
+        );
+        expect(problems).toEqual([]);
       }
     },
   );

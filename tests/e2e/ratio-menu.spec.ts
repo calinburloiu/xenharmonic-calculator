@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, fontsLoaded, test } from './fixtures.ts';
 
 const numerator = (page: Page) => page.getByRole('textbox', { name: 'Numerator' });
 const denominator = (page: Page) => page.getByRole('textbox', { name: 'Denominator' });
@@ -196,6 +196,7 @@ for (const [width, height] of [
     const last = button(page, 'One at a time');
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
+    await fontsLoaded(page);
     const overflow = await page
       .locator('xc-ratio-sheet .content')
       .evaluate((element) => element.scrollWidth - element.clientWidth);

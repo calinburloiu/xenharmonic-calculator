@@ -15,7 +15,7 @@
  */
 
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, fontsLoaded, test } from './fixtures.ts';
 
 const unitButton = (page: Page, unit: string) =>
   page.getByRole('button', { name: `Interval size unit: ${unit}`, exact: true });
@@ -328,6 +328,8 @@ for (const [width, height] of [
     await page.addStyleTag({ content: 'html { font-size: 200% }' });
     const overflowOf = (locator: Locator) => locator.evaluate((element) => element.scrollWidth - element.clientWidth);
     if (width < 640) {
+      await expect(heading(page, 'Operations')).toBeVisible();
+      await fontsLoaded(page);
       expect(await overflowOf(heading(page, 'Operations'))).toBeLessThanOrEqual(0); // hidden where the app is wide
     }
     await expect(unitButton(page, '9999-EDO')).toBeInViewport({ ratio: 1 });

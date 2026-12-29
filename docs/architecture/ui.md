@@ -95,10 +95,10 @@ Rules:
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
 - Play buttons, steppers, the button that opens a row, Copy in an open candidate, Add ratio, Remove from chord, Undo,
-  Search settings, and the primes, Sort and Restore defaults in there prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
-  the box, and the keyboard closes. The app then scrolls to the box, away from what was tapped. Sort does so only while
-  the focus is outside it. `xc-segmented` doesn't do it by itself: its other users can replace the box that has the
-  focus.
+  Search settings, and the primes, Sort and Restore defaults in there prevent the default of `mousedown`. Otherwise
+  tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the box, away
+  from what was tapped. Sort does so only while the focus is outside it. `xc-segmented` doesn't do it by itself: its
+  other users can replace the box that has the focus.
 
 ## Context
 

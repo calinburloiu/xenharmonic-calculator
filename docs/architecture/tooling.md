@@ -105,6 +105,11 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
   Don't call `history.back()` in a component test: if the entry is missing, it closes the page of the test runner.
 - A component test that measures text has to load the font of the app and set it, as `xc-ratio.browser.test.ts` does. The
   default fonts of Linux, in CI, are wider than those of a Mac.
+- **Where text has little room, a test can pass on a Mac and fail in CI**: Chromium on Linux draws the same font a little
+  wider. So check such a layout with `alsoWithWiderText`, from `tests/support/wider-text.ts`. On a Mac it
+  measures twice, the second time with each character 0.2 px wider. `xc-ratio-row.browser.test.ts` shows how.
+- An end-to-end test that measures text first calls `fontsLoaded`, from `tests/e2e/fixtures.ts`, once the text is there.
+  Until the font is loaded, the text has another font, which is wider.
 - Headless WebKit always refuses to read the clipboard, so copy and paste is tested in Chromium and Firefox, and the
   refusal in WebKit. Call `grantPermissions` for the clipboard only in Chromium, which needs it: Firefox knows neither
   `clipboard-read` nor `clipboard-write`, WebKit doesn't know `clipboard-write`, and an unknown permission throws.

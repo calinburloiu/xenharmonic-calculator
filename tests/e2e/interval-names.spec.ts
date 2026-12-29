@@ -16,7 +16,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from './fixtures.ts';
+import { expect, fontsLoaded, test } from './fixtures.ts';
 
 const DATA = join(import.meta.dirname, '../../data/xen-wiki/interval-names.json');
 const BUILD = join(import.meta.dirname, '../../dist/web');
@@ -213,6 +213,7 @@ for (const [width, height] of [
     await expect(rows.first()).toBeFocused();
     await rows.last().focus();
     await expectWholeRing();
+    await fontsLoaded(page);
     expect(await list.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
   });
 }

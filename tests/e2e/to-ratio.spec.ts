@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import { closeKeyboard, expect, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
+import { closeKeyboard, expect, fontsLoaded, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
 
 const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
@@ -431,6 +431,7 @@ for (const [width, height] of [
       await box(page, 'Tolerance ±¢').fill('0');
       await expect(page.getByRole('alert')).toHaveCount(2);
 
+      await fontsLoaded(page);
       const { inside, outside } = await page.evaluate(() => {
         const tab = document.querySelector('xc-app')!.shadowRoot!.querySelector('xc-to-tab')!.shadowRoot!;
         const spare = (element: Element) => element.scrollWidth - element.clientWidth;

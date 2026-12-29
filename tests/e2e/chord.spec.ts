@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import { expect, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
+import { expect, fontsLoaded, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
 
 const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
@@ -254,6 +254,7 @@ for (const [width, height] of [
       await page.goto('./#/chord');
       await page.addStyleTag({ content: 'html { font-size: 135% }' });
       const expectFit = async () => {
+        await fontsLoaded(page);
         const wider = await page.evaluate(() => {
           const tab = document.querySelector('xc-app')!.shadowRoot!.querySelector('xc-chord-tab')!.shadowRoot!;
           const inRows = [...tab.querySelectorAll('xc-ratio-row')].map((row) =>

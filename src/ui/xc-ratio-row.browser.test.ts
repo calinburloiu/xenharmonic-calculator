@@ -19,6 +19,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
+import { alsoWithWiderText } from '../../tests/support/wider-text.ts';
 import type { RatioText } from '../core/input.ts';
 import type { SizeUnit } from '../core/state/app-state.ts';
 import './tokens.css';
@@ -189,7 +190,7 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
           for (const unit of [CENTS, inEdo(31), inEdo(9999)]) {
             const { row } = await show(numerator, denominator, -100, { width, unit, textSize });
             const name = `${numerator}/${denominator}, ${JSON.stringify(unit)}`;
-            problems.push(...problemsIn(row).map((problem) => `${name}: ${problem}`));
+            problems.push(...alsoWithWiderText(row, () => problemsIn(row)).map((problem) => `${name}: ${problem}`));
             document.body.replaceChildren();
           }
         }
@@ -234,6 +235,7 @@ describe('xc-ratio-row, a ratio of a chord (CHD-1)', () => {
     `1/${'8'.repeat(60)}`,
     '888888888/666666666',
     '88888888/66666',
+    '8888888/6666666', // the longest in the larger font
   ];
   for (const width of [273, ...WIDTHS.filter((width) => width >= 288), 300, 316, 344, 644]) {
     for (const textSize of [1, 1.15, 1.35]) {
@@ -243,7 +245,7 @@ describe('xc-ratio-row, a ratio of a chord (CHD-1)', () => {
           for (const unit of [CENTS, inEdo(31), inEdo(9999)]) {
             const { row } = await showNote(text, { width, unit, textSize });
             const name = `${text}, ${JSON.stringify(unit)}`;
-            problems.push(...problemsIn(row).map((problem) => `${name}: ${problem}`));
+            problems.push(...alsoWithWiderText(row, () => problemsIn(row)).map((problem) => `${name}: ${problem}`));
             document.body.replaceChildren();
           }
         }

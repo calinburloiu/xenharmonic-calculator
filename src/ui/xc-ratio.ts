@@ -47,8 +47,8 @@ const ERRORS: Record<NumberError, string> = {
 
 /**
  * A ratio that can be edited, with its size, which plays it, and its menu. A parent can add a button at the lower left,
- * in the slot `lead`. If it gets less height than it needs while
- * the on-screen keyboard is open, its numbers scroll, and the line with the size stays.
+ * in the slot `lead`. If it gets less height than it needs while the on-screen keyboard is open, its numbers scroll, and
+ * the line with the size stays.
  */
 @customElement('xc-ratio')
 export class XcRatio extends LitElement {
