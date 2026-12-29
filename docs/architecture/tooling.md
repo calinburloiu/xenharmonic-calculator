@@ -196,8 +196,8 @@ The jobs of `ci.yml` do the same as `npm run check`, in parallel, in about 3 min
   Playwright. So only what needs a browser runs in it. A new project in `vite.config.ts` needs its own line in `ci.yml`,
   because `test` names each project.
 - **After a failure**, on `main` too, use "Re-run failed jobs". It takes the site from the attempt that built it, whose
-  artifact expires after 1 day; after that, use "Re-run all jobs". Both are safe, because the name of the artifact has the number
-  of the attempt: `deploy-pages` refuses two artifacts of the same name in a run.
+  artifact expires after 1 day; after that, use "Re-run all jobs". Both are safe, because the name of the artifact has the
+  number of the attempt: `deploy-pages` refuses two artifacts of the same name in a run.
 - `deploy` needs `permissions: { pages: write, id-token: write }`, the environment `github-pages`, and once, in the
   repository settings, Pages with the source "GitHub Actions".
 - Every job has `timeout-minutes`, far above its usual time, so that a hanging test fails.
