@@ -59,7 +59,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 
 - WebKit on the owner's Mac gets mouse clicks in a wrong place. Use a context with `hasTouch` and `tap()`, and in keyboard
   tests reach links with Alt+Tab.
-- To test a larger text size of the browser, use the CDP call `Page.setFontSizes` in Chromium.
+- To test a larger text size of the browser, use the CDP call `Page.setFontSizes` in Chromium. In mobile Safari, run
+  `xcrun simctl ui xc-qa content_size accessibility-medium`, and set it back to `large` afterwards.
 - To compare with a sketch, take screenshots of the app and the sketch at the same size, put them side by side in one
   page, and look at that one image.
 - In a Maestro flow, press Home before `killApp` or `stopApp`. The app saves 300 ms after a change and at once when it is
@@ -68,7 +69,7 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - In mobile Safari on its side, the button that closes a browser tab is also named Close, so Maestro's `tapOn: Close` can
   hit it instead of the sheet's. Tap the sheet's Close by point.
 - To test in mobile Safari, open the page with `xcrun simctl openurl xc-qa <localhost URL>`, then use a Maestro flow with
-  `appId: com.apple.mobilesafari`. To close all tabs, `longPressOn` the tab button, then `tapOn: "Close All . Tabs"`
+  `appId: com.apple.mobilesafari`. To close all tabs, `longPressOn` the tab button, then `tapOn: "Close All .* Tabs"`
   twice: the second one confirms.
 - Before a screenshot with the keyboard, use `waitForAnimationToEnd`. Screenshots of a phone on its side are stored turned.
 - `launchApp` with `clearState` installs the app again under a new path, so change installed files only after it.
@@ -84,3 +85,10 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - `vite preview` refuses a second server for the project. Serve a copy of the build with `python3 -I -m http.server`, in a
   folder named `xenharmonic-calculator/`.
 - `forcedColors` in Playwright changes the colors only in Chromium, although WebKit matches the media query.
+- On the component page, Maestro's `tapOn` by name takes the first match. Tap by point to reach a particular state.
+- In a Maestro flow, tapping a box that already has the focus doesn't select its content, so `inputText` appends.
+- In Playwright, `getByRole('dialog').getByRole(…)` doesn't find the rows of the unit sheet, because they are slotted.
+  Search from the page.
+- To check that there is sound, add an init script that also connects whatever goes to `context.destination` to an
+  `AnalyserNode`, and read its level.
+- This Mac has no `timeout` command. Use `perl -e 'alarm shift; exec @ARGV' 300 <command>`.
