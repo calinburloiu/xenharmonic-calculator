@@ -92,7 +92,7 @@ high) there is room for one box and one line:
   field at the left and the list at the right.
 - **Another EDO** in the unit sheet, under 100 px: the label is visually hidden, and the error takes its place, above
   the box. Under 88 px, the error is shown as far as there is room beside the box.
-- **The fields of the settings**, under 100 px: with an error, the label may be scrolled out of view (see
+- **The fields of the settings**, under 100 px: the labels may be scrolled out of view (see
   [Toolbar](toolbar.md#settings)).
 - Under 88 px, the box and the line don't both fit. The box has priority, and the line is hidden.
 

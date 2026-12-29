@@ -43,8 +43,9 @@ field and the last valid value stays in use.
   to high. The ratio menu always offers both ways, and the chord pane has both buttons.
 - What sounds stops when the base note changes.
 - A wrong value is forgotten when the sheet is closed: the next time, it shows the one in use.
-- In the low window (Safari on a phone on its side, with the keyboard open), the label of a field that has an error may
-  be scrolled out of view while the user types, so that the field and its error fit. Its name for screen readers stays.
+- In the low window (Safari on a phone on its side, with the keyboard open), the labels of the fields may be scrolled out
+  of view while the user types: when there is an error, so that the field and the error fit, and under 88 px, where only
+  the fields fit. Their names for screen readers stay.
 
 **The ruler** follows the settings:
 

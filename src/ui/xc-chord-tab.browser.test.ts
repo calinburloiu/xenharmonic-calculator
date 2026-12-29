@@ -292,9 +292,9 @@ describe('an open ratio of xc-chord-tab (CHD-1)', () => {
       .map(({ ariaLabel }) => ariaLabel);
     expect(targets).toEqual(['Send to From Ratio', 'Send to To Ratio', 'Send to Operations']);
 
-    press(button('Melodic').first()); // the last one is that of the chord
+    press(button('Harmonic').first()); // the last one is that of the chord
 
-    expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
+    expect(player.requests.map(({ mode }) => mode)).toEqual(['together']);
     const [low, high] = player.requests[0]!.frequencies;
     expect(high! / low!).toBeCloseTo(5 / 4, 9);
   });
