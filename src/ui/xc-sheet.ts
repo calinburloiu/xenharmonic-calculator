@@ -19,14 +19,12 @@ import { css, html, LitElement } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { keyboardContext } from './contexts.ts';
+import { DoubleClickGuard } from './double-click.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
 import { isKeyboardInUse } from './last-input.ts';
 import { baseStyles, LOW, VERY_LOW, WIDE } from './styles.ts';
 import './xc-icon.ts';
-
-/** In milliseconds, as long as systems usually allow between the two clicks. */
-export const DOUBLE_CLICK = 500;
 
 /**
  * A modal sheet: at the bottom, or in the middle where the app is wide. Fires `xc-sheet-open`, and `xc-sheet-close`
@@ -204,16 +202,18 @@ export class XcSheet extends LitElement {
 
   /** Only while the sheet is open. */
   #opener: HTMLElement | undefined;
-  #shownAt = 0;
+  /** The second click of a double click on `opener` lands on the dialog, or on what the sheet has in that place. */
+  readonly #doubleClick = new DoubleClickGuard();
   #isPressedOutside = false;
 
   constructor() {
     super();
-    this.addEventListener('click', this.#ignoreDoubleClick, { capture: true });
+    this.addEventListener('click', this.#doubleClick, this.#doubleClick);
   }
 
   /** The focus returns to `opener`. */
   show(opener: HTMLElement): void {
+    const place = opener.getBoundingClientRect();
     this.#opener = opener;
     // WebKit always shows the focus that a dialog moves. So don't let it return the focus, and focus Close once more
     opener.blur();
@@ -221,7 +221,7 @@ export class XcSheet extends LitElement {
     this._content.scrollTop = 0; // browsers bring back the old position; before showModal() this would do nothing
     this._closeButton.blur();
     this._closeButton.focus({ focusVisible: isKeyboardInUse() });
-    this.#shownAt = performance.now();
+    this.#doubleClick.start(place);
     emit(this, 'xc-sheet-open');
   }
 
@@ -240,19 +240,6 @@ export class XcSheet extends LitElement {
     this.#opener = undefined;
     opener.focus({ focusVisible: isKeyboardInUse() });
     emit(this, 'xc-sheet-close');
-  };
-
-  /** The second click of a double click on `opener` lands on the dialog, or on what the sheet has in that place. */
-  readonly #ignoreDoubleClick = (event: MouseEvent): void => {
-    const isByKeyboard = event.detail === 0; // the place then means nothing
-    if (this.#opener === undefined || isByKeyboard || performance.now() - this.#shownAt >= DOUBLE_CLICK) {
-      return;
-    }
-    const { left, right, top, bottom } = this.#opener.getBoundingClientRect();
-    const { clientX: x, clientY: y } = event;
-    if (x >= left && x <= right && y >= top && y <= bottom) {
-      event.stopPropagation();
-    }
   };
 
   readonly #onPointerDown = (event: Event): void => {

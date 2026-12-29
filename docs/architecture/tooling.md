@@ -110,7 +110,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 - The axe scan uses the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` (`GEN-1`); without the last one
   it skips the size of touch targets. It finds only part of the problems. QA checks by hand: the order and visibility of
   the focus, a focused box hidden behind a pinned result, and text at 200%. To scan another tab or another state of one,
-  add a line to `VIEWS` in `tests/e2e/accessibility.spec.ts`, and for a sheet, to `SHEETS`.
+  add a line to `VIEWS` in `tests/e2e/accessibility.spec.ts`, and for a sheet, to `SHEETS`. axe can't match the name of a
+  button that shows a fraction, so list such buttons there; only the rule about names leaves them out.
 - `npm run qa` covers only what is in `AREAS` in `tests/qa/screens.ts`. An issue that adds a tab or a sheet adds it
   there.
 

@@ -39,12 +39,14 @@ export class XcIntervalNames extends LitElement {
       }
 
       h2,
+      h3,
       p,
       ul {
         margin: 0;
       }
 
-      h2 {
+      h2,
+      h3 {
         font-size: var(--xc-text-m);
         font-weight: 600;
       }
@@ -68,6 +70,8 @@ export class XcIntervalNames extends LitElement {
   ];
 
   @property({ attribute: false }) ratio!: Ratio;
+  /** The level of its heading. */
+  @property({ type: Number }) level: 2 | 3 = 2;
 
   @consume({ context: servicesContext })
   private _services!: Services;
@@ -75,7 +79,7 @@ export class XcIntervalNames extends LitElement {
   override render() {
     const { names } = this._services;
     return html`
-      <h2>Names</h2>
+      ${this.level === 2 ? html`<h2>Names</h2>` : html`<h3>Names</h3>`}
       ${
         names === undefined
           ? html`<p>The interval names could not be loaded. Open the app again to retry.</p>`

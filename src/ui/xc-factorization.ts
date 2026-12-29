@@ -34,11 +34,13 @@ export class XcFactorization extends LitElement {
       }
 
       h2,
+      h3,
       p {
         margin: 0;
       }
 
-      h2 {
+      h2,
+      h3 {
         font-size: var(--xc-text-m);
         font-weight: 600;
       }
@@ -62,10 +64,12 @@ export class XcFactorization extends LitElement {
   ];
 
   @property({ attribute: false }) ratio!: Ratio;
+  /** The level of its heading. */
+  @property({ type: Number }) level: 2 | 3 = 2;
 
   override render() {
     return html`
-      <h2>Prime factors</h2>
+      ${this.level === 2 ? html`<h2>Prime factors</h2>` : html`<h3>Prime factors</h3>`}
       ${[this.ratio.numerator, this.ratio.denominator].map(renderLine)}
     `;
   }

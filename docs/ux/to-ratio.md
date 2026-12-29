@@ -2,7 +2,7 @@
 
 Covers `TO-1` to `TO-5`.
 
-Tags: `xc-to-tab`, `xc-search-settings`, `xc-ratio-row`.
+Tags: `xc-to-tab`, `xc-search-settings`, `xc-ratio-row`, `xc-candidate-details`.
 
 Sketches: [`to-ratio`](sketches/to-ratio.html), [`to-ratio-typing`](sketches/to-ratio-typing.html),
 [`to-ratio-settings`](sketches/to-ratio-settings.html), [`to-ratio-from-ratio`](sketches/to-ratio-from-ratio.html),

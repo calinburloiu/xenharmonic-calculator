@@ -15,7 +15,7 @@
  */
 
 import '@fontsource-variable/archivo/standard.css';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
@@ -56,7 +56,8 @@ async function show(
   return { ...contexts, row };
 }
 
-const size = (name: string | RegExp = /cents/) => page.getByRole('button', { name });
+const size = (name: string | RegExp = /^Play/) => page.getByRole('button', { name });
+const opener = () => page.getByRole('button', { name: /error/ });
 
 describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
   it('shows the ratio, its error and its size', async () => {
@@ -65,7 +66,6 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
     await expect.element(size('Play 5/4, 386.3 cents')).toHaveTextContent('386.3¢');
     await expect.element(page.getByText('−13.7¢', { exact: true })).toBeVisible();
     await expect.element(page.getByText('5/4', { exact: true })).toBeInTheDocument();
-    await expect.element(page.getByText('error −13.7 cents')).toBeInTheDocument();
     const needle = row.shadowRoot!.querySelector('xc-ruler')!.shadowRoot!.querySelector<HTMLElement>('.needle')!;
     expect(parseFloat(needle.style.left)).toBeCloseTo((100 * (15 - 13.686)) / 30, 2);
     expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(60);
@@ -80,12 +80,13 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
     await expect.element(size()).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('passes the focus on to its first control', async () => {
-    const { row } = await show(5, 4, -13.686);
+  it('plays the candidate in the mode that its menu has asked for', async () => {
+    const { player, row } = await show(5, 4, -13.686);
 
-    row.focus();
+    row.play('oneAtATime');
 
-    expect(focusedElement()).toBe(size().element());
+    expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
+    await expect.element(size()).toHaveAttribute('aria-pressed', 'true');
   });
 
   it.each([
@@ -101,6 +102,63 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
     expect(offset!.top >= steps!.bottom - 1).toBe(isBroken);
   });
 
+  it('asks to be opened and closed, and leaves that to its parent (TO-3)', async () => {
+    const { row } = await show(5, 4, -13.686);
+    const toggled = vi.fn((event: Event) => event.composedPath()[0]);
+    document.body.addEventListener('xc-toggle', toggled, { once: true });
+    await expect.element(opener()).toHaveAccessibleName('5/4, error −13.7 cents');
+
+    (opener().element() as HTMLElement).click();
+
+    expect(toggled).toHaveReturnedWith(opener().element());
+    await row.updateComplete;
+    await expect.element(opener()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('shows its details only while it is open (TO-3)', async () => {
+    const { row } = await show(5, 4, -13.686);
+    row.append('details');
+    const shown = () => {
+      const range = document.createRange();
+      range.selectNodeContents(row);
+      return range.getBoundingClientRect().height > 0;
+    };
+    expect(shown()).toBe(false);
+
+    row.open = true;
+    await row.updateComplete;
+
+    await expect.element(opener()).toHaveAttribute('aria-expanded', 'true');
+    expect(shown()).toBe(true);
+  });
+
+  it('passes the focus on to its first control', async () => {
+    const { row } = await show(5, 4, -13.686);
+
+    row.focus();
+
+    expect(focusedElement()).toBe(opener().element());
+  });
+
+  it('leaves the focus in the box when it is tapped, so that the on-screen keyboard stays open', async () => {
+    await show(5, 4, -13.686);
+    const mousedown = new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true });
+
+    expect(opener().element().dispatchEvent(mousedown)).toBe(false);
+  });
+
+  it('does not open and close all the time while Enter is held', async () => {
+    await show(5, 4, -13.686);
+    const enter = { key: 'Enter', bubbles: true, composed: true, cancelable: true };
+
+    expect(
+      opener()
+        .element()
+        .dispatchEvent(new KeyboardEvent('keydown', { ...enter, repeat: true })),
+    ).toBe(false);
+    expect(opener().element().dispatchEvent(new KeyboardEvent('keydown', enter))).toBe(true);
+  });
+
   // The widest that a search can find: 5 digits in a number, 14 octaves, an error of ±100¢
   const WIDEST: readonly (readonly [number, number])[] = [
     [5, 4],
@@ -109,7 +167,7 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
     [10000, 1],
     [9604, 5],
   ];
-  for (const width of [264, 288, 328, 358, 361, 398, 437, 572]) {
+  for (const width of [264, 288, 328, 358, 361, 370, 380, 382, 386, 390, 394, 398, 404, 412, 420, 428, 437, 572]) {
     for (const textSize of [1, 1.15, 1.35]) {
       it(`has room for all its parts at ${width} px, text at ${Math.round(textSize * 100)}%`, async () => {
         const problems: string[] = [];
@@ -120,11 +178,15 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
             const boxOf = (element: Element) => element.getBoundingClientRect();
             const rowBox = boxOf(row);
             const fraction = boxOf(root.querySelector('xc-fraction')!);
+            const chevron = boxOf(root.querySelector('xc-icon')!);
             const error = boxOf(root.querySelector('.error')!);
             const ruler = boxOf(root.querySelector('xc-ruler')!);
             const button = root.querySelector('xc-size-button')!.shadowRoot!.querySelector('button')!;
             const texts = [...button.querySelectorAll('.line, small')].map(boxOf);
             const name = `${numerator}/${denominator}, ${JSON.stringify(unit)}`;
+            if (chevron.left < rowBox.left || chevron.right > fraction.left) {
+              problems.push(`${name}: the chevron has no room`);
+            }
             if (fraction.right > ruler.left || fraction.right > error.left) {
               problems.push(`${name}: the fraction reaches into the error`);
             }

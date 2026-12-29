@@ -54,6 +54,13 @@ const heading = () => page.getByRole('heading', { level: 2 });
 const shownHeading = () => heading().query()?.querySelector('[aria-hidden]')?.textContent;
 /** The size buttons of the candidates. */
 const plays = () => page.getByRole('list').getByRole('button', { name: /^Play/ }).elements();
+/** What opens each candidate. */
+const openers = () =>
+  page
+    .getByRole('list')
+    .getByRole('button', { name: /, error / })
+    .elements() as HTMLElement[];
+const opened = () => openers().flatMap((opener, i) => (opener.ariaExpanded === 'true' ? [i] : []));
 const candidates = () => plays().map((play) => /\d+\/\d+/.exec(play.ariaLabel ?? '')?.[0]);
 const ratioText = (text: string) => {
   const [numerator = '', denominator = ''] = text.split('/');
@@ -161,7 +168,7 @@ describe('the results of xc-to-tab (TO-2)', () => {
       ...['5/4', '33/26', '44/35', '49/39', '63/50'],
       ...['80/63', '81/64', '91/72', '121/96', '125/99'],
     ]);
-    await expect.element(page.getByText('error −13.7 cents')).toBeInTheDocument();
+    await expect.element(button('5/4, error −13.7 cents')).toBeVisible();
   });
 
   it('are a list for VoiceOver, too, which Safari drops without its style (GEN-1)', async () => {
@@ -291,7 +298,7 @@ describe('a long list in xc-to-tab', () => {
     press(more());
 
     await expect.poll(() => plays().length).toBe(100);
-    await expect.poll(focusedElement).toBe(plays()[50]);
+    await expect.poll(focusedElement).toBe(openers()[50]);
   });
 
   it.each([
@@ -302,11 +309,13 @@ describe('a long list in xc-to-tab', () => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
     const { player } = await show(MANY);
     await expect.element(more()).toBeVisible();
+    const { x, y } = more().element().getBoundingClientRect();
     press(more());
     await expect.poll(() => plays().length).toBe(100);
 
     now.mockReturnValue(1000 + delay);
-    plays()[50]!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail }));
+    const place = { clientX: x + 5, clientY: y + 5 };
+    plays()[50]!.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail, ...place }));
 
     expect(player.requests).toHaveLength(count);
   });
@@ -327,5 +336,211 @@ describe('a long list in xc-to-tab', () => {
 
     await expect.element(button('Play 5/4, 386.3 cents')).toBeVisible();
     expect(more().elements()).toEqual([]);
+  });
+});
+
+describe('an open candidate in xc-to-tab (TO-3)', () => {
+  const top = (element: Element) => element.getBoundingClientRect().top;
+  /** Until the tab has scrolled. */
+  const nextFrames = async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  };
+  /** In WebKit, a locator also finds the button in the closed menu. */
+  const copy = (ratio: string) => button(`Copy ${ratio}`);
+
+  /** With 320 px for the tab, which then scrolls. */
+  async function showLow(changed: Partial<To> = {}) {
+    const shown = await show(changed);
+    shown.tab.style.height = '320px';
+    await expect.poll(() => openers().length).toBeGreaterThan(5);
+    return { ...shown, scroller: shown.tab.shadowRoot!.querySelector<HTMLElement>('.scroller')! };
+  }
+
+  it('shows its details, and only one is open at a time', async () => {
+    await show();
+    await expect.poll(() => openers().length).toBe(10);
+    expect(opened()).toEqual([]);
+
+    openers()[0]!.click();
+    await expect.poll(opened).toEqual([0]);
+    await expect.element(copy('5/4').first()).toBeVisible();
+    await expect.element(page.getByText('narrow green step')).toBeVisible();
+
+    openers()[2]!.click();
+    await expect.poll(opened).toEqual([2]);
+    await expect.element(copy('44/35').first()).toBeVisible();
+    expect(copy('5/4').elements()).toEqual([]);
+
+    openers()[2]!.click();
+    await expect.poll(opened).toEqual([]);
+  });
+
+  it('is closed by a new search, and by nothing else', async () => {
+    const { chooseUnit } = await show({ search: { ...DEFAULT_SEARCH, tolerance: 100, maximum: 300 } });
+    await expect.poll(() => openers().length).toBe(50);
+    openers()[0]!.click();
+    await expect.poll(opened).toEqual([0]);
+
+    chooseUnit({ kind: 'edo', edo: 31 });
+    press(button('Show 50 more'));
+    await expect.poll(() => openers().length).toBe(100);
+    expect(opened()).toEqual([0]);
+
+    await box('Cents').fill('401');
+    await expect.poll(() => openers().length).toBe(50);
+    expect(opened()).toEqual([]);
+  });
+
+  it('is what its menu plays, and not the input (SND-1)', async () => {
+    const { player } = await show({ kind: 'ratio' });
+    await expect.poll(() => openers().length).toBe(9);
+    openers()[1]!.click();
+    await expect.element(button('Send to…, 56/39')).toBeVisible();
+    press(button('Send to…, 56/39'));
+    await expect.element(page.getByRole('dialog', { name: 'Ratio 56/39' })).toBeVisible();
+
+    press(button('One at a time').last()); // the first one is in the closed menu of the input
+
+    expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
+    const [low, high] = player.requests[0]!.frequencies;
+    expect(high! / low!).toBeCloseTo(56 / 39, 9);
+    await expect.poll(() => plays().findIndex(({ ariaPressed }) => ariaPressed === 'true')).toBe(1);
+    expect(page.getByRole('dialog').elements()).toEqual([]);
+  });
+
+  it('can be sent to the other tabs that take a ratio (RAT-7)', async () => {
+    const { tab } = await show();
+    const sent = vi.fn((event: Event) => (event as CustomEvent<unknown>).detail);
+    tab.addEventListener('xc-send', sent);
+    await expect.poll(() => openers().length).toBe(10);
+    openers()[0]!.click();
+    await expect.element(button('Send to…, 5/4')).toBeVisible();
+    press(button('Send to…, 5/4'));
+    await expect.element(button('Send to Operations')).toBeVisible();
+    const items = button(/^Send to [^…]/).elements();
+    expect(items.map((item) => item.ariaLabel)).toEqual(['Send to From Ratio', 'Send to Operations']);
+
+    press(button('Send to Operations'));
+
+    expect(sent).toHaveReturnedWith({ ratio: { numerator: 5n, denominator: 4n }, target: 'operations' });
+  });
+
+  it('stays under the finger when one above it closes', async () => {
+    const { scroller } = await showLow();
+    openers()[0]!.click();
+    await expect.poll(opened).toEqual([0]);
+    scroller.scrollTop = top(openers()[1]!) - top(scroller) - 10;
+    const place = top(openers()[1]!);
+    expect(place - top(scroller)).toBeLessThan(12);
+
+    openers()[1]!.click();
+
+    await expect.poll(opened).toEqual([1]);
+    await nextFrames();
+    expect(Math.abs(top(openers()[1]!) - place)).toBeLessThanOrEqual(1);
+  });
+
+  it('is scrolled to as far as there is room, its line first', async () => {
+    const { tab, scroller } = await showLow();
+    const row = () => tab.shadowRoot!.querySelectorAll('xc-ratio-row')[1]!;
+    const isVisible = () => {
+      const { top, bottom } = row().getBoundingClientRect();
+      const outer = scroller.getBoundingClientRect();
+      return top >= outer.top - 1 && bottom <= outer.bottom + 1;
+    };
+    for (const [height, isWhole] of [
+      [320, true],
+      [150, false],
+    ] as const) {
+      tab.style.height = `${height}px`;
+      scroller.scrollTop = 0;
+      row().scrollIntoView({ block: 'end' });
+      openers()[1]!.click();
+
+      await expect.poll(opened).toEqual([1]);
+      await nextFrames();
+      expect(isVisible()).toBe(isWhole);
+      const line = top(openers()[1]!) - top(scroller);
+      expect(line).toBeGreaterThanOrEqual(5); // room for the focus ring
+      expect(line).toBeLessThanOrEqual(isWhole ? height - 60 : 7);
+
+      openers()[1]!.click();
+      await expect.poll(opened).toEqual([]);
+    }
+  });
+
+  it('is scrolled to its line if that was cut off and the row is higher than the visible part', async () => {
+    const { tab, scroller } = await showLow();
+    tab.style.height = '150px';
+    scroller.scrollTop += top(openers()[3]!) - top(scroller) + 30;
+    expect(top(openers()[3]!) - top(scroller)).toBeLessThan(-25);
+
+    openers()[3]!.click();
+
+    await expect.poll(opened).toEqual([3]);
+    await nextFrames();
+    const line = top(openers()[3]!) - top(scroller);
+    expect(line).toBeGreaterThanOrEqual(5); // room for the focus ring
+    expect(line).toBeLessThanOrEqual(7);
+  });
+
+  it('does not drift where the size is higher than the button', async () => {
+    const { tab, scroller, chooseUnit } = await showLow({
+      cents: '11000',
+      search: { ...DEFAULT_SEARCH, tolerance: 100, maximum: 10000 },
+    });
+    tab.style.setProperty('--xc-text-s', '60px'); // for "Too high to play"
+    chooseUnit({ kind: 'edo', edo: 9999 });
+    const row = () => tab.shadowRoot!.querySelectorAll('xc-ratio-row')[2]!;
+    await expect.poll(() => top(openers()[2]!) - top(row())).toBeGreaterThan(2);
+    scroller.scrollTop += top(row()) - top(scroller) - 6; // where opening it doesn't scroll
+    const place = top(row());
+
+    openers()[2]!.click();
+    await expect.poll(opened).toEqual([2]);
+    await nextFrames();
+    openers()[2]!.click();
+    await expect.poll(opened).toEqual([]);
+    await nextFrames();
+
+    expect(Math.abs(top(row()) - place)).toBeLessThanOrEqual(1);
+  });
+
+  it('protects what is above the list, too, which moves down when the last candidate closes', async () => {
+    const { tab } = await show();
+    await expect.poll(() => openers().length).toBe(10);
+    const { x, y } = openers()[1]!.getBoundingClientRect();
+    openers()[1]!.click();
+    await expect.poll(opened).toEqual([1]);
+
+    const at = { clientX: x + 5, clientY: y + 5 };
+    const place = { bubbles: true, composed: true, cancelable: true, detail: 1, ...at };
+    page.getByRole('radio', { name: 'Ratio', exact: true }).element().dispatchEvent(new MouseEvent('click', place));
+
+    expect(tab.value.kind).toBe('cents');
+  });
+
+  it.each([
+    ['ignores the second click of a double click, whatever is there by then', 300, 0, [1]],
+    ['opens another one at once', 300, 60, [2]],
+    ['is closed by a later tap', 600, 0, []],
+  ] as const)('%s', async (_, delay, distance, expected) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    await show();
+    await expect.poll(() => openers().length).toBe(10);
+    const { x, y } = openers()[1]!.getBoundingClientRect();
+    const click = (element: Element, clientY: number) =>
+      element.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, composed: true, detail: 1, clientX: x + 5, clientY }),
+      );
+    click(openers()[1]!, y + 5);
+    await expect.poll(opened).toEqual([1]);
+
+    now.mockReturnValue(1000 + delay);
+    click(openers()[distance === 0 ? 1 : 2]!, y + 5 + distance);
+
+    await new Promise(requestAnimationFrame);
+    expect(opened()).toEqual(expected);
   });
 });
