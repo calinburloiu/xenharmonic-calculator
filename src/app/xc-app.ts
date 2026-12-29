@@ -24,7 +24,7 @@ import { showFocusedBox, showLastBox } from '../ui/show-box.ts';
 import { baseStyles, VERY_LOW, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
-import type { XcChordTabChange } from '../ui/xc-chord-tab.ts';
+import type { XcChordTab, XcChordTabChange } from '../ui/xc-chord-tab.ts';
 import '../ui/xc-from-tab.ts';
 import type { XcFromTabChange } from '../ui/xc-from-tab.ts';
 import '../ui/xc-operations-tab.ts';
@@ -136,6 +136,8 @@ export class XcApp extends LitElement {
 
   @query('xc-unit-sheet') private readonly _unitSheet!: XcUnitSheet;
   @query('xc-settings-sheet') private readonly _settingsSheet!: XcSettingsSheet;
+  /** Only while the tab is open. */
+  @query('xc-chord-tab') private readonly _chordTab!: XcChordTab | null;
   @query('xc-toolbar') private readonly _toolbar!: XcToolbar;
 
   #navigation!: Navigation;
@@ -218,10 +220,11 @@ export class XcApp extends LitElement {
     this.store.update((state) => ({ ...state, chord: event.detail.value }));
   };
 
-  readonly #onSend = (event: XcRatioSheetSend): void => {
+  readonly #onSend = async (event: XcRatioSheetSend): Promise<void> => {
     const { ratio, target } = event.detail;
     if (this.#navigation.send(ratio, target)) {
-      void this.#focusHeading();
+      await this.#focusHeading();
+      await this._chordTab?.showLast(); // the new ratio, which may be below the visible part
     }
   };
 

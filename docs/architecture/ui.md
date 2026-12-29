@@ -15,7 +15,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-tab-bar` | Links to the four tabs: at the bottom, or in the toolbar where the app is wide | `current: TabId` | none, they are links |
 | `xc-unit-sheet` | Interval size unit. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-settings-sheet` | Base note, play mode, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
-| `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
+| `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs. `xc-chord-tab` has the method `showLast()`, for a ratio that was sent to it | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |

@@ -109,6 +109,42 @@ test('a ratio is sent to the chord until it is full (CHD-1, RAT-7)', async ({ pa
   await expect(button(page, 'Send to To Ratio')).toBeEnabled();
 });
 
+for (const [count, width, height] of [
+  [2, 390, 844],
+  [20, 390, 844],
+  [31, 390, 844], // the last one that there is room for
+  [20, 844, 390],
+  [31, 1280, 800],
+] as const) {
+  test(`${width}×${height}: Send to Chord shows the new ratio at the end of ${count} (CHD-1, RAT-7)`, async ({
+    page,
+    press,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await storeState(page, { from: { ratio: { numerator: '7', denominator: '5' } }, chord: harmonics(count) });
+    await page.goto('./');
+    await press(button(page, 'Ratio menu'));
+    await press(button(page, 'Send to Chord'));
+
+    await expect(rows(page)).toHaveCount(count + 1);
+    await expect(opener(page, count)).toHaveAccessibleName('7/5');
+    await expect.poll(() => isVisibleAbove(rows(page).last(), height)).toBe(true);
+    await expect(opener(page, count)).toHaveAttribute('aria-expanded', 'false');
+    await expect(heading(page, 'Chord')).toBeFocused();
+    await expect(add(page).or(button(page, '32 ratios is the most'))).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('the list stays at its start when the user only switches to the tab (CHD-1)', async ({ page, press }) => {
+  await storeState(page, { chord: harmonics(20) });
+  await page.goto('./');
+  await press(page.getByRole('link', { name: 'Chord' }));
+
+  await expect(rows(page)).toHaveCount(20);
+  await page.waitForTimeout(300); // it would have scrolled by then
+  expect(await page.locator('xc-chord-tab .scroller').evaluate((element) => element.scrollTop)).toBe(0);
+});
+
 test('a chord is built and changed with the keyboard (CHD-1, GEN-1)', async ({ page, browserName }) => {
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
   await storeState(page, { chord: chordOf('5/4') });

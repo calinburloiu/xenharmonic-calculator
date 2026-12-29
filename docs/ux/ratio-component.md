@@ -143,6 +143,9 @@ high.
   the list is under 360 px wide, a size in an EDO breaks into two lines.
 - In a small fraction, from 6 digits on both numbers have a `font-stretch` of 75%, and over 9 digits they are cut in the
   middle: `147 808…601`. The opened row has all digits.
+- Numbers of 8 digits or more are smaller, so that they fit. In a list under 360 px wide they are at most 16.5 px, 15 px
+  on a phone 320 px wide, and don't grow with the user's text size. In a wider list they are 18 px, and grow less with
+  it than shorter numbers.
 - In Chord, the ruler is the octave ruler, so the list shows how the notes are spread. In To Ratio, it runs from
   `−tolerance` to `+tolerance` with a tick at 0, and the error is written under it.
 - Everything left of the size is one button that opens the row, with `aria-expanded`. An open row has the surface colour

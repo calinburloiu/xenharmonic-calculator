@@ -232,6 +232,14 @@ export class XcChordTab extends LitElement {
   readonly #doubleClick = new DoubleClickGuard();
   readonly #openRow = new OpenRow(this, this.#doubleClick, () => [this._scroller]);
 
+  /** Scrolls to the last ratio, for one that was sent here. It stays closed, and the focus stays where it is. */
+  async showLast(): Promise<void> {
+    await this.updateComplete;
+    const row = [...this._rows].at(-1);
+    await row?.updateComplete;
+    row?.show();
+  }
+
   /**
    * Call it before changing the state of this tab: the parent is then the first to render, so that the next update of
    * the tab has both the new value and the new state.
