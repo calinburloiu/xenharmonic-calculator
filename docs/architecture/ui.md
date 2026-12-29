@@ -325,7 +325,8 @@ browser's top layer, so they work inside any component.
   with the part of the page that is seen.
 - When the keyboard opens, closes or changes its height, `xc-app` calls `showLastBox`, which shows the last box that had
   the focus. The browser scrolls before the height changes, so without this the box can end up hidden. The focused
-  element isn't enough: when the keyboard closes, the box has already lost the focus.
+  element isn't enough: when the keyboard closes, the box has already lost the focus. If the box is in an open row of a
+  list, as in Chord, it shows the whole row, or as much as there is room for, but always the box.
 - When something else changes the visible height, such as the low bar that iOS shows with a hardware keyboard, `xc-app`
   calls `showFocusedBox`: a box that has the focus stays visible, and otherwise nothing scrolls.
 - While the keyboard is open, `--xc-safe-bottom` is 0, because the keyboard covers that edge of the screen.

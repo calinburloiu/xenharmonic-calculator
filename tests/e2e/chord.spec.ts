@@ -15,7 +15,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import { expect, fontsLoaded, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
+import { closeKeyboard, expect, fontsLoaded, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
 
 const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
@@ -266,6 +266,66 @@ for (const [where, width, height, reported] of [
       await expect.poll(() => isVisibleAbove(box(page, 'Numerator'), visible)).toBe(true);
       await afterDoubleClick(page);
     }
+  });
+}
+
+for (const [where, height, reported] of [
+  ['app', 844, 474],
+  ['Safari', 699, 395],
+] as const) {
+  test(`${where}: the whole new row stays visible when the keyboard opens, turns and closes (CHD-1, PLT-5)`, async ({
+    page,
+    press,
+  }) => {
+    const row = page.locator('xc-ratio-row[open]');
+    const expectWholeRow = async (visible: number, when: string) => {
+      await expect.poll(() => isVisibleAbove(row, visible), when).toBe(true);
+      await expect.poll(() => isVisibleAbove(remove(page), visible), when).toBe(true); // the end of the row
+    };
+    await page.setViewportSize({ width: 390, height });
+    await storeState(page, { chord: harmonics(12) });
+    await page.goto('./#/chord');
+
+    await press(add(page));
+    await expect(box(page, 'Numerator')).toBeFocused();
+    await openKeyboard(page, reported);
+    await expectWholeRow(reported, 'the tap opens the keyboard');
+
+    await afterDoubleClick(page);
+    await press(add(page));
+    await expect(rows(page)).toHaveCount(14);
+    await expectWholeRow(reported, 'the keyboard is open already');
+
+    await box(page, 'Denominator').focus();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openKeyboard(page, 151);
+    await expect.poll(() => isVisibleAbove(box(page, 'Denominator'), 151), 'on its side').toBe(true);
+    await page.setViewportSize({ width: 390, height });
+    await openKeyboard(page, reported);
+    await expectWholeRow(reported, 'upright again');
+
+    await box(page, 'Denominator').blur(); // as Done does
+    await closeKeyboard(page);
+    await expectWholeRow(height, 'after Done');
+  });
+
+  test(`${where}: a box in a row that was opened before shows the whole row (CHD-1, PLT-5)`, async ({
+    page,
+    press,
+  }) => {
+    await page.setViewportSize({ width: 390, height });
+    await storeState(page, { chord: harmonics(12) });
+    await page.goto('./#/chord');
+    await press(opener(page, 6));
+    await afterDoubleClick(page);
+
+    await box(page, 'Numerator').focus();
+    await openKeyboard(page, reported);
+
+    await expect.poll(() => isVisibleAbove(page.locator('xc-ratio-row[open]'), reported)).toBe(true);
+    await box(page, 'Numerator').blur();
+    await closeKeyboard(page);
+    await expect.poll(() => isVisibleAbove(page.locator('xc-ratio-row[open]'), height)).toBe(true);
   });
 }
 
