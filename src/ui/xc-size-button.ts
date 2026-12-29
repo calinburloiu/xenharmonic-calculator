@@ -112,7 +112,8 @@ export class XcSizeButton extends LitElement {
         }
       }
 
-      /* In a list, see xc-ratio-row. What is beside the text needs up to 245 px, with larger text and 5 digits */
+      /* In a list, see xc-ratio-row. Beside the text there are up to 245 px, or some more with larger text and 5 digits:
+         then the size breaks into more lines */
       @container row (width > 0) {
         button {
           --character-width: 0.56;

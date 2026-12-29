@@ -117,12 +117,6 @@ export class XcToTab extends LitElement {
         list-style: none;
       }
 
-      /* What browsers do by themselves when something above changes differs: see #keepInPlace */
-      .scroller,
-      .results {
-        overflow-anchor: none;
-      }
-
       xc-ratio-row {
         scroll-margin-top: 6px; /* the focus ring of its line */
       }
@@ -221,14 +215,16 @@ export class XcToTab extends LitElement {
   /** The line that was tapped stays under the finger if there is room for the details. */
   async #toggle(index: number, event: Event): Promise<void> {
     const row = event.currentTarget as XcRatioRow;
-    const place = (event.composedPath()[0] as HTMLElement).getBoundingClientRect();
+    const line = event.composedPath()[0] as HTMLElement;
+    const { top } = row.getBoundingClientRect();
     const isOpening = this._open !== index;
     this._open = isOpening ? index : undefined;
-    this.#doubleClick.start(place);
+    this.#doubleClick.start(line.getBoundingClientRect());
     await new Promise(requestAnimationFrame); // the details and what is in them have been rendered by then
-    this.#keepInPlace(row, place.top);
+    this.#keepInPlace(row, top);
     if (isOpening) {
-      row.scrollIntoView({ block: 'nearest' }); // if it is higher than the visible part, that is its upper end
+      row.scrollIntoView({ block: 'nearest' });
+      line.scrollIntoView({ block: 'nearest' }); // the row may be higher than the visible part, with its line cut off
     }
   }
 

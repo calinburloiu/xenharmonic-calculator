@@ -60,11 +60,12 @@ export class XcRatioRow extends LitElement {
 
       .main {
         display: grid;
-        grid-template-columns: 20px minmax(44px, auto) minmax(min-content, 1fr);
+        grid-template-columns: 20px max-content minmax(min-content, 1fr);
         align-items: center;
         gap: 10px;
         min-height: 60px;
         padding-left: 4px;
+        scroll-margin-top: 6px; /* its focus ring */
       }
 
       @container row (width < 360px) {
@@ -87,8 +88,14 @@ export class XcRatioRow extends LitElement {
         }
       }
 
+      /* Not in the columns of .main: with minmax(44px, auto), a wider fraction wouldn't count, and the size wouldn't break */
+      .fraction {
+        display: grid;
+        justify-items: center;
+        min-width: 44px;
+      }
+
       xc-fraction {
-        justify-self: center;
         font-size: min(calc(18 * var(--xc-u)), 6.25cqi);
       }
 
@@ -153,7 +160,7 @@ export class XcRatioRow extends LitElement {
             @click=${this.#toggle}
           >
             <xc-icon name="chevron"></xc-icon>
-            <xc-fraction .value=${this.value}></xc-fraction>
+            <span class="fraction"><xc-fraction .value=${this.value}></xc-fraction></span>
             <span class="meter">
               <xc-ruler .error=${this.error} .tolerance=${this.tolerance}></xc-ruler>
               <span class="error">${formatSignedCents(this.error)}</span>

@@ -167,7 +167,7 @@ describe('xc-ratio-row, a candidate (TO-2, TO-5)', () => {
     [10000, 1],
     [9604, 5],
   ];
-  for (const width of [264, 288, 328, 358, 361, 398, 437, 572]) {
+  for (const width of [264, 288, 328, 358, 361, 370, 380, 382, 386, 390, 394, 398, 404, 412, 420, 428, 437, 572]) {
     for (const textSize of [1, 1.15, 1.35]) {
       it(`has room for all its parts at ${width} px, text at ${Math.round(textSize * 100)}%`, async () => {
         const problems: string[] = [];

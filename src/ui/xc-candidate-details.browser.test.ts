@@ -108,6 +108,48 @@ describe('xc-candidate-details (TO-3)', () => {
     expect(alert().elements()).toEqual([]);
   });
 
+  describe('while a finger may be tapping', () => {
+    // `expect.element` would wait for the fake timers
+    const tap = () => {
+      const element = button('Copy 5/4').element();
+      for (const type of ['pointerdown', 'pointerup']) {
+        element.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true }));
+      }
+      press('Copy 5/4');
+    };
+
+    it('explains a refusal only when a second tap can no longer follow, because the error moves the rows', async () => {
+      vi.useFakeTimers();
+      const { clipboard, details } = await show();
+      clipboard.isRefused = true;
+
+      tap();
+      await vi.advanceTimersByTimeAsync(499);
+      await details.updateComplete;
+      expect(alert().elements()).toEqual([]);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await details.updateComplete;
+      expect(alert().element().textContent).toContain('The ratio could not be copied.');
+    });
+
+    it('drops a refusal if the next try has worked meanwhile', async () => {
+      vi.useFakeTimers();
+      const { clipboard, details } = await show();
+      clipboard.isRefused = true;
+      tap();
+      await vi.advanceTimersByTimeAsync(300);
+
+      clipboard.isRefused = false;
+      tap();
+      await vi.advanceTimersByTimeAsync(900);
+      await details.updateComplete;
+
+      expect(alert().elements()).toEqual([]);
+      expect(status().element().textContent).toBe('Copied');
+    });
+  });
+
   it('scrolls to the error', async () => {
     const { clipboard, details } = await show();
     const scroller = details.parentElement!;
@@ -127,6 +169,15 @@ describe('xc-candidate-details (TO-3)', () => {
     const mousedown = new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true });
 
     expect(button('Copy 5/4').element().dispatchEvent(mousedown)).toBe(false);
+  });
+
+  it('does not open the menu again and again while Enter is held on Send to…', async () => {
+    await show();
+    const enter = { key: 'Enter', bubbles: true, composed: true, cancelable: true };
+    const opener = button('Send to…, 5/4').element();
+
+    expect(opener.dispatchEvent(new KeyboardEvent('keydown', { ...enter, repeat: true }))).toBe(false);
+    expect(opener.dispatchEvent(new KeyboardEvent('keydown', enter))).toBe(true);
   });
 
   it('opens the read-only menu of the ratio, and gets the focus back', async () => {

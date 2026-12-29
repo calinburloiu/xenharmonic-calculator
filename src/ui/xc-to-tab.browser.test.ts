@@ -470,6 +470,43 @@ describe('an open candidate in xc-to-tab (TO-3)', () => {
     }
   });
 
+  it('is scrolled to its line if that was cut off and the row is higher than the visible part', async () => {
+    const { tab, scroller } = await showLow();
+    tab.style.height = '150px';
+    scroller.scrollTop += top(openers()[3]!) - top(scroller) + 30;
+    expect(top(openers()[3]!) - top(scroller)).toBeLessThan(-25);
+
+    openers()[3]!.click();
+
+    await expect.poll(opened).toEqual([3]);
+    await nextFrames();
+    const line = top(openers()[3]!) - top(scroller);
+    expect(line).toBeGreaterThanOrEqual(5); // room for the focus ring
+    expect(line).toBeLessThanOrEqual(7);
+  });
+
+  it('does not drift where the size is higher than the button', async () => {
+    const { tab, scroller, chooseUnit } = await showLow({
+      cents: '11000',
+      search: { ...DEFAULT_SEARCH, tolerance: 100, maximum: 10000 },
+    });
+    tab.style.setProperty('--xc-text-s', '60px'); // for "Too high to play"
+    chooseUnit({ kind: 'edo', edo: 9999 });
+    const row = () => tab.shadowRoot!.querySelectorAll('xc-ratio-row')[2]!;
+    await expect.poll(() => top(openers()[2]!) - top(row())).toBeGreaterThan(2);
+    scroller.scrollTop += top(row()) - top(scroller) - 6; // where opening it doesn't scroll
+    const place = top(row());
+
+    openers()[2]!.click();
+    await expect.poll(opened).toEqual([2]);
+    await nextFrames();
+    openers()[2]!.click();
+    await expect.poll(opened).toEqual([]);
+    await nextFrames();
+
+    expect(Math.abs(top(row()) - place)).toBeLessThanOrEqual(1);
+  });
+
   it('protects what is above the list, too, which moves down when the last candidate closes', async () => {
     const { tab } = await show();
     await expect.poll(() => openers().length).toBe(10);

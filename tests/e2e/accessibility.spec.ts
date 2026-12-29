@@ -22,14 +22,29 @@ import { expect, test } from './fixtures.ts';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /**
- * The states of the tabs to scan: what is scanned, the hash, the part of the stored state that brings it about, and a
- * text that only this state has. Without the text, a mistake in the others would scan another state unnoticed.
+ * A rule that a button with a fraction can't pass: axe reads it as two numbers, "28 27", and doesn't find them in the name
+ * of the button, which has "28/27".
  */
-const VIEWS: readonly (readonly [name: string, hash: string, state: object, text: string])[] = [
+const NAME_RULE = 'label-content-name-mismatch';
+
+type Path = [string, string, ...string[]];
+
+/** Where the buttons with a fraction are, from the page inwards through the shadow roots. */
+const CANDIDATES: Path = ['xc-app', 'xc-to-tab', 'xc-ratio-row', '.main'];
+const FOUND_NAMES: Path = ['xc-app', 'xc-from-tab', 'xc-name-search-sheet', 'li button'];
+
+type View = readonly [name: string, hash: string, state: object, text: string, withFraction?: Path];
+
+/**
+ * The states of the tabs to scan: what is scanned, the hash, the part of the stored state that brings it about, and a
+ * text that only this state has. Without the text, a mistake in the others would scan another state unnoticed. The last
+ * one is for its buttons with a fraction.
+ */
+const VIEWS: readonly View[] = [
   ['From Ratio', '#/from', { from: { ratio: { numerator: '45', denominator: '32' } } }, '45 = 3 to the power of 2 · 5'],
   ['From Ratio, invalid', '#/from', { from: { ratio: { numerator: '45', denominator: '' } } }, 'Enter a number.'],
-  ['To Ratio', '#/to', {}, '10 ratios near 400 cents'],
-  ['To Ratio, from a ratio', '#/to', { to: { kind: 'ratio' } }, '9 simpler ratios near 729/512'],
+  ['To Ratio', '#/to', {}, '10 ratios near 400 cents', CANDIDATES],
+  ['To Ratio, from a ratio', '#/to', { to: { kind: 'ratio' } }, '9 simpler ratios near 729/512', CANDIDATES],
   ['To Ratio, invalid', '#/to', { to: { kind: 'edo', steps: '311' } }, 'Enter 0 to 310 steps.'],
   [
     'To Ratio, none',
@@ -47,25 +62,28 @@ const VIEWS: readonly (readonly [name: string, hash: string, state: object, text
   ],
 ];
 
-/**
- * A rule that rows with a fraction can't pass: axe reads it as two numbers, "28 27", and doesn't find them in the name of
- * the row, which has "28/27".
- */
-const WITH_FRACTIONS = ['label-content-name-mismatch'];
-
-/** The sheets to scan: the name of each, which its button in From Ratio has, too, and the rules that it can't pass. */
-const SHEETS: readonly (readonly [name: string, withoutRules: string[]])[] = [
-  ['Settings', []],
-  ['Find an interval by name', WITH_FRACTIONS],
+/** The sheets to scan: the name of each, which its button in From Ratio has, too, and its buttons with a fraction. */
+const SHEETS: readonly (readonly [name: string, withFraction?: Path])[] = [
+  ['Settings'],
+  ['Find an interval by name', FOUND_NAMES],
 ];
 
-async function expectNoViolations(page: Page, withoutRules: string[] = []): Promise<void> {
-  const { violations, passes } = await new AxeBuilder({ page }).withTags(TAGS).disableRules(withoutRules).analyze();
+/** `withFraction` are the buttons that `NAME_RULE` leaves out. It needs a scan of its own: `exclude` is for all rules. */
+async function expectNoViolations(page: Page, withFraction?: Path): Promise<void> {
+  const all = new AxeBuilder({ page }).withTags(TAGS);
+  const { violations, passes } = await (withFraction ? all.disableRules(NAME_RULE) : all).analyze();
   expect(violations).toEqual([]);
   expect(passes.map(({ id }) => id)).toEqual(expect.arrayContaining(['color-contrast', 'target-size']));
+  if (withFraction) {
+    await expect(page.locator(withFraction.join(' ')).first()).toBeAttached(); // or it would exclude nothing
+    const names = new AxeBuilder({ page }).withRules(NAME_RULE).exclude({ fromShadowDom: withFraction });
+    const scan = await names.analyze();
+    expect(scan.violations).toEqual([]);
+    expect(scan.passes.map(({ id }) => id)).toEqual([NAME_RULE]);
+  }
 }
 
-for (const [name, withoutRules] of SHEETS) {
+for (const [name, withFraction] of SHEETS) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`the sheet "${name}", ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
       await page.emulateMedia({ colorScheme });
@@ -73,7 +91,7 @@ for (const [name, withoutRules] of SHEETS) {
       await press(page.getByRole('button', { name }));
       await expect(page.getByRole('dialog', { name })).toBeVisible();
 
-      await expectNoViolations(page, withoutRules);
+      await expectNoViolations(page, withFraction);
     });
   }
 }
@@ -85,11 +103,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await press(page.getByRole('button', { name: '5/4, error −13.7 cents' }));
     await expect(page.getByRole('button', { name: 'Copy 5/4' })).toBeVisible();
 
-    await expectNoViolations(page, WITH_FRACTIONS);
+    await expectNoViolations(page, CANDIDATES);
   });
 }
 
-for (const [name, hash, state, text] of VIEWS) {
+for (const [name, hash, state, text, withFraction] of VIEWS) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`${name}, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page }) => {
       await page.addInitScript(
@@ -103,7 +121,7 @@ for (const [name, hash, state, text] of VIEWS) {
       await expect(page.getByText(text, { exact: true }).first()).toBeAttached(); // it may be there twice, or only spoken
       await expect(page).toHaveURL((url) => url.hash === hash); // the app replaces an unknown hash
 
-      await expectNoViolations(page, hash === '#/to' ? WITH_FRACTIONS : []);
+      await expectNoViolations(page, withFraction);
     });
   }
 }

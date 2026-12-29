@@ -270,8 +270,7 @@ browser's top layer, so they work inside any component.
   `overflow: auto`. In To Ratio, it starts at the top again for a new search.
 - **Opening a row in To Ratio** closes the one that was open, maybe above it. `xc-to-tab` scrolls by as much as that
   moved the tapped line, so that it stays under the finger. Then it scrolls to the row as far as there is room, its line
-  first. `overflow-anchor: none` turns off what some browsers do by themselves in both scrollers, or they would scroll
-  twice.
+  first.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field`, `xc-number-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when
