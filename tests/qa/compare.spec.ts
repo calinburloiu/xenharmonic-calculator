@@ -59,7 +59,8 @@ function scrollPositions(page: Page): Promise<Scrolled> {
     const areas = elements.filter(
       (element) =>
         element.scrollTop !== 0 ||
-        (['auto', 'scroll'].includes(getComputedStyle(element).overflowY) &&
+        // The page scrolls although its overflow is visible
+        ((element === document.scrollingElement || ['auto', 'scroll'].includes(getComputedStyle(element).overflowY)) &&
           element.scrollHeight > element.clientHeight + 1),
     );
     const names = areas.map((element) => {
