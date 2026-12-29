@@ -174,11 +174,13 @@ Algorithm, on plain numbers because the maximum is small:
 3. Keep the pairs with gcd 1, and for a target ratio those that are simpler than it (`TO-1`). The tolerance is
    inclusive, with 1e-9¢ of slack.
 4. Sort. **Simplest**: ascending numerator × denominator (Tenney height). **Closest**: ascending absolute error, then
-   simplest. Numerator × denominator, then the numerator, break ties, so the order is always the same.
+   simplest. Numerator × denominator, then the numerator, break ties, so the order is always the same. Absolute errors
+   that differ by less than 1e-9¢ are equal, as those of `81/58` and `116/81` for 600¢, which rounding makes unequal.
 
 With S numbers and C matches the cost is O(S + matches before the gcd test + C log C). S is 73 with the defaults and
 1778 in the worst case. All candidates are returned; the UI shows 50 at a time. A target ratio is never its own
-candidate, and `1/1` has none. For a target in cents, set an error below 1e-9¢ to 0.
+candidate, and `1/1` has none. For a target in cents, an error below 1e-9¢ is set to 0. For a target ratio it is
+calculated from the two ratios with `centsOf`, so it is never 0 and has the right sign.
 
 | Target | Candidates | Simplest first | Closest first |
 | ------ | ---------- | -------------- | ------------- |
@@ -188,9 +190,9 @@ candidate, and `1/1` has none. For a target in cents, set an error below 1e-9¢ 
 | `45/32` (590.2¢) | 1 | `7/5` −7.7 | The same |
 | `531441/524288` (23.5¢) | 15 | `49/48` +12.2, `50/49` +11.5, `55/54` +8.3, `56/55` +7.7, `64/63` +3.8 | `78/77` −1.1, `81/80` −2.0, `66/65` +3.0 |
 
-Measured in WebKit and Chromium on an Apple silicon Mac: 1 ms with the defaults, at most 16 ms in the worst case (all 11
-primes, maximum 10000, ±100¢: up to 19,891 candidates). So it runs on every key press, on the main thread, without a
-Web Worker.
+Measured in WebKit, Chromium and Firefox on an Apple silicon Mac: 0.1 ms with the defaults, at most 14 ms in the worst
+case (all 11 primes, maximum 10000, ±100¢: up to 19,891 candidates). So it runs on every key press, on the main
+thread, without a Web Worker.
 
 ## Chords: `chord.ts`
 
