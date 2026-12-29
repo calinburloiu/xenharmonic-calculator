@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      # A name for each attempt: `deploy-pages` refuses two of the same name, which re-running all jobs would leave
+      # A name for each attempt: `deploy-pages` refuses two of the same name, which re-running only `build` would leave
       artifact: github-pages-${{ github.run_attempt }}
     steps:
       - &checkout
