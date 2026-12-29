@@ -96,6 +96,8 @@ export const linkStyles = css`
 /** Sizes of the app, for `@container app`: see "Layout" in docs/ux/README.md. */
 export const WIDE = css`((width >= 840px) or ((width >= 640px) and (height < 440px)))`;
 export const LOW = css`(height < 440px)`;
+/** One column in a low app, as on a small phone on its side: in Chord, there is only room for the list and one line. */
+export const ONE_LINE = css`((width < 640px) and (height < 440px))`;
 /** Only while the on-screen keyboard is open: a phone on its side. */
 export const VERY_LOW = css`(height < 300px)`;
 /** As the last one, but with no room for a label, a box and its error. */
