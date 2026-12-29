@@ -14,9 +14,10 @@
  *    limitations under the License.
  */
 
-import { css, html, LitElement, nothing } from 'lit';
+import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { formatSignedCents, speakRatio, speakSignedCents } from '../core/format.ts';
+import { classMap } from 'lit/directives/class-map.js';
+import { formatSignedCents, speakRatio, speakRatioText, speakSignedCents } from '../core/format.ts';
 import { parseRatioText, type RatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
 import type { PlayRequest } from '../platform/ports.ts';
@@ -29,9 +30,13 @@ import './xc-ruler.ts';
 import './xc-size-button.ts';
 import type { XcSizeButton } from './xc-size-button.ts';
 
+/** From here on, the fraction is smaller in a narrow list. */
+const MIN_LONG_DIGITS = 8;
+
 /**
- * A ratio on one line of a list: a candidate, with its error on a ruler, and its size, which plays it. The rest of the
- * line is a button that asks to open the row with `xc-toggle`. While it is open, it shows its slot below the line.
+ * A ratio on one line of a list: a candidate with its error, or a ratio of a chord, which may be unfinished. Both have a
+ * ruler and the size, which plays them. The rest of the line is a button that asks to open the row with `xc-toggle`.
+ * While it is open, it shows its slot below the line.
  */
 @customElement('xc-ratio-row')
 export class XcRatioRow extends LitElement {
@@ -99,6 +104,13 @@ export class XcRatioRow extends LitElement {
         font-size: min(calc(18 * var(--xc-u)), 6.25cqi);
       }
 
+      /* As wide as a number gets, or almost: cut in the middle, it has 8 digits */
+      @container row (width < 360px) {
+        .long {
+          font-size: min(16.5px, 5.2cqi);
+        }
+      }
+
       .meter {
         display: grid;
         gap: 1px;
@@ -120,9 +132,9 @@ export class XcRatioRow extends LitElement {
   ];
 
   @property({ attribute: false }) value!: RatioText;
-  /** In cents, as the tolerance, which is the largest one that the ruler shows. */
-  @property({ type: Number }) error = 0;
-  @property({ type: Number }) tolerance = 0;
+  /** In cents, as the tolerance, which is the largest one that the ruler shows. Without it, the ruler is an octave. */
+  @property({ type: Number }) error: number | undefined;
+  @property({ type: Number }) tolerance: number | undefined;
   @property({ type: Boolean, reflect: true }) open = false;
 
   @query('.main') private readonly _opener!: HTMLButtonElement;
@@ -144,33 +156,46 @@ export class XcRatioRow extends LitElement {
   /** Keeps the focus in the box, so that the on-screen keyboard stays open. */
   readonly #keepFocus = (event: Event): void => event.preventDefault();
 
+  #nameOf(isFinished: boolean): string {
+    const name = speakRatioText(this.value);
+    if (!isFinished) {
+      return `${name}, unfinished`;
+    }
+    return this.error === undefined ? name : `${name}, error ${speakSignedCents(this.error)}`;
+  }
+
+  #renderMeter(cents: number): TemplateResult {
+    return html`
+      <span class="meter">
+        <xc-ruler .cents=${cents} .error=${this.error} .tolerance=${this.tolerance}></xc-ruler>
+        ${this.error === undefined ? nothing : html`<span class="error">${formatSignedCents(this.error)}</span>`}
+      </span>
+    `;
+  }
+
   override render() {
     const ratio = parseRatioText(this.value);
-    const name = ratio.ok ? `${speakRatio(ratio.value)}, error ${speakSignedCents(this.error)}` : nothing;
+    const cents = ratio.ok ? centsOf(ratio.value) : undefined;
+    const isLong = Object.values(this.value).some((text: string) => text.trim().length >= MIN_LONG_DIGITS);
     return html`
       <div class="container">
         <div class="line">
           <button
             type="button"
             class="main"
-            aria-label=${name}
+            aria-label=${this.#nameOf(ratio.ok)}
             aria-expanded=${this.open}
             @mousedown=${this.#keepFocus}
             @keydown=${ignoreHeldEnter}
             @click=${this.#toggle}
           >
             <xc-icon name="chevron"></xc-icon>
-            <span class="fraction"><xc-fraction .value=${this.value}></xc-fraction></span>
-            <span class="meter">
-              <xc-ruler .error=${this.error} .tolerance=${this.tolerance}></xc-ruler>
-              <span class="error">${formatSignedCents(this.error)}</span>
-            </span>
+            <span class="fraction"
+              ><xc-fraction class=${classMap({ long: isLong })} .value=${this.value}></xc-fraction
+            ></span>
+            ${cents === undefined ? nothing : this.#renderMeter(cents)}
           </button>
-          ${
-            ratio.ok
-              ? html`<xc-size-button .cents=${centsOf(ratio.value)} name=${speakRatio(ratio.value)}></xc-size-button>`
-              : nothing
-          }
+          ${ratio.ok ? html`<xc-size-button .cents=${cents!} name=${speakRatio(ratio.value)}></xc-size-button>` : nothing}
         </div>
       </div>
       ${this.open ? html`<slot></slot>` : nothing}
