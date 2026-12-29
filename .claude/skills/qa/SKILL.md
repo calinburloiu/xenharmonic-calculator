@@ -178,3 +178,9 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   that it copied.
 - `npm run qa -- local` runs every file in `tests/qa/local/`, and each run empties `test-results/qa`. Choose your tests
   with `-g`, copy the pictures you need, and remove your files at the end.
+- Playwright doesn't click a button with `aria-disabled`, such as the last prime. Use `force: true`.
+- For 500 ms, the app ignores a second click where a button was that moved something (`DoubleClickGuard`). Let a script
+  wait 700 ms between such taps, or the second one looks lost.
+- In mobile Safari on its side, a swipe that starts on the address bar can reload the page. Start below the top 20% of the
+  screen.
+- Maestro takes only whole numbers for points: `12%,36%`, not `35.5%`.
