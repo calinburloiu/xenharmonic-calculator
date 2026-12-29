@@ -34,13 +34,13 @@ field and the last valid value stays in use.
 | **Base note, which sounds as 1/1** | **Note** or **Frequency** | Note | | |
 | Note | Note name (`C`, `C♯`, `D`, `E♭`, `E`, `F`, `F♯`, `G`, `A♭`, `A`, `B♭`, `B`), Octave (0 to 8), `A4 in Hz` | C, 4, 440 | A4 from 200 to 1000 | `Enter 200 to 1000 Hz.` |
 | Frequency | `Frequency in Hz` | 261.63 | 20 to 5000 | `Enter 20 to 5000 Hz.` |
-| **Play ratios** | **Together** or **One at a time** | Together | | |
+| **Play ratios** | **Harmonic** or **Melodic** | Harmonic | | |
 
 - Under Note, a line gives the outcome: `C4 is 261.63 Hz.`, or under 20 Hz `C0 is 16.35 Hz, too low to play.` The note
   names are 12-EDO notes tuned from A4.
 - Note and Octave are native selects with `appearance: none` and our own arrow. Otherwise WebKit draws them 24 px high.
-- **Play ratios** is what tapping a size does. The ratio menu always offers both ways, and the chord pane has both
-  buttons.
+- **Play ratios** is what tapping a size does: Harmonic plays the notes together, Melodic one after the other, from low
+  to high. The ratio menu always offers both ways, and the chord pane has both buttons.
 
 **The ruler** follows the settings:
 

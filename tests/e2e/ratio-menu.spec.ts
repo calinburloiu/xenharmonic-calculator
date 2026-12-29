@@ -66,7 +66,7 @@ test('a sound started from the menu goes on after it has closed, and the size st
   const size = button(page, 'Play 3/2, 702.0 cents');
   await press(menuButton(page));
 
-  await press(button(page, 'One at a time'));
+  await press(button(page, 'Melodic'));
 
   await expect(menu(page)).toBeHidden();
   await expect(size).toHaveAttribute('aria-pressed', 'true');
@@ -101,15 +101,7 @@ test('everything in the menu can be reached with the keyboard (GEN-1)', async ({
   await page.keyboard.press('Enter');
 
   await expect(button(page, 'Close')).toBeFocused();
-  for (const name of [
-    'Copy 6/4',
-    'Paste',
-    'Normalize 3/2',
-    'Simplify 3/2',
-    'Invert 4/6',
-    'Together',
-    'One at a time',
-  ]) {
+  for (const name of ['Copy 6/4', 'Paste', 'Normalize 3/2', 'Simplify 3/2', 'Invert 4/6', 'Harmonic', 'Melodic']) {
     await page.keyboard.press(tab);
     await expect(button(page, name)).toBeFocused();
   }
@@ -193,7 +185,7 @@ for (const [width, height] of [
     await press(menuButton(page));
 
     await expect(button(page, 'Close')).toBeInViewport({ ratio: 1 });
-    const last = button(page, 'One at a time');
+    const last = button(page, 'Melodic');
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
     await fontsLoaded(page);

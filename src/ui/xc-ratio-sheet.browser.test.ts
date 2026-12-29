@@ -89,17 +89,17 @@ describe('xc-ratio-sheet (RAT-7)', () => {
       'Normalize 3/2',
       'Simplify 3/2',
       'Invert 4/6',
-      'Together',
-      'One at a time',
+      'Harmonic',
+      'Melodic',
     ]);
     expect(names('usable')).toEqual(names());
     await expect.element(button('Invert 4/6')).toHaveTextContent('Invert 4/6');
   });
 
   it.each([
-    ['3/2', ['Copy 3/2', 'Paste', 'Invert 2/3', 'Together', 'One at a time']],
-    ['3/1', ['Copy 3/1', 'Paste', 'Normalize 3/2', 'Invert 1/3', 'Together', 'One at a time']],
-    ['1/1', ['Copy 1/1', 'Paste', 'Together', 'One at a time']],
+    ['3/2', ['Copy 3/2', 'Paste', 'Invert 2/3', 'Harmonic', 'Melodic']],
+    ['3/1', ['Copy 3/1', 'Paste', 'Normalize 3/2', 'Invert 1/3', 'Harmonic', 'Melodic']],
+    ['1/1', ['Copy 1/1', 'Paste', 'Harmonic', 'Melodic']],
     ['5/', ['Paste']],
     ['0/4', ['Paste']],
     [`${DIGITS_61}/4`, ['Paste']],
@@ -143,7 +143,7 @@ describe('xc-ratio-sheet (RAT-7)', () => {
 
     sheet.value = ratioText('123456789012/123456789013');
     await sheet.updateComplete;
-    expect(names()).toEqual(['Copy', 'Paste', 'Normalize', 'Simplify', 'Invert', 'Together', 'One at a time']);
+    expect(names()).toEqual(['Copy', 'Paste', 'Normalize', 'Simplify', 'Invert', 'Harmonic', 'Melodic']);
     expect(names('usable')).toContain('Copy');
     await expect.element(page.getByRole('heading', { name: 'Ratio', exact: true })).toBeVisible();
   });
@@ -455,8 +455,8 @@ describe('an error in the menu (GEN-1)', () => {
 
 describe('playback from the menu (SND-2)', () => {
   it.each([
-    ['Together', 'together'],
-    ['One at a time', 'oneAtATime'],
+    ['Harmonic', 'together'],
+    ['Melodic', 'oneAtATime'],
   ])('%s asks to play and closes', async (name, mode) => {
     const { sheet, plays } = await open('3/2');
 
@@ -473,7 +473,7 @@ describe('playback from the menu (SND-2)', () => {
     change({ baseNote: { kind: 'frequency', note: 'C', octave: 4, a4: 440, frequency: 100 } });
     await sheet.updateComplete;
 
-    expect(names('usable')).toContain('Together');
+    expect(names('usable')).toContain('Harmonic');
   });
 });
 
@@ -482,12 +482,12 @@ describe('the menu of a read-only ratio (RAT-8)', () => {
     await open(ratio(6, 4));
 
     await expect.element(page.getByRole('dialog', { name: 'Ratio 6/4', exact: true })).toBeVisible();
-    expect(names()).toEqual(['Copy 6/4', 'Together', 'One at a time']);
+    expect(names()).toEqual(['Copy 6/4', 'Harmonic', 'Melodic']);
   });
 
   it('copies every digit of a result, which may have more than can be typed (RAT-10)', async () => {
     const { clipboard } = await open(ratio(3n ** 200n, 2n ** 316n)); // 96 digits
-    expect(names('usable')).toEqual(['Copy', 'Together', 'One at a time']);
+    expect(names('usable')).toEqual(['Copy', 'Harmonic', 'Melodic']);
 
     press('Copy');
 
@@ -521,7 +521,7 @@ describe('Send to (RAT-7)', () => {
   it('is offered for a read-only ratio (RAT-8)', async () => {
     await open(ratio(15, 8), ['from']);
 
-    expect(names('usable')).toEqual(['Copy 15/8', 'Together', 'One at a time', 'Send to From Ratio']);
+    expect(names('usable')).toEqual(['Copy 15/8', 'Harmonic', 'Melodic', 'Send to From Ratio']);
   });
 
   it.each(['5/', '0/4'])('is disabled for a ratio that is not valid: %s', async (text) => {

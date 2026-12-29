@@ -52,8 +52,8 @@ const TRANSFORMS = [
 ] as const;
 
 const PLAY_MODES = [
-  ['Together', 'together'],
-  ['One at a time', 'oneAtATime'],
+  ['Harmonic', 'together'],
+  ['Melodic', 'oneAtATime'],
 ] as const;
 
 /** What the last choice has led to, if it didn't close the sheet at once. */

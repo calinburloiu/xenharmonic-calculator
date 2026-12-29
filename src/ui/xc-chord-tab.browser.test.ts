@@ -190,7 +190,7 @@ describe('an open ratio of xc-chord-tab (CHD-1)', () => {
       .map(({ ariaLabel }) => ariaLabel);
     expect(targets).toEqual(['Send to From Ratio', 'Send to To Ratio', 'Send to Operations']);
 
-    press(button('One at a time'));
+    press(button('Melodic'));
 
     expect(player.requests.map(({ mode }) => mode)).toEqual(['oneAtATime']);
     const [low, high] = player.requests[0]!.frequencies;

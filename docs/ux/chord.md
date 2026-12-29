@@ -35,7 +35,7 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
 
 ## Chord ratio pane
 
-- Heading **Chord ratio**, a copy button, the chord ratio, and the buttons ▶ **Together** and ▶ **One at a time**.
+- Heading **Chord ratio**, a copy button, the chord ratio, and the buttons ▶ **Harmonic** and ▶ **Melodic**.
 - Under the number that stands for `1/1` there is a small `1/1` in the needle's colour. It is not always the first:
   `5/6`, `5/4`, `3/2` give `10:12:15:18`, where 12 is `1/1`.
 - 32 px, or 24 px from 18 characters on. It wraps after a `:`. Over three lines, it scrolls inside the pane.
@@ -44,8 +44,8 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
   than the ratios in them.
 - **Copy** gives `4:5:6`, always with every digit. Its icon turns into a check mark for 1.5 s. If the system refuses,
   `The chord ratio could not be copied.` appears under the heading until the next try.
-- **Together** and **One at a time** play every note including `1/1`, from low to high. The one that plays is filled and
-  has a square; tapping it again stops.
+- **Harmonic** plays every note including `1/1` together, **Melodic** one after the other, from low to high. The one that
+  plays is filled and has a square; tapping it again stops.
 
 | State | Pane |
 | ----- | ---- |
@@ -64,7 +64,7 @@ button's description may mention it.
 | List | `<ul>`, rows as in [the ratio component](ratio-component.md#accessibility) |
 | Pane, and the line that replaces it | `region`, `Chord ratio` |
 | Chord ratio | `group`, `4 to 5 to 6, 1/1 is 4`. Long numbers are read by their length. In the line it has `tabindex="0"`, so that the arrow keys can scroll it |
-| Buttons | `Copy chord ratio`, `Together`, `One at a time`, `Play chord` (▶ in the line), `Add ratio`, `Remove from chord`, `Undo` |
+| Buttons | `Copy chord ratio`, `Harmonic`, `Melodic`, `Play chord` (▶ in the line), `Add ratio`, `Remove from chord`, `Undo` |
 
 The chord ratio is a polite live region, updated 500 ms after the last change. A copy that worked or failed is
 announced. After Remove, the focus goes to Undo; after Undo, to the restored row.

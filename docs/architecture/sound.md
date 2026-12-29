@@ -30,10 +30,10 @@ export interface NoteEvent {
 export function schedule(request: PlayRequest): readonly NoteEvent[];
 ```
 
-| Mode | Start of note i | Duration | Gain of each of N notes |
-| ---- | --------------- | -------- | ----------------------- |
-| Together | 0 | 3 s | 0.8 / N |
-| One at a time | i × 0.6 s | 0.55 s | 0.4 |
+| Mode, and its name in the app | Start of note i | Duration | Gain of each of N notes |
+| ----------------------------- | --------------- | -------- | ----------------------- |
+| `together`, Harmonic | 0 | 3 s | 0.8 / N |
+| `oneAtATime`, Melodic | i × 0.6 s | 0.55 s | 0.4 |
 
 The gains can't clip, so there is no compressor: it would change the beating that the user listens for. Two sounds
 together could clip, so a sound that replaces another one starts only when that one has faded out.
