@@ -64,7 +64,7 @@ async function show(ratios: readonly string[], { width = 390, height = 700, text
     parent,
     pane,
     root,
-    /** Keeps the ratios that stay the same, as the state of the app does. Without `index`, all are new. */
+    /** Keeps the ratios that stay the same, as the state of the app does. */
     change: async (index: number, ratio: string) => {
       value = [...value];
       value[index] = ratioText(ratio);
@@ -428,7 +428,7 @@ describe('xc-chord-ratio while the on-screen keyboard is open (CHD-3, CHD-6, PLT
   });
 
   it('plays in the mode of the settings, and goes on when the keyboard closes', async () => {
-    const { player, chooseMode } = await show(['5/4', '3/2'], typing);
+    const { player, chooseMode, closeKeyboard } = await show(['5/4', '3/2'], typing);
     await expect.element(button('Play chord')).toHaveAttribute('aria-pressed', 'false');
 
     press('Play chord');
@@ -439,6 +439,15 @@ describe('xc-chord-ratio while the on-screen keyboard is open (CHD-3, CHD-6, PLT
     chooseMode('oneAtATime');
     await expect.element(button('Play chord')).toHaveAttribute('aria-pressed', 'false');
     press('Play chord');
+    await expect.element(button('Play chord')).toHaveAttribute('aria-pressed', 'true');
+    const sounding = player.current;
+    expect(sounding).toBeDefined();
+
+    closeKeyboard();
+
+    await expect.element(button('Melodic')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(button('Harmonic')).toHaveAttribute('aria-pressed', 'false');
+    expect(player.current).toBe(sounding);
     expect(player.requests.map(({ mode }) => mode)).toEqual(['together', 'oneAtATime']);
   });
 
@@ -473,6 +482,34 @@ describe('xc-chord-ratio while the on-screen keyboard is open (CHD-3, CHD-6, PLT
     await expect.element(button('Play chord')).toHaveAttribute('aria-disabled', 'true');
     await expect.element(button('Add ratio')).not.toHaveAttribute('aria-disabled');
     expect(section().getBoundingClientRect().height).toBe(52);
+  });
+
+  it('keeps each number of an unfinished ratio on one line', async () => {
+    for (const textSize of [1, 1.35]) {
+      const long = '1'.repeat(61);
+      const { root, parent, section } = await show([`${long}/${long}`], {
+        ...typing,
+        width: 320,
+        height: 300,
+        textSize,
+      });
+      const message = root.querySelector('.unfinished [aria-hidden]')!;
+      expect(message.textContent).toBe('Complete the ratio 1\u2009111…111/1\u2009111…111 first.');
+
+      const texts = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
+      const lines: number[] = [];
+      while (texts.nextNode()) {
+        const node = texts.currentNode as Text;
+        for (const { index } of node.data.matchAll(/1\u2009111…111/g)) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 9);
+          lines.push(new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size);
+        }
+      }
+      expect(lines, `text ${textSize}, ${section().getBoundingClientRect().height} px high`).toEqual([1, 1]);
+      parent.remove();
+    }
   });
 
   it('says to screen readers why a chord cannot be played', async () => {

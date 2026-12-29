@@ -256,6 +256,13 @@ export class XcChordRatio extends LitElement {
         min-width: 0;
       }
 
+      /* A number breaks only if it is wider than the line */
+      .unfinished b {
+        display: inline-block;
+        max-width: 100%;
+        font-weight: inherit;
+      }
+
       .none,
       .reason {
         color: var(--xc-ink-2);
@@ -595,10 +602,11 @@ export class XcChordRatio extends LitElement {
   #renderContent(): TemplateResult {
     if (this.#chord === undefined) {
       const unfinished = this.ratios.find((ratio) => !parseRatioText(ratio).ok)!;
+      const [numerator, denominator] = formatRatioText(unfinished).split('/');
       return html`
         <p class="text unfinished">
           <xc-icon name="warning"></xc-icon>
-          <span aria-hidden="true">Complete the ratio ${formatRatioText(unfinished)} first.</span>
+          <span aria-hidden="true">Complete the ratio <b>${numerator}/</b><b>${denominator}</b> first.</span>
           <span class="spoken">Complete the ratio ${speakRatioText(unfinished)} first.</span>
         </p>
       `;

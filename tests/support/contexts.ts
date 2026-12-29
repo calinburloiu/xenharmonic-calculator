@@ -63,5 +63,6 @@ export function provideContexts(element: HTMLElement, services: Partial<Services
     chooseUnit: (unit: SizeUnit): void => change({ unit }),
     fillChord: (): void => chordFull.setValue(true),
     openKeyboard: (): void => keyboard.setValue(true),
+    closeKeyboard: (): void => keyboard.setValue(false),
   };
 }

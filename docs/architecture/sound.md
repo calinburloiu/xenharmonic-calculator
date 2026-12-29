@@ -9,8 +9,8 @@ xc-size-button / xc-chord-ratio ──play(owner, request)──► WebAudioPlay
 
 - `play` and `stop` are the whole interface. The owner is the component that plays, so each button knows whether it is
   the one that sounds. Starting one stops the other.
-- The component calls `stop(this)` when its interval or chord changes and when it is removed. Only the active tab is in the DOM,
-  so changing tab stops the sound.
+- The component calls `stop(this)` when its interval or chord changes and when it is removed. Only the active tab is in
+  the DOM, so changing tab stops the sound.
 - The menu doesn't play by itself, because it closes. It lets the ratio's size button play: see
   [Components](ui.md#components).
 - An interval plays `1/1` and the interval. A chord plays `1/1` and all its notes. Equal frequencies play once.

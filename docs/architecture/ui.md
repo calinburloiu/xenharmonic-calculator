@@ -278,7 +278,8 @@ browser's top layer, so they work inside any component.
   0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord ratio. In
   Operations, that is so only while the keyboard is open; otherwise the result scrolls with the rest. In Chord, the list
   is `flex: 0 1 auto`, followed by Add ratio; the pane is in a row of its own at the bottom, or in the second column.
-  Where the app is wide and low, the chord ratio in the pane gets lower, so that the pane fits.
+  Where the app is low, the chord ratio in the pane gets lower and scrolls earlier: with one column so that the list
+  keeps some room, down to one line; with two so that the pane fits.
 - While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
@@ -388,9 +389,9 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `columnStyles` (the two columns of
   From Ratio and To Ratio), `numberBoxStyles` (the large box of a number), `errorStyles` (what is wrong with a number,
   on the line of its size), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `ONE_LINE`,
-  `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the
-  open keyboard, but alone it also matches a low desktop window: combine it with `keyboardContext`, or in `xc-app` with
-  `data-keyboard`.
+  `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`.
+  `VERY_LOW` is for the open keyboard, but alone it also matches a low desktop window: combine it with
+  `keyboardContext`, or in `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same
