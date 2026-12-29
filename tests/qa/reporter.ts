@@ -29,6 +29,7 @@ export default class QaReporter implements Reporter {
   #done = 0;
   #failed = 0;
   #startedAt = 0;
+  readonly #notes = new Set<string>();
 
   onBegin({ workers }: FullConfig, suite: Suite): void {
     this.#total = suite.allTests().length;
@@ -44,8 +45,14 @@ export default class QaReporter implements Reporter {
     process.stderr.write(chunk);
   }
 
-  onTestEnd(test: TestCase, { errors }: TestResult): void {
+  onTestEnd(test: TestCase, { errors, annotations }: TestResult): void {
     this.#done++;
+    for (const { type, description = '' } of annotations) {
+      if (type === 'note' && !this.#notes.has(description)) {
+        this.#notes.add(description);
+        console.log(description);
+      }
+    }
     if (errors.length > 0) {
       this.#failed++;
       const [, browser, , ...titles] = test.titlePath();

@@ -20,14 +20,17 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { MAIN_URL } from './playwright.config.ts';
 import {
+  type Area,
   AREAS,
-  FULL_STATE,
+  boxIn,
   closeKeyboard,
   compareImages,
   forEachScreen,
+  hasArea,
   openArea,
   openKeyboard,
   settled,
+  stateOf,
   storeState,
   test,
 } from './screens.ts';
@@ -71,6 +74,18 @@ function isInside({ x, y }: Point, box: Box): boolean {
 function movesBetween(before: Scrolled, after: Scrolled): Scrolled {
   const moves = Object.keys({ ...before, ...after }).map((area) => [area, (after[area] ?? 0) - (before[area] ?? 0)]);
   return Object.fromEntries(moves.filter(([, by]) => by !== 0)) as Scrolled;
+}
+
+/** Opens a page in both apps. Without the one of `main` if the area is new: then there is nothing to compare. */
+async function openPages(page: Page, area: Area, testInfo: TestInfo): Promise<Pages | [current: Page]> {
+  const context = page.context();
+  await storeState(context, stateOf(area));
+  const main = await context.newPage();
+  if (await hasArea(main, area, MAIN_URL)) {
+    return [page, main];
+  }
+  testInfo.annotations.push({ type: 'note', description: `${area.name}: new, not compared` });
+  return [page];
 }
 
 async function compare(pages: Pages, state: string, testInfo: TestInfo, report: Report): Promise<void> {
@@ -143,39 +158,47 @@ forEachScreen(({ height, textSize, colorScheme }) => {
     const open = (page: Page, press: Parameters<typeof openArea>[3], url?: string) =>
       openArea(page, area, { textSize }, press, url);
 
-    test(`${area.name}: looks as in main`, async ({ page, context, press, report }, testInfo) => {
-      await storeState(context, FULL_STATE);
-      const pages: Pages = [page, await context.newPage()];
-      await Promise.all([open(pages[0], press), open(pages[1], press, MAIN_URL)]);
+    test(`${area.name}: looks as in main`, async ({ page, press, report }, testInfo) => {
+      const pages = await openPages(page, area, testInfo);
+      const each = (action: (page: Page, index: number) => Promise<unknown>) => Promise.all(pages.map(action));
+      const check = async (state: string) => {
+        if (pages.length === 2) {
+          await compare(pages, state, testInfo, report);
+        } else {
+          await page.screenshot({ path: testInfo.outputPath(`${state.replaceAll(' ', '-')}.png`) });
+        }
+      };
+      await each((page, index) => open(page, press, index === 0 ? undefined : MAIN_URL));
 
-      await compare(pages, 'at rest', testInfo, report);
+      await check('at rest');
 
       // The rest is about layout, which doesn't depend on the theme
       for (const name of colorScheme === 'light' ? area.boxes : []) {
-        await both(pages, async (page) => {
-          await press(page.getByRole('textbox', { name }));
+        await each(async (page) => {
+          await press(boxIn(page, name));
           await openKeyboard(page, Math.round(height * 0.55));
           await settled(page);
         });
-        await compare(pages, `keyboard open for ${name}`, testInfo, report);
-        await both(pages, async (page) => {
+        await check(`keyboard open for ${name}`);
+        await each(async (page) => {
           await closeKeyboard(page);
           await settled(page);
         });
-        await compare(pages, `keyboard closed after ${name}`, testInfo, report);
+        await check(`keyboard closed after ${name}`);
       }
     });
 
     if (colorScheme === 'light') {
       test(`${area.name}: a tap on what is partly visible scrolls as in main`, async ({
         page,
-        context,
         hasTouch,
         press,
         report,
-      }) => {
-        await storeState(context, FULL_STATE);
-        const pages: Pages = [page, await context.newPage()];
+      }, testInfo) => {
+        const pages = await openPages(page, area, testInfo);
+        if (pages.length === 1) {
+          return;
+        }
         const openBoth = async () => {
           const [opener] = await Promise.all([open(pages[0], press), open(pages[1], press, MAIN_URL)]);
           return { opener, openedAt: performance.now() };

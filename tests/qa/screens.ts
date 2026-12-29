@@ -51,7 +51,7 @@ export const test = base.extend<Fixtures>({
   ],
 });
 
-const SIZES = [
+export const SIZES = [
   [390, 844],
   [320, 640],
   [844, 390], // a phone on its side
@@ -78,40 +78,56 @@ export function forEachScreen(declareTests: (screen: Screen) => void): void {
   }
 }
 
-export interface Area {
-  readonly name: string;
-  /** The button that opens it, if it is a sheet. */
-  readonly opener?: string;
-  /** Its boxes, which open the on-screen keyboard. */
-  readonly boxes: readonly string[];
-}
-
-/** What the app has to show. An issue that adds a tab or a sheet adds it here. */
-export const AREAS: readonly Area[] = [
-  { name: 'From Ratio', boxes: ['Numerator', 'Denominator'] },
-  { name: 'ratio menu', opener: 'Ratio menu', boxes: [] },
-  { name: 'unit sheet', opener: 'Interval size unit: cents', boxes: ['Another EDO'] },
-  { name: 'name search', opener: 'Find an interval by name', boxes: ['Interval name'] },
-  { name: 'settings', opener: 'Settings', boxes: [] },
-];
-
-/** For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, and a search with more rows than fit. */
+/** For `storeState`. It fills the areas: a ratio with factors and names, ten recent EDOs, more search results than fit. */
 export const FULL_STATE = {
   settings: { unit: { kind: 'cents' }, recentEdos: [5, 7, 12, 19, 22, 24, 31, 41, 53, 72] },
   from: { ratio: { numerator: '81', denominator: '80' }, nameSearch: 'comma' },
 };
 
-/** Opens the app at `url` and shows the area, also if the page has been used before. Returns where its opener is, if it has one. */
+export interface Area {
+  readonly name: string;
+  /** The address of its tab, or of the tab that opens it: `#/from` if it is missing. */
+  readonly hash?: string;
+  /** The part of the stored state that fills it, if `FULL_STATE` doesn't. */
+  readonly state?: object;
+  /** The button that opens it, if it is a sheet. */
+  readonly opener?: string;
+  /** Its boxes, which open the on-screen keyboard. Of several with the same name, the first one is used. */
+  readonly boxes: readonly string[];
+  /** The file in `docs/ux/sketches/`, for the overview. */
+  readonly sketch: string;
+}
+
+/** What the app has to show. An issue that adds a tab or a sheet adds it here, and nowhere else. */
+export const AREAS: readonly Area[] = [
+  { name: 'From Ratio', boxes: ['Numerator', 'Denominator'], sketch: 'from-ratio.html' },
+  { name: 'ratio menu', opener: 'Ratio menu', boxes: [], sketch: 'ratio-menu.html' },
+  { name: 'unit sheet', opener: 'Interval size unit: cents', boxes: ['Another EDO'], sketch: 'unit-picker.html' },
+  { name: 'name search', opener: 'Find an interval by name', boxes: ['Interval name'], sketch: 'name-search.html' },
+  { name: 'settings', opener: 'Settings', boxes: [], sketch: 'settings.html' },
+];
+
+export const stateOf = ({ state }: Area): object => ({ ...FULL_STATE, ...state });
+
+export const boxIn = (page: Page, name: string): Locator => page.getByRole('textbox', { name }).first();
+
+/** An empty page comes first, because a new hash alone doesn't load the app again. */
+async function load(page: Page, { hash = '#/from' }: Area, url: string): Promise<void> {
+  await page.goto('about:blank');
+  await page.goto(`${url}${hash}`);
+}
+
+/** Opens the app at `url` and shows the area, also in a page that was used before. Returns where its opener is. */
 export async function openArea(
   page: Page,
-  { opener }: Area,
+  area: Area,
   { textSize }: Pick<Screen, 'textSize'>,
   press: (locator: Locator) => Promise<void>,
   url = './',
 ) {
-  await page.goto(url);
+  await load(page, area, url);
   await page.addStyleTag({ content: `html { font-size: ${textSize} }` });
-  const button = opener === undefined ? undefined : page.getByRole('button', { name: opener });
+  const button = area.opener === undefined ? undefined : page.getByRole('button', { name: area.opener }).first();
   const box = await button?.boundingBox();
   if (button !== undefined) {
     await press(button);
@@ -119,6 +135,19 @@ export async function openArea(
   }
   await settled(page);
   return box ?? null;
+}
+
+/** Whether the app at `url` has the area. A tab that is still empty has none of its boxes. */
+export async function hasArea(page: Page, area: Area, url: string): Promise<boolean> {
+  const [box] = area.boxes;
+  if (area.opener === undefined && box === undefined) {
+    return true;
+  }
+  await load(page, area, url);
+  await page.locator('xc-app').waitFor({ state: 'attached' });
+  await settled(page);
+  const control = area.opener === undefined ? boxIn(page, box!) : page.getByRole('button', { name: area.opener });
+  return (await control.count()) > 0;
 }
 
 /** Waits until nothing has moved, scrolled, appeared or disappeared for some frames. Use it instead of a fixed time. */
