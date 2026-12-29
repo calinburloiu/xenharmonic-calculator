@@ -93,8 +93,8 @@ export class XcSettingsSheet extends LitElement {
         grid-row: span 3;
       }
 
-      /* Room for the error in one line: a second one would be behind the keyboard */
-      @container app ${VERY_LOW} {
+      /* A phone on its side. Room for the error in one line: a second one would be behind the keyboard */
+      @container app (${VERY_LOW} and (width >= 480px)) {
         .note {
           grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
         }
@@ -122,6 +122,17 @@ export class XcSettingsSheet extends LitElement {
         font: inherit;
         font-size: var(--xc-text-l);
         letter-spacing: inherit;
+      }
+
+      /* A small phone held upright. Close is beside the fields: the arrow leaves more room for a note like C♯ */
+      @container app (${VERY_LOW} and (width < 480px)) {
+        select {
+          padding: 0 22px 0 8px;
+          background-position:
+            right 14px center,
+            right 8px center,
+            0 0;
+        }
       }
 
       h3,

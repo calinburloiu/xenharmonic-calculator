@@ -49,6 +49,9 @@ async function open(baseNote: Partial<BaseNote> = {}, textSize = 1) {
   await sheet.updateComplete;
   sheet.show(document.body);
   await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  // While it slides in, WebKit moves it on between two calls of getBoundingClientRect()
+  const section = sheet.shadowRoot!.querySelector('xc-sheet')!.shadowRoot!.querySelector('section')!;
+  section.getAnimations().forEach((slideIn) => slideIn.finish());
   return { sheet, onChange, initial: sheet.settings };
 }
 
@@ -251,11 +254,14 @@ describe('the layout of xc-settings-sheet (PLT-5)', () => {
 /** Fields that aren't beside each other, that are too low, or whose text or label doesn't fit. */
 function problemsIn(width: number): string[] {
   const fields = [note(), octave(), a4()].map((field) => field.element() as HTMLSelectElement | HTMLInputElement);
-  const [first, ...others] = fields.map((field) => field.getBoundingClientRect());
+  const rects = fields.map((field) => field.getBoundingClientRect());
+  const [first, ...others] = rects;
   const isAligned = others.every(
     ({ top, height }) => Math.abs(top - first!.top) < 1 && Math.abs(height - first!.height) < 1,
   );
-  const problems = isAligned ? [] : ['the boxes are not in one line'];
+  const problems = isAligned
+    ? []
+    : [`the boxes are not in one line: ${rects.map(({ top, height }) => `${height} px at ${top}`).join(', ')}`];
   const labels = ['Note', 'Octave', 'A4 in Hz'];
   const canvas = document.createElement('canvas').getContext('2d')!;
   fields.forEach((field, i) => {
