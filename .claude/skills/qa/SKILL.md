@@ -191,3 +191,10 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - A locator in an open `xc-ratio-row` also finds the controls of the details in its slot, such as a second size button.
   Use `.first()` for the line.
 - If Maestro says `iOS driver not ready in time`, set `MAESTRO_DRIVER_STARTUP_TIMEOUT=120000` and run it again.
+- A button in the ratio menu closes the sheet, so open it again before you press the next one.
+- For a button with `aria-disabled`, use `tap({ force: true })` when the focus matters: in WebKit, a forced `click()` takes
+  it from the box in use.
+- To check which notes start, wrap `OscillatorNode.prototype.start` in an init script, and log `this.frequency.value` and
+  the start time.
+- In zsh, a variable with several paths isn't split. Pass them as `${(f)"$(find …)"}`.
+- Safari tabs left by earlier runs add a tab bar in landscape, which takes height. Close them first.
