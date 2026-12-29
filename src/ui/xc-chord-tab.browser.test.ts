@@ -22,7 +22,7 @@ import { focusedElement } from '../../tests/support/focus.ts';
 import type { RatioText } from '../core/input.ts';
 import './tokens.css';
 import './xc-chord-tab.ts';
-import type { XcChordTabChange } from './xc-chord-tab.ts';
+import type { XcChordTab, XcChordTabChange } from './xc-chord-tab.ts';
 
 beforeAll(async () => {
   await Promise.all([400, 550, 600].map((weight) => document.fonts.load(`${weight} 16px 'Archivo Variable'`)));
@@ -40,7 +40,7 @@ const ratioText = (text: string): RatioText => {
 };
 const textOf = ({ numerator, denominator }: RatioText) => `${numerator}/${denominator}`;
 
-/** Shows a tab that gets the values it asks for, as in the app. */
+/** Shows a tab that gets the values it asks for. */
 async function show(ratios: readonly string[], { height = 700, width = 390 } = {}) {
   const parent = document.createElement('xc-app'); // only for the tokens: it isn't defined here
   parent.style.cssText = `
@@ -48,9 +48,10 @@ async function show(ratios: readonly string[], { height = 700, width = 390 } = {
     font: 400 var(--xc-text-m) / 1.35 'Archivo Variable'; container: app / size`;
   const contexts = provideContexts(parent);
   const tab = document.createElement('xc-chord-tab');
-  tab.value = { ratios: ratios.map(ratioText) };
+  let value = (tab.value = { ratios: ratios.map(ratioText) } as XcChordTab['value']);
   parent.addEventListener('xc-change', (event) => {
-    tab.value = (event as XcChordTabChange).detail.value;
+    ({ value } = (event as XcChordTabChange).detail);
+    queueMicrotask(() => (tab.value = value)); // as in the app, which renders first
   });
   document.body.append(parent);
   parent.append(tab);
@@ -60,7 +61,7 @@ async function show(ratios: readonly string[], { height = 700, width = 390 } = {
   return {
     ...contexts,
     tab,
-    chord: () => tab.value.ratios.map(textOf),
+    chord: () => value.ratios.map(textOf),
     scroller: root.querySelector<HTMLElement>('.scroller')!,
     rows: () => [...root.querySelectorAll('xc-ratio-row')],
     opened: () => [...root.querySelectorAll('xc-ratio-row')].flatMap((row, index) => (row.open ? [index] : [])),
@@ -510,6 +511,17 @@ describe('Remove and Undo in xc-chord-tab (CHD-1)', () => {
     const { top: above, bottom } = undo().element().closest('li')!.getBoundingClientRect();
     expect(above).toBeGreaterThanOrEqual(top(scroller) - 1);
     expect(bottom).toBeLessThanOrEqual(scroller.getBoundingClientRect().bottom + 1);
+  });
+
+  it('shows the whole row with Undo after the last one of a list that hardly scrolls is removed', async () => {
+    const { scroller } = await showOpen(['5/6', '5/4', '3/2', '7/4'], 3, { height: 330 });
+
+    press(remove());
+
+    await expect.element(undo()).toBeVisible();
+    await nextFrames();
+    const bottom = scroller.getBoundingClientRect().bottom;
+    expect(undo().element().closest('li')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom + 1);
   });
 
   it('keeps the place when the row of an earlier Undo goes away above it', async () => {

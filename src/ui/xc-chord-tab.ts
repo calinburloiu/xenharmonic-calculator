@@ -72,7 +72,7 @@ export class XcChordTab extends LitElement {
 
       .add {
         flex: none;
-        padding: 3px max(16px, var(--xc-safe-right)) 8px max(16px, var(--xc-safe-left));
+        padding: 6px max(16px, var(--xc-safe-right)) 8px max(16px, var(--xc-safe-left));
       }
 
       p,
@@ -112,7 +112,7 @@ export class XcChordTab extends LitElement {
       }
 
       xc-ratio {
-        margin: 0 8px 8px;
+        padding: 0 8px 8px;
       }
 
       .bin {
@@ -190,15 +190,15 @@ export class XcChordTab extends LitElement {
         }
 
         .add {
-          padding: 3px max(24px, var(--xc-safe-right)) 24px max(24px, var(--xc-safe-left));
+          padding: 6px max(24px, var(--xc-safe-right)) 24px max(24px, var(--xc-safe-left));
         }
       }
 
-      /* Under a box of 44 px, there are 44 px left for it on a phone on its side */
       .keyboard .add {
         padding-bottom: 8px;
       }
 
+      /* It is 44 px high then, which leaves as much for the box in use */
       @container app ${VERY_LOW} {
         .keyboard .add {
           padding-block: 0;
@@ -232,6 +232,10 @@ export class XcChordTab extends LitElement {
   readonly #doubleClick = new DoubleClickGuard();
   readonly #openRow = new OpenRow(this, this.#doubleClick, () => [this._scroller]);
 
+  /**
+   * Call it before changing the state of this tab: the parent is then the first to render, so that the next update of
+   * the tab has both the new value and the new state.
+   */
   #change(ratios: readonly RatioText[]): void {
     emit(this, 'xc-change', { value: { ratios } });
   }
@@ -278,7 +282,7 @@ export class XcChordTab extends LitElement {
       return;
     }
     this.#doubleClick.start((event.currentTarget as HTMLElement).getBoundingClientRect());
-    this.#change([...ratios, NEW_RATIO]); // first, so that `value` has it in the next update
+    this.#change([...ratios, NEW_RATIO]);
     this._removed = undefined;
     this.#openRow.index = ratios.length;
     void this.#edit();
@@ -289,8 +293,8 @@ export class XcChordTab extends LitElement {
     const { ratios } = this.value;
     const { top } = this._rows[index]!.getBoundingClientRect();
     this.#doubleClick.start((event.currentTarget as HTMLElement).getBoundingClientRect());
-    this._removed = { ratio: ratios[index]!, index };
     this.#change(ratios.filter((_, i) => i !== index));
+    this._removed = { ratio: ratios[index]!, index };
     this.#openRow.index = undefined;
     await this.updateComplete;
     this._undo.focus({ preventScroll: true, focusVisible: isKeyboardInUse() });
