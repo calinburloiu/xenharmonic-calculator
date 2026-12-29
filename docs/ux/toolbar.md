@@ -45,7 +45,8 @@ field and the last valid value stays in use.
 - A wrong value is forgotten when the sheet is closed: the next time, it shows the one in use.
 - In the low window (Safari on a phone on its side, with the keyboard open), the labels of the fields may be scrolled out
   of view while the user types: when there is an error, so that the field and the error fit, and under 88 px, where only
-  the fields fit. Their names for screen readers stay.
+  the fields fit. Their names for screen readers stay. The A4 error stays in one line there, and with larger text it may
+  begin farther to the left than its field.
 
 **The ruler** follows the settings:
 
