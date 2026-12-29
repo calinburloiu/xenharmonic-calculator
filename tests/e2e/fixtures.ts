@@ -25,17 +25,17 @@ export const test = base.extend<{ press: (locator: Locator) => Promise<void> }>(
   },
 });
 
-/** Whenever the app opens in the page or in the context, it finds this as the saved part of its state. */
+/**
+ * Whenever the app opens in the page or in the context, it finds this as the saved part of its state. It has no version,
+ * unless `state` has one, so that every build reads it as it is: `npm run qa` compares two of them.
+ */
 export async function storeState(where: Page | BrowserContext, state: object): Promise<void> {
-  await where.addInitScript(
-    (json) => {
-      // An empty page has no storage
-      if (location.href !== 'about:blank') {
-        localStorage.setItem('xenharmonic-calculator/state', json);
-      }
-    },
-    JSON.stringify({ version: 1, ...state }),
-  );
+  await where.addInitScript((json) => {
+    // An empty page has no storage
+    if (location.href !== 'about:blank') {
+      localStorage.setItem('xenharmonic-calculator/state', json);
+    }
+  }, JSON.stringify(state));
 }
 
 /**

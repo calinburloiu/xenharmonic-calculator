@@ -27,7 +27,7 @@ import type { Settings } from '../core/state/app-state.ts';
 import { emit } from './emit.ts';
 import { keepFocusInBox } from './keep-focus.ts';
 import { PLAY_MODES } from './play-modes.ts';
-import { baseStyles, linkStyles } from './styles.ts';
+import { baseStyles, linkStyles, VERY_LOW } from './styles.ts';
 import './xc-icon.ts';
 import './xc-segmented.ts';
 import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
@@ -91,6 +91,13 @@ export class XcSettingsSheet extends LitElement {
 
       .wrong > * {
         grid-row: span 3;
+      }
+
+      /* Room for the error in one line: a second one would be behind the keyboard */
+      @container app ${VERY_LOW} {
+        .note {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+        }
       }
 
       label {

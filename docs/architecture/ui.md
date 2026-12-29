@@ -14,7 +14,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-toolbar` | Tab name, unit button, settings button, and a slot for the tabs. Method `focusHeading()` | `heading` | `xc-open-unit`, `xc-open-settings` |
 | `xc-tab-bar` | Links to the four tabs: at the bottom, or in the toolbar where the app is wide | `current: TabId` | none, they are links |
 | `xc-unit-sheet` | Interval size unit. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
-| `xc-settings-sheet` | Base note, play mode, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
+| `xc-settings-sheet` | Base note, play mode, the ruler, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs. `xc-chord-tab` has the method `showLast()`, for a ratio that was sent to it | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
@@ -104,8 +104,9 @@ Rules:
   Search settings, and the primes, Sort and Restore defaults in there prevent the default of `mousedown`. Otherwise
   tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the box, away
   from what was tapped. Sort does so only while the focus is outside it. `xc-segmented` doesn't do it by itself: its
-  other users can replace the box that has the focus. `xc-chord-ratio` does it for all of its line, because the chord
-  ratio in there can have the focus, too: it scrolls with the arrow keys.
+  other users can replace the box that has the focus. Sort, and Play ratios in the settings, use `keepFocusInBox` from
+  `src/ui/keep-focus.ts`. `xc-chord-ratio` does it for all of its line, because the chord ratio in there can have the
+  focus, too: it scrolls with the arrow keys.
 
 ## Context
 
@@ -137,10 +138,10 @@ export interface Settings {
   readonly unit: SizeUnit;
   readonly recentEdos: readonly number[]; // at most 10, latest first, an EDO unit included; shown ascending
   readonly baseNote: BaseNote;
-  readonly playMode: 'together' | 'oneAtATime';
+  readonly playMode: 'together' | 'oneAtATime'; // Harmonic or Melodic
 }
 export interface AppState {
-  readonly version: 1;
+  readonly version: 2;
   readonly tab: TabId;
   readonly settings: Settings;
   readonly from: { readonly ratio: RatioText; readonly nameSearch: string };
@@ -189,6 +190,8 @@ export class Store {
 - **Changing the shape**: adding a field needs nothing else, because it gets its initial value. When a field changes its
   meaning or name, increase `version` and add a function from the old version to the next one, with a test that has a
   stored example of the old version. Data of a version newer than the app's is ignored.
+- **Version 1** always had the play mode `together`, although nobody could choose it. So it counts as missing there, and
+  gets its initial value.
 
 ### Startup
 

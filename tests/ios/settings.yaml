@@ -1,0 +1,44 @@
+# The settings are chosen and typed with the on-screen keyboard: the field in use, its label and its error stay visible,
+# also with the phone on its side. They are kept after a restart (SND-2, SND-3, SET-1, PLT-5)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Settings"
+- assertVisible: "C4 is 261\\.63 Hz\\."
+- waitForAnimationToEnd
+- takeScreenshot: settings
+- tapOn: "A4 in Hz"
+- waitForAnimationToEnd
+- takeScreenshot: settings-keyboard
+- eraseText: 3
+- inputText: "432"
+- assertVisible: "C4 is 256\\.87 Hz\\."
+- eraseText: 2
+- assertVisible: "Enter 200 to 1000 Hz\\."
+- waitForAnimationToEnd
+- takeScreenshot: settings-error
+- tapOn: "Harmonic"
+- assertVisible: "Done" # the keyboard is still open
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- takeScreenshot: settings-on-its-side
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- tapOn: "Done"
+- waitForAnimationToEnd
+- tapOn: "Frequency"
+- assertVisible: "Frequency in Hz"
+- waitForAnimationToEnd
+- takeScreenshot: settings-frequency
+- tapOn: "Close"
+- pressKey: Home # or the last change may be lost
+- killApp
+- launchApp
+- tapOn: "Settings"
+- assertVisible: "Frequency in Hz"
+- tapOn: "Note"
+- assertVisible: "C4 is 256\\.87 Hz\\."
+- waitForAnimationToEnd
+- takeScreenshot: settings-restarted

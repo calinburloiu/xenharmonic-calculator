@@ -97,7 +97,7 @@ export const AREAS: readonly Area[] = [
   { name: 'ratio menu', opener: 'Ratio menu', boxes: [], sketch: 'ratio-menu.html' },
   { name: 'unit sheet', opener: 'Interval size unit: cents', boxes: ['Another EDO'], sketch: 'unit-picker.html' },
   { name: 'name search', opener: 'Find an interval by name', boxes: ['Interval name'], sketch: 'name-search.html' },
-  { name: 'settings', opener: 'Settings', boxes: [], sketch: 'settings.html' },
+  { name: 'settings', opener: 'Settings', boxes: ['A4 in Hz'], sketch: 'settings.html' },
   { name: 'To Ratio', hash: '#/to', boxes: ['Cents'], sketch: 'to-ratio.html' },
   { name: 'Operations', hash: '#/operations', boxes: ['Numerator', 'Denominator'], sketch: 'operations.html' },
   { name: 'Chord', hash: '#/chord', boxes: [], sketch: 'chord.html' },
@@ -194,7 +194,7 @@ export async function settled(page: Page): Promise<void> {
  * up and down also scrolls sideways once its content is too wide, but nobody expects that.
  */
 export function unreachableControls(page: Page): Promise<string[]> {
-  return page.locator('input, button, a[href]').evaluateAll((controls) => {
+  return page.locator('input, select, button, a[href]').evaluateAll((controls) => {
     const parentOf = (node: Element): Element | null =>
       node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
     const isInSheet = (node: Element | null): boolean =>

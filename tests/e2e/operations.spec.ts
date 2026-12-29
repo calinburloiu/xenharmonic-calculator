@@ -192,6 +192,7 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
 
   test('a sound goes on while the keyboard opens and closes (SND-2)', async ({ page, press }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await storeState(page, { settings: { playMode: 'together' } }); // the longer sound
     await page.goto('./#/operations');
     const size = button(page, 'Play 15/8, 1088.3 cents');
     await press(size);
