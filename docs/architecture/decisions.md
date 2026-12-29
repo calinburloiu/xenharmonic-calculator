@@ -56,6 +56,7 @@ Taken in December 2026. The first group was set by the project owner.
 | ESLint's `no-restricted-imports` for the layers | Works without resolving files | `eslint-plugin-boundaries`: silently found nothing in a test |
 | Imports end in `.ts` | Node runs the scripts without a build | `.js`: Node doesn't find the file. `tsx`: one more dependency |
 | Maestro for the iPhone app | Finds elements in shadow DOM by accessible name, with short YAML flows | Appium with XCUITest: more setup. It is the fallback, and was not tried |
+| Playwright's container image in CI | About 20 s, from one server, with the browsers and their Ubuntu packages | `playwright install --with-deps`: 40 s when all goes well, and its `apt` downloads hung several times. A cache of the browsers: doesn't include the packages |
 | iOS build in CI, without UI tests | Free for public repositories, and catches broken native builds | Maestro in CI: slow; QA runs it locally |
 
 ## Verified
@@ -87,7 +88,7 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
 - An update waits until the page is hidden, in the three browsers; hiding was simulated.
 - The algorithms for sizes, normalizing and chord ratios, with 20,000 random cases each, and the timings in
   [Domain core](domain.md).
-- The job `check` runs on GitHub's `ubuntu-latest`, with the browser tests in all three browsers, in about a minute.
+- The checks run on GitHub's `ubuntu-latest`, with the browser tests in all three browsers.
 - A push to `main` deploys to GitHub Pages, and the live page shows the app in Chromium and WebKit without errors.
 - The timbre never exceeds the peak of 1, from 30 Hz to 12 kHz and with 33 notes, in Chromium, WebKit and Firefox.
 - `WebAudioPlayer` with running audio contexts, in the three browsers and in mobile Safari in the simulator: recorded
