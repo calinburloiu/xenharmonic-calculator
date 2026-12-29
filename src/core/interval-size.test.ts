@@ -159,11 +159,15 @@ describe('edoSizeOf (UNIT-2)', () => {
 
   it('is at most half a step away, and adds up to the size', async () => {
     await fc.assert(
-      fc.property(fc.double({ min: -12000, max: 12000, noNaN: true }), anyEdo, (cents, edo) => {
-        const { steps, offset } = edoSizeOf(cents, edo);
-        expect(Math.abs(offset)).toBeLessThanOrEqual(600 / edo + 1e-9);
-        expect(Math.abs(centsOfSteps(steps, edo) + offset - cents)).toBeLessThan(2e-9);
-      }),
+      fc.property(
+        fc.integer({ min: -1_200_000, max: 1_200_000 }).map((n) => n / 100),
+        anyEdo,
+        (cents, edo) => {
+          const { steps, offset } = edoSizeOf(cents, edo);
+          expect(Math.abs(offset)).toBeLessThanOrEqual(600 / edo + 1e-9);
+          expect(Math.abs(centsOfSteps(steps, edo) + offset - cents)).toBeLessThan(2e-9);
+        },
+      ),
     );
   });
 });

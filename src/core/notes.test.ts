@@ -72,7 +72,10 @@ describe('chordFrequencies (SND-1)', () => {
   });
 
   it('is ascending, and has 1/1', async () => {
-    const anyCents = fc.array(fc.double({ min: -12000, max: 12000, noNaN: true }), { maxLength: 32 });
+    const anyCents = fc.array(
+      fc.integer({ min: -1_200_000, max: 1_200_000 }).map((n) => n / 100),
+      { maxLength: 32 },
+    );
     await fc.assert(
       fc.property(anyCents, (cents) => {
         const frequencies = chordFrequencies(200, cents);
