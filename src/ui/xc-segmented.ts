@@ -27,11 +27,11 @@ export interface SegmentedOption {
   readonly value: string;
   /** The name for screen readers. */
   readonly label: string;
-  /** What is shown: a symbol, for example. */
+  /** What is shown: a word or a symbol. */
   readonly content: string | TemplateResult;
 }
 
-/** A radio group that looks like buttons, one below the other. */
+/** A radio group that looks like buttons, one below the other, or `horizontal`: beside each other, for words. */
 @customElement('xc-segmented')
 export class XcSegmented extends LitElement {
   static override styles = [
@@ -47,6 +47,18 @@ export class XcSegmented extends LitElement {
         padding: 2px;
         border-radius: 12px;
         background: var(--xc-control);
+      }
+
+      .horizontal {
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+      }
+
+      .horizontal label {
+        padding: 4px;
+        font-size: var(--xc-text-m);
+        line-height: 1.15;
+        text-align: center;
       }
 
       label {
@@ -105,6 +117,7 @@ export class XcSegmented extends LitElement {
   @property({ attribute: false }) options: readonly SegmentedOption[] = [];
   @property() value = '';
   @property() label = '';
+  @property({ type: Boolean, attribute: 'horizontal' }) isHorizontal = false;
 
   /**
    * Whether an arrow key was used after the last tap or click. In WebKit, the radio button that an arrow key moves the
@@ -132,7 +145,7 @@ export class XcSegmented extends LitElement {
   override render() {
     return html`
       <div
-        class=${classMap({ arrows: this._usesArrows })}
+        class=${classMap({ arrows: this._usesArrows, horizontal: this.isHorizontal })}
         role="radiogroup"
         aria-label=${this.label}
         @keydown=${this.#onKeyDown}

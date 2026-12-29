@@ -122,6 +122,15 @@ describe('xc-app', () => {
     await expect.element(page.getByRole('button', { name: 'Play 6/5, 315.6 cents' })).toBeInTheDocument();
   });
 
+  it('keeps the input of To Ratio in the store (SET-1)', async () => {
+    const { store } = await start('to');
+
+    await page.getByRole('textbox', { name: 'Cents' }).fill('702');
+
+    expect(store.state).toEqual({ ...INITIAL_STATE, tab: 'to', to: { ...INITIAL_STATE.to, cents: '702' } });
+    await expect.element(page.getByRole('button', { name: 'Play 3/2, 702.0 cents' })).toBeInTheDocument();
+  });
+
   it('sends a ratio to another tab, and focuses its heading (RAT-7)', async () => {
     const { store, openTabs } = await start('from');
     const button = page.getByRole('button', { name: 'Ratio menu' });

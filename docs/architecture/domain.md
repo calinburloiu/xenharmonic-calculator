@@ -196,6 +196,17 @@ Measured in WebKit, Chromium and Firefox on an Apple silicon Mac: 0.1 ms with th
 case (all 11 primes, maximum 10000, ±100¢: about 19,900 candidates). So it runs on every key press, on the main
 thread, without a Web Worker.
 
+## To Ratio input: `search-target.ts`
+
+```ts
+export type TargetError =
+  { readonly box: 'cents' | 'edo' | 'ratio' } | { readonly box: 'steps'; readonly max: number }; // 10 × EDO
+/** What the kind of input in use asks to search for, or its box that isn't valid. */
+export function targetOf(input: AppState['to']): Parsed<SearchTarget, TargetError>;
+```
+
+If the steps and the EDO are both wrong, the error is about the EDO, because the limit of the steps depends on it.
+
 ## Chords: `chord.ts`
 
 ```ts
@@ -242,6 +253,9 @@ export function formatSignedCents(cents: number): string; // an error or an offs
 export function speakSignedCents(cents: number): string; // "+5.2 cents"
 export function formatEdoSize(cents: number, edo: number): string; // "18\31 +5.2¢"
 export function speakEdoSize(cents: number, edo: number): string; // "18 steps of 31-EDO, +5.2 cents"
+export function speakSteps(steps: number, edo: number): string; // "18 steps of 31-EDO"
+export function formatSearch(settings: SearchSettings): string; // "±15¢, primes 2–13, up to 128"
+export function speakSearch(settings: SearchSettings): string; // "tolerance 15 cents, primes 2 to 13, up to 128"
 export function unitName(unit: SizeUnit): string; // "Cents", "31-EDO"
 export function formatSize(cents: number, unit: SizeUnit): string; // formatCents or formatEdoSize
 export function speakSize(cents: number, unit: SizeUnit): string;

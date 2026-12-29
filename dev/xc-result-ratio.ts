@@ -20,7 +20,7 @@ import type { TabId } from '../src/core/state/app-state.ts';
 import '../src/ui/xc-result-ratio.ts';
 import type { ComponentState } from './component-state.ts';
 
-const targets: readonly TabId[] = ['from', 'operations'];
+const targets: readonly TabId[] = ['from', 'to', 'operations'];
 const result = (ratio: Ratio | undefined) => html`
   <xc-result-ratio .ratio=${ratio} missing="Complete the first ratio." .targets=${targets}></xc-result-ratio>
 `;

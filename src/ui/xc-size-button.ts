@@ -16,7 +16,7 @@
 
 import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { formatSize, speakSize } from '../core/format.ts';
 import { audibility, baseFrequencyOf, chordFrequencies } from '../core/notes.ts';
@@ -111,12 +111,47 @@ export class XcSizeButton extends LitElement {
           padding: 0;
         }
       }
+
+      /* In a list, see xc-ratio-row. What is beside the text needs up to 245 px, with larger text and 5 digits */
+      @container row (width > 0) {
+        button {
+          --character-width: 0.56;
+          --beside: 245px;
+
+          min-width: 98px;
+          padding: 4px 8px;
+          font-size: clamp(
+            11px,
+            calc((100cqi - var(--beside)) / (var(--characters) * var(--character-width))),
+            min(var(--xc-text-m), 5.5cqi)
+          );
+          text-align: left;
+        }
+      }
+
+      @container row (width < 360px) {
+        button {
+          --beside: 208px;
+        }
+
+        .long {
+          --character-width: 0.49;
+
+          font-stretch: 75%;
+        }
+
+        .line {
+          display: block;
+        }
+      }
     `,
   ];
 
   @property({ type: Number }) cents = 0;
-  /** The ratio, for screen readers. */
+  /** The ratio, for screen readers. Empty if the size doesn't come from one. */
   @property() name = '';
+
+  @query('button') private readonly _button!: HTMLButtonElement;
 
   @consume({ context: servicesContext })
   private _services!: Services;
@@ -136,6 +171,10 @@ export class XcSizeButton extends LitElement {
     super.disconnectedCallback();
     this.#unsubscribe?.();
     this._services.player.stop(this);
+  }
+
+  override focus(options?: FocusOptions): void {
+    this._button.focus(options);
   }
 
   /** Does nothing if the interval isn't audible. */
@@ -176,7 +215,8 @@ export class XcSizeButton extends LitElement {
     const reason = heard === 'audible' ? undefined : REASONS[heard];
     const lines = formatSize(this.cents, this._settings.unit).split(' ');
     const characters = Math.max(...lines.map((line) => line.length));
-    const spoken = `${this.name}, ${speakSize(this.cents, this._settings.unit)}`;
+    const size = speakSize(this.cents, this._settings.unit);
+    const spoken = this.name === '' ? size : `${this.name}, ${size}`;
     const isPlaying = this.#isPlaying();
     // Not `disabled`, which drops the focus: a stepper can make the interval inaudible while this has the focus
     return html`

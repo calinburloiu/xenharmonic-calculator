@@ -26,7 +26,7 @@ import { baseStyles, LOW, VERY_LOW, WIDE } from './styles.ts';
 import './xc-icon.ts';
 
 /** In milliseconds, as long as systems usually allow between the two clicks. */
-const DOUBLE_CLICK = 500;
+export const DOUBLE_CLICK = 500;
 
 /**
  * A modal sheet: at the bottom, or in the middle where the app is wide. Fires `xc-sheet-open`, and `xc-sheet-close`

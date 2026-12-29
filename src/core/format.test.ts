@@ -20,6 +20,7 @@ import {
   formatEdoSize,
   formatInteger,
   formatLongInteger,
+  formatSearch,
   formatShortInteger,
   formatSignedCents,
   formatSize,
@@ -28,10 +29,13 @@ import {
   speakEdoSize,
   speakInteger,
   speakRatio,
+  speakSearch,
   speakSignedCents,
   speakSize,
+  speakSteps,
   unitName,
 } from './format.ts';
+import { DEFAULT_SEARCH } from './approximation.ts';
 import { centsOf, centsOfSteps } from './interval-size.ts';
 import { ratio } from './ratio.ts';
 
@@ -198,5 +202,31 @@ describe('quote (RAT-7)', () => {
     [`${'𝄞'.repeat(21)}`, `“${'𝄞'.repeat(20)}…”`], // never half a character
   ])('%j is %s', (text, quoted) => {
     expect(quote(text)).toBe(quoted);
+  });
+});
+
+describe('steps of an EDO', () => {
+  it.each([
+    [18, '18 steps of 31-EDO'],
+    [1, '1 step of 31-EDO'],
+    [0, '0 steps of 31-EDO'],
+  ])('are read without an offset: %d', (steps, spoken) => {
+    expect(speakSteps(steps, 31)).toBe(spoken);
+  });
+});
+
+describe('the settings of a search (TO-4)', () => {
+  it.each([
+    [{}, '±15¢, primes 2–13, up to 128', 'tolerance 15 cents, primes 2 to 13, up to 128'],
+    [{ tolerance: 0.5 }, '±0.5¢, primes 2–13, up to 128', 'tolerance 0.5 cents, primes 2 to 13, up to 128'],
+    [{ maximum: 10000 }, '±15¢, primes 2–13, up to 10000', 'tolerance 15 cents, primes 2 to 13, up to 10000'],
+    [{ primes: [2, 3] }, '±15¢, primes 2–3, up to 128', 'tolerance 15 cents, primes 2 to 3, up to 128'],
+    [{ primes: [3, 5, 7] }, '±15¢, primes 3, 5, 7, up to 128', 'tolerance 15 cents, primes 3, 5, 7, up to 128'],
+    [{ primes: [2, 5] }, '±15¢, primes 2, 5, up to 128', 'tolerance 15 cents, primes 2, 5, up to 128'],
+    [{ primes: [2] }, '±15¢, prime 2, up to 128', 'tolerance 15 cents, prime 2, up to 128'],
+  ])('are short, and list primes that are not a full run from 2: %o', (changed, text, spoken) => {
+    const settings = { ...DEFAULT_SEARCH, ...changed };
+    expect(formatSearch(settings)).toBe(text);
+    expect(speakSearch(settings)).toBe(spoken);
   });
 });
