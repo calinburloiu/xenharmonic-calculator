@@ -19,6 +19,7 @@ import {
   formatCents,
   formatEdoSize,
   formatInteger,
+  formatLongInteger,
   formatShortInteger,
   formatSignedCents,
   formatSize,
@@ -125,6 +126,19 @@ describe('formatInteger', () => {
     [147808829414345923316083210206383297601n, '147_808_829_414_345_923_316_083_210_206_383_297_601'],
   ])('separates groups of three with thin spaces from 5 digits on: %d', (n, text) => {
     expect(formatInteger(n)).toBe(thin(text));
+  });
+});
+
+describe('formatLongInteger (RAT-10)', () => {
+  it.each([
+    [9999n, '9999'],
+    [531441n, '531_441'],
+    [10n ** 59n, `100${'_000'.repeat(19)}`],
+    [10n ** 60n + 123456789n, '1_000_000_000_000 … 123_456_789 (61 digits)'],
+    [10n ** 95n * 26n, '2_600_000_000_000 … 000_000_000 (97 digits)'],
+    [10n ** 95n, '100_000_000_000_000 … 000_000_000 (96 digits)'],
+  ])('groups the digits, and over 60 keeps the first 5 groups, the last 3 and the length: %d', (n, text) => {
+    expect(formatLongInteger(n)).toBe(thin(text));
   });
 });
 
