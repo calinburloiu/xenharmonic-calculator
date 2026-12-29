@@ -113,6 +113,18 @@ describe('xc-search-settings (TO-4)', () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 
+  it('tells while a wrong number is only here, so that no update reloads the page', async () => {
+    const { panel } = await show();
+    const unsaved = () => panel.shadowRoot!.querySelectorAll('[data-unsaved]').length;
+    expect(unsaved()).toBe(0);
+
+    await maximum().fill('1');
+    await expect.poll(unsaved).toBe(1);
+
+    await maximum().fill('12');
+    await expect.poll(unsaved).toBe(0);
+  });
+
   it.each([
     ['0.1', '2'],
     ['100', '10000'],

@@ -339,7 +339,7 @@ export class XcChordTab extends LitElement {
     }
     const { ratio } = this._removed;
     return html`
-      <li class="removed">
+      <li class="removed" data-unsaved>
         <span id="removed">
           <span aria-hidden="true">Removed ${formatRatioText(ratio)}</span>
           <span class="spoken">Removed ${speakRatioText(ratio)}</span>

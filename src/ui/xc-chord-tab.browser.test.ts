@@ -500,6 +500,7 @@ describe('Remove and Undo in xc-chord-tab (CHD-1)', () => {
     expect(top(rows()[1]!)).toBeGreaterThan(top(row));
     await expect.poll(focusedElement).toBe(undo().element());
     await expect.element(undo()).toHaveAccessibleDescription('Removed 7/4');
+    expect(row).toHaveAttribute('data-unsaved'); // only here, so no update may reload the page
 
     press(undo());
 

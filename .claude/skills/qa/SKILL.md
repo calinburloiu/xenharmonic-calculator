@@ -64,6 +64,9 @@ forEachScreen((screen) => {
 });
 ```
 
+`npm run qa` and `vite preview` serve the app without its service worker. To test offline use and updates, see "By hand"
+in [PWA](../../../docs/architecture/tooling.md#pwa).
+
 Find elements by role and accessible name; the names are in `docs/ux/`. Look at the screenshots.
 
 Whatever runs for more than a minute or two, runs in the background, prints its progress, and is split into independent

@@ -20,6 +20,7 @@
     "e2e": "playwright test",
     "qa": "playwright test -c tests/qa",
     "names": "node scripts/build-interval-names.ts",
+    "icons": "node scripts/icons.ts",
     "ios:sync": "vite build --mode native && cap sync ios",
     "ios:run": "npm run ios:sync && scripts/ios.sh run",
     "ios:test": "scripts/ios.sh test"
@@ -48,6 +49,7 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }

@@ -196,7 +196,7 @@ export class Store {
 ### Startup
 
 `main.ts` loads the stored state and the names file at the same time, then creates `xc-app`. If the URL has no valid
-tab, the stored tab opens.
+tab, the stored tab opens. Last comes the [service worker](tooling.md#pwa).
 
 ## Tabs, history and sheets
 
@@ -230,7 +230,8 @@ tab, the stored tab opens.
   | `xc-send` | Forgets the sheet and calls its `close()`; replaces the entry with the target tab, so Back returns to the source tab. `replaceState` fires no event, so it sets the tab in the same step |
   | `xc-send` to the current tab (Operations) | Only closes the sheet |
 
-- On a reload with a sheet entry on top, the sheet stays closed.
+- On a reload with a sheet entry on top, the sheet stays closed. A new version doesn't reload the page while a sheet is
+  open: see [PWA](tooling.md#pwa).
 
 ## Sheets
 

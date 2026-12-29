@@ -40,10 +40,12 @@ Taken in December 2026. The first group was set by the project owner.
 | Text in units of `rem`, up to 135%, and pinch zoom | Follows the system's text size without native code; zoom does the rest up to 200% | Sizes in px with zoom only. No limit: the layout breaks at 320 px |
 | `navigator.clipboard` on iOS too | One tap on a bubble; one implementation | `@capacitor/clipboard`: a system alert, and it reports a refusal as an empty clipboard |
 | `@capacitor/preferences` on iOS | iOS may delete a web view's `localStorage` | `localStorage` everywhere |
-| Update only while the page is hidden | Nobody loses what they are typing | The plugin's immediate reload; a prompt to update |
+| Update only while the page is hidden, and only if nothing would be lost | Nobody loses what they are typing | The plugin's immediate reload; a prompt to update |
+| The browser's `controllerchange` tells of a new version | No library, and it can listen before the app starts | `registerSW` of the plugin, with `workbox-window`: 5.6 KB more, and Chromium told it a second later |
+| Workbox generates the service worker, with a hash of every file | A stale or partial download can't replace a version that works | Without hashes, an old `index.html` from a cache on the way was installed as the new version. A worker of our own: more code that is hard to take back |
 | `navigator.audioSession` for the mute switch | Works in Safari and in the app | Native code that sets `AVAudioSession`: app only |
 | Archivo from npm, 100 KB | No font tools and no binaries in the repository | A 34 KB subset of our own |
-| Names as a separate file, loaded at startup | Its license, CC BY-NC-SA, must not mix with the code's (`NAME-5`) | Importing the JSON into the bundle |
+| Names as a separate file, loaded at startup | Its license, CC BY-NC-SA, must not mix with the code's (`NAME-5`) | Importing the JSON into the bundle. Preloading it in `index.html`: 0.5 s faster on a slow first visit in Chromium, but WebKit doesn't use the preloaded file and requests it again |
 
 ## Tooling
 
@@ -85,7 +87,11 @@ On 2026-12-28 with throwaway code, on macOS 26 with Xcode 27.3, a simulator with
   `aria-disabled`, the text of settings, the tab layout with 32 rows, and size queries from nested shadow roots.
 - On a phone on its side, with the visible heights measured in the app and in Safari: the focused box is always visible,
   and the size below it from 88 px on. In the same three browsers, not on a phone.
-- An update waits until the page is hidden, in the three browsers; hiding was simulated.
+- An update waits until the page is hidden, in the three browsers; hiding was simulated. A new version whose download
+  breaks off or brings an old page isn't installed, and the worker that does nothing takes the place of the real one.
+- In the simulator with iOS 27.3, in Safari and as an installed web app: starting without the server, and an update while
+  the app is really in the background, with the ratio kept. While iOS starts an installed web app, it shows black for a
+  moment, also in the light theme: the page can't change that, except with a picture for each size of screen.
 - The algorithms for sizes, normalizing and chord ratios, with 20,000 random cases each, and the timings in
   [Domain core](domain.md).
 - The checks run on GitHub's `ubuntu-latest`, with the browser tests in all three browsers.
