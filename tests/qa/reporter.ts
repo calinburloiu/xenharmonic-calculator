@@ -40,6 +40,7 @@ export default class QaReporter implements Reporter {
   #done = 0;
   #withFindings = 0;
   #broken = 0;
+  #repeated = 0;
   #startedAt = 0;
   readonly #notes = new Set<string>();
 
@@ -60,6 +61,7 @@ export default class QaReporter implements Reporter {
   onTestEnd(test: TestCase, { status, errors, annotations, retry }: TestResult): void {
     const isBroken = status !== 'passed' && status !== 'skipped';
     if (isBroken && retry < test.retries) {
+      this.#repeated++;
       return; // it runs again
     }
     const describe = (wanted: string) =>
@@ -82,7 +84,7 @@ export default class QaReporter implements Reporter {
     }
     if (this.#done % Math.ceil(this.#total / 10) === 0 || this.#done === this.#total) {
       const seconds = Math.round((performance.now() - this.#startedAt) / 1000);
-      const counts = `${this.#withFindings} with findings, ${this.#broken} failed`;
+      const counts = `${this.#withFindings} with findings, ${this.#broken} failed, ${this.#repeated} run again`;
       console.log(`${this.#done} of ${this.#total} done after ${seconds} s, ${counts}`);
     }
   }
