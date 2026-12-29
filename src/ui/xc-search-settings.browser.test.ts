@@ -206,8 +206,8 @@ describe('xc-search-settings (TO-4)', () => {
     await expect.element(radio('Simplest first')).toBeChecked();
   });
 
-  it('restores wrong texts even if the numbers in use are the defaults', async () => {
-    await show();
+  it('restores wrong texts even if the settings in use are the defaults, without asking for a new search', async () => {
+    const { onChange } = await show();
     await tolerance().fill('0');
     await maximum().fill('');
 
@@ -216,15 +216,55 @@ describe('xc-search-settings (TO-4)', () => {
     await expect.element(tolerance()).toHaveValue('15');
     await expect.element(maximum()).toHaveValue('128');
     await expect.poll(errors).toEqual([]);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
-  it.each(['5', 'Restore defaults'])('keeps the focus in the box when %s is tapped (PLT-5)', async (name) => {
-    await show();
+  it.each([{ tolerance: 20 }, { primes: [2, 3, 5, 7, 11, 17] }, { maximum: 1000 }, { sort: 'closest' }] as const)(
+    'restores the defaults if only this differs: %o',
+    async (changed) => {
+      const { panel, onChange } = await show(changed);
 
+      press(button('Restore defaults'));
+
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(panel.value).toEqual(DEFAULT_SEARCH);
+    },
+  );
+
+  it.each([{}, { tolerance: 20 }])('says which button restores, also if nothing else changes: %o', async (changed) => {
+    const { panel } = await show(changed);
+    const sources: unknown[] = [];
+    panel.addEventListener('xc-restore', (event) => sources.push(event.composedPath()[0]));
+
+    press(button('17'));
+    expect(sources).toEqual([]);
+    press(button('Restore defaults'));
+
+    expect(sources).toEqual([button('Restore defaults').element()]);
+  });
+
+  const mouseDown = (locator: ReturnType<typeof button>) => {
     const event = new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true });
-    button(name).element().dispatchEvent(event);
+    locator.element().dispatchEvent(event);
+    return event;
+  };
 
-    expect(event.defaultPrevented).toBe(true);
+  it.each([
+    ['5', button],
+    ['Closest first', radio],
+    ['Restore defaults', button],
+  ])('keeps the focus in the box when %s is tapped (PLT-5)', async (name, find) => {
+    await show();
+    (tolerance().element() as HTMLElement).focus();
+
+    expect(mouseDown(find(name)).defaultPrevented).toBe(true);
+  });
+
+  it('lets the focus go from one order to the other, or its ring would stay at the wrong one (GEN-1)', async () => {
+    await show();
+    (radio('Simplest first').element() as HTMLElement).focus();
+
+    expect(mouseDown(radio('Closest first')).defaultPrevented).toBe(false);
   });
 
   it.each([

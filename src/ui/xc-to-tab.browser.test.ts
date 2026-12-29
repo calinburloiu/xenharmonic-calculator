@@ -573,6 +573,41 @@ describe('the search settings of xc-to-tab (TO-4)', () => {
     await expect.element(settings()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it.each([
+    ['ignore the second click of a double click on Restore defaults, whatever is there by then', 300, []],
+    ['let a later tap through', 600, [0]],
+  ])('%s', async (_, delay, expected) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    await showSettings();
+    await box('Tolerance ±¢').fill('0'); // its error goes away, so the list moves up
+    await expect.element(page.getByRole('alert')).toBeVisible();
+    now.mockReturnValue(3000);
+    const { x, y } = button('Restore defaults').element().getBoundingClientRect();
+    const at = { bubbles: true, composed: true, detail: 1, clientX: x + 5, clientY: y + 5 };
+    button('Restore defaults').element().dispatchEvent(new MouseEvent('click', at));
+    await expect.poll(() => page.getByRole('alert').elements()).toEqual([]);
+
+    now.mockReturnValue(3000 + delay);
+    openers()[0]!.dispatchEvent(new MouseEvent('click', at));
+
+    await new Promise(requestAnimationFrame);
+    expect(opened()).toEqual(expected);
+  });
+
+  it('let a prime be tapped twice quickly', async () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { tab } = await showSettings();
+    now.mockReturnValue(3000);
+    const { x, y } = button('17').element().getBoundingClientRect();
+    const at = { bubbles: true, composed: true, detail: 1, clientX: x + 5, clientY: y + 5 };
+
+    for (const expected of ['true', 'false']) {
+      button('17').element().dispatchEvent(new MouseEvent('click', at));
+      await tab.updateComplete;
+      await expect.element(button('17')).toHaveAttribute('aria-pressed', expected);
+    }
+  });
+
   it('are between the header and the list', async () => {
     await showSettings();
 
@@ -682,7 +717,11 @@ describe('the search settings of xc-to-tab (TO-4)', () => {
     expect(scroller.scrollTop).toBe(0);
   });
 
-  it.each(['.scroller', '.results'])('stay under the finger when the list gets shorter: %s scrolls', async (area) => {
+  it.each([
+    ['.scroller', 'another input'],
+    ['.results', 'another input'],
+    ['.scroller', 'the settings close'],
+  ])('stay under the finger when the list gets shorter: %s scrolls, until %s', async (area, goneWith) => {
     const { tab } = await showSettings({}, 390, area === '.results' ? 900 : 500); // only one of the two scrolls
     const scrolling = tab.shadowRoot!.querySelector<HTMLElement>(area)!;
     if (area === '.results') {
@@ -696,10 +735,17 @@ describe('the search settings of xc-to-tab (TO-4)', () => {
     expect(list()).toBe(0);
     const spare = scrolling.scrollHeight - scrolling.clientHeight - scrolling.scrollTop;
     expect(Math.abs(spare)).toBeLessThanOrEqual(2); // no more room than needed
+    const end = () => tab.shadowRoot!.querySelector<HTMLElement>('.results')!.style.getPropertyValue('--end');
+    expect(end()).not.toBe('');
 
-    await box('Cents').fill('401');
-    await expect.poll(shownHeading).toMatch(/401¢$/);
-    expect(tab.shadowRoot!.querySelector<HTMLElement>('.results')!.style.getPropertyValue('--end')).toBe('');
+    if (goneWith === 'another input') {
+      await box('Cents').fill('401');
+      await expect.poll(shownHeading).toMatch(/401¢$/);
+    } else {
+      press(settings());
+      await expect.element(panel()).not.toBeInTheDocument();
+    }
+    expect(end()).toBe('');
   });
 
   it.each([

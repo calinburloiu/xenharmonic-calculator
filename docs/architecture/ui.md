@@ -31,7 +31,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-factorization` | Prime factors of a ratio | `ratio: Ratio`, `level`: of its heading, 2 or 3 | |
 | `xc-interval-names` | Names, with the wiki link | `ratio`, `level` as above | |
 | `xc-name-search-sheet` | Find an interval by name. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
-| `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }` |
+| `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }`, `xc-restore` when Restore defaults is pressed, also if nothing changes |
 | `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, one line that also has `+` (Add ratio) | `ratios`, `error?` | `xc-add` |
 | `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading`, `tall` | `xc-sheet-open`, `xc-sheet-close` |
 | `xc-icon` | Inline SVG | `name` | |
@@ -46,7 +46,7 @@ Rules:
   from outside to another value than the text has, when the sheet is shown again, and on Restore defaults. Showing
   `String(number)` for a valid text would turn `15.05` into `155` while it is typed.
 - `xc-open-unit` and `xc-open-settings` are fired by the button itself, so `event.composedPath()[0]` is the `opener` of
-  the sheet. So is `xc-toggle`, because `xc-to-tab` needs the place of the button.
+  the sheet. So are `xc-toggle` and `xc-restore`, because `xc-to-tab` needs the place of the button.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
 - `xc-send` is not stopped by anyone: `xc-app` handles it, and closes the sheet, because the history depends on the
@@ -85,15 +85,16 @@ Rules:
 - `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
 - A click that puts something else under the pointer needs a `DoubleClickGuard`, from `src/ui/double-click.ts`: for
   500 ms, it ignores clicks in the place where the button was, and only there. The second click of a double click would
-  press what is there by then. `xc-sheet` has one for its opener, and `xc-to-tab` for the rows, **Search settings** and
-  **Show 50 more**.
+  press what is there by then. `xc-sheet` has one for its opener, and `xc-to-tab` for the rows, **Search settings**,
+  **Restore defaults** and **Show 50 more**.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
-- Play buttons, steppers, the button that opens a row, Copy in an open one, Search settings, and the primes and Restore
-  defaults in there prevent the default of `mousedown`.
-  Otherwise tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the
-  box, away from the row.
+- Play buttons, steppers, the button that opens a row, Copy in an open one, Search settings, and the primes, Sort and
+  Restore defaults in there prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
+  the box, and the keyboard closes. The app then scrolls to the box, away from what was tapped. Sort does so only while
+  the focus is outside it. `xc-segmented` doesn't do it by itself: its other users can replace the box that has the
+  focus.
 
 ## Context
 

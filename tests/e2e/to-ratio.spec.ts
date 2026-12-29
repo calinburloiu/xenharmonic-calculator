@@ -374,6 +374,10 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
       await expect(button(page, '17')).toHaveAttribute('aria-pressed', 'true');
       await expect(box(page, 'Tolerance ±¢')).toBeFocused(); // or the keyboard closes
       await expect.poll(() => isVisibleAbove(button(page, '17'), visible)).toBe(true);
+      await kind(page, 'Closest first').scrollIntoViewIfNeeded();
+      await press(kind(page, 'Closest first'));
+      await expect(kind(page, 'Closest first')).toBeChecked();
+      await expect(box(page, 'Tolerance ±¢')).toBeFocused();
     });
   }
 

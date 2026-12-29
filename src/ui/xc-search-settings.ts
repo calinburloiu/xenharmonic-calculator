@@ -155,13 +155,24 @@ export class XcSearchSettings extends LitElement {
     return primes.length === 1 && primes[0] === prime;
   }
 
-  readonly #restore = (): void => {
+  /** The button says that it was pressed even if no setting changes: it also moves when only an error goes away. */
+  readonly #restore = (event: Event): void => {
+    emit(event.currentTarget!, 'xc-restore');
     this._texts = textsOf(DEFAULT_SEARCH);
-    this.#change(DEFAULT_SEARCH);
+    if (!isDefault(this.value)) {
+      this.#change(DEFAULT_SEARCH);
+    }
   };
 
   /** Keeps the focus in the box: when the on-screen keyboard closes, the app scrolls to it, away from what is tapped. */
   readonly #keepFocus = (event: Event): void => event.preventDefault();
+
+  /** From one option to the other, the focus goes along: otherwise its ring would stay at the one not chosen. */
+  readonly #keepFocusOutside = (event: Event): void => {
+    if (!(event.currentTarget as Element).matches(':focus-within')) {
+      event.preventDefault();
+    }
+  };
 
   /** A number that has changed from outside replaces the text, unless that means the same. */
   override willUpdate(changed: PropertyValues<this>): void {
@@ -233,6 +244,7 @@ export class XcSearchSettings extends LitElement {
           label="Sort"
           .options=${SORTS}
           .value=${sort}
+          @mousedown=${this.#keepFocusOutside}
           @xc-change=${this.#onSortChange}
         ></xc-segmented>
       </div>
@@ -245,6 +257,15 @@ export class XcSearchSettings extends LitElement {
 
 function textsOf({ tolerance, maximum }: SearchSettings): Readonly<Record<NumberSetting, string>> {
   return { tolerance: String(tolerance), maximum: String(maximum) };
+}
+
+function isDefault({ tolerance, primes, maximum, sort }: SearchSettings): boolean {
+  return (
+    tolerance === DEFAULT_SEARCH.tolerance &&
+    maximum === DEFAULT_SEARCH.maximum &&
+    sort === DEFAULT_SEARCH.sort &&
+    String(primes) === String(DEFAULT_SEARCH.primes)
+  );
 }
 
 function parse(setting: NumberSetting, text: string) {

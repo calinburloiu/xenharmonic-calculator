@@ -202,7 +202,7 @@ export class XcToTab extends LitElement {
   #target!: Parsed<SearchTarget, TargetError>;
   #candidates: readonly Candidate[] = [];
   readonly #spoken = new SpokenText(this);
-  /** For the rows and "Show 50 more". It is around the whole tab: when the last row closes, all of it can move down. */
+  /** For the rows, "Show 50 more" and the settings. It is around the whole tab: when the last row closes, all of it can move down. */
   readonly #doubleClick = new DoubleClickGuard();
   /** Where the search settings were before the update that is going on, if it is one of theirs. */
   #settingsTop: number | undefined;
@@ -239,6 +239,12 @@ export class XcToTab extends LitElement {
   readonly #onSettingsChange = (event: XcSearchSettingsChange): void => {
     event.stopPropagation();
     this.#change({ search: event.detail.value });
+  };
+
+  /** An error that goes away moves the list up, to where the button was. */
+  readonly #onRestore = (event: Event): void => {
+    event.stopPropagation();
+    this.#doubleClick.start((event.composedPath()[0] as HTMLElement).getBoundingClientRect());
   };
 
   /** Keeps the focus in the box: when the on-screen keyboard closes, the app scrolls to the box, away from the settings. */
@@ -329,7 +335,7 @@ export class XcToTab extends LitElement {
   override willUpdate(changed: PropertyValues<this>): void {
     this.#settingsTop = undefined;
     if (changed.has('value')) {
-      if (isSameInput(changed.get('value'), this.value)) {
+      if (hasNewSearch(changed.get('value'), this.value)) {
         this.#settingsTop = this._settings?.getBoundingClientRect().top;
       }
       this.#target = targetOf(this.value);
@@ -451,6 +457,7 @@ export class XcToTab extends LitElement {
               ?hidden=${target === undefined}
               .value=${this.value.search}
               @xc-change=${this.#onSettingsChange}
+              @xc-restore=${this.#onRestore}
             ></xc-search-settings>`
           : nothing
       }
@@ -520,8 +527,8 @@ export class XcToTab extends LitElement {
   }
 }
 
-/** Whether only the search settings have changed. */
-function isSameInput(before: Input | undefined, now: Input): boolean {
+/** Whether the search settings have changed. */
+function hasNewSearch(before: Input | undefined, now: Input): boolean {
   return before !== undefined && before.search !== now.search;
 }
 
