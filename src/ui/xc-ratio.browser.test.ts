@@ -214,16 +214,20 @@ describe('the size for screen readers (GEN-1)', () => {
 describe('the layout of xc-ratio', () => {
   const fontSizeOf = (locator: ReturnType<typeof numerator>) => getComputedStyle(locator.element()).fontSize;
 
-  it('gives both numbers the size of the longer one', async () => {
-    const { ratio } = await show('5/4');
-    const before = fontSizeOf(numerator());
+  it.each(['5/5559060566555523', '5559060566555523/5'])(
+    'gives both numbers the size of the longer one: %s',
+    async (text) => {
+      const { ratio } = await show('5/4');
+      const before = fontSizeOf(numerator());
 
-    ratio.value = ratioText('5/5559060566555523');
-    await expect.element(denominator()).toHaveValue('5559060566555523');
+      ratio.value = ratioText(text);
+      await expect.element(numerator()).toHaveValue(ratio.value.numerator);
+      await expect.element(denominator()).toHaveValue(ratio.value.denominator);
 
-    expect(fontSizeOf(numerator())).not.toBe(before);
-    expect(fontSizeOf(numerator())).toBe(fontSizeOf(denominator()));
-  });
+      expect(fontSizeOf(numerator())).not.toBe(before);
+      expect(fontSizeOf(numerator())).toBe(fontSizeOf(denominator()));
+    },
+  );
 
   it.each([114, 149])(
     'has the steppers above and below the numbers at %d px, and nothing sticks out',
@@ -252,6 +256,27 @@ describe('the layout of xc-ratio', () => {
       }
     },
   );
+
+  it('has the steps of an EDO and the offset on two lines when it is narrow, even with room for one', async () => {
+    const { ratio, chooseUnit } = await show('5/4', { width: 259 });
+    chooseUnit({ kind: 'edo', edo: 31 });
+    await expect.element(playButton()).toHaveTextContent('10\\31 −0.8¢');
+
+    const lines = ratio.shadowRoot!.querySelector('xc-size-button')!.shadowRoot!.querySelectorAll('.line');
+    const [steps, offset] = [...lines].map((line) => line.getBoundingClientRect());
+
+    expect(offset!.top).toBeGreaterThanOrEqual(steps!.bottom - 1);
+  });
+
+  it('keeps the full height of its numbers in a low window without the keyboard', async () => {
+    const { parent, ratio } = await show('5/4', { height: 600 });
+    const height = () => ratio.shadowRoot!.querySelector('.numbers')!.getBoundingClientRect().height;
+    const full = height();
+
+    parent.style.height = '120px';
+
+    expect(height()).toBe(full);
+  });
 
   it('shrinks its numbers, and not the line with the size, on a phone on its side with the keyboard', async () => {
     const { parent, openKeyboard } = await show('5/4', { height: 120 });
