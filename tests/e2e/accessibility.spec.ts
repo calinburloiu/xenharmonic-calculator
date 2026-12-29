@@ -15,6 +15,7 @@
  */
 
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 
 /** What `GEN-1` asks for. Without the last one, axe skips the size of touch targets. */
@@ -28,6 +29,34 @@ const VIEWS: readonly (readonly [name: string, hash: string, state: object, text
   ['From Ratio', '#/from', { from: { ratio: { numerator: '45', denominator: '32' } } }, '45 = 3 to the power of 2 · 5'],
   ['From Ratio, invalid', '#/from', { from: { ratio: { numerator: '45', denominator: '' } } }, 'Enter a number.'],
 ];
+
+/**
+ * The sheets to scan: the name of each, which its button in From Ratio has, too, and the rules that it can't pass. In the
+ * search, axe reads a fraction as two numbers, "28 27", and doesn't find them in the name of the row, which has "28/27".
+ */
+const SHEETS: readonly (readonly [name: string, withoutRules: string[]])[] = [
+  ['Settings', []],
+  ['Find an interval by name', ['label-content-name-mismatch']],
+];
+
+async function expectNoViolations(page: Page, withoutRules: string[] = []): Promise<void> {
+  const { violations, passes } = await new AxeBuilder({ page }).withTags(TAGS).disableRules(withoutRules).analyze();
+  expect(violations).toEqual([]);
+  expect(passes.map(({ id }) => id)).toEqual(expect.arrayContaining(['color-contrast', 'target-size']));
+}
+
+for (const [name, withoutRules] of SHEETS) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the sheet "${name}", ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto('./');
+      await press(page.getByRole('button', { name }));
+      await expect(page.getByRole('dialog', { name })).toBeVisible();
+
+      await expectNoViolations(page, withoutRules);
+    });
+  }
+}
 
 for (const [name, hash, state, text] of VIEWS) {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -43,10 +72,7 @@ for (const [name, hash, state, text] of VIEWS) {
       await expect(page.getByText(text, { exact: true }).first()).toBeAttached(); // it may be there twice, or only spoken
       await expect(page).toHaveURL((url) => url.hash === hash); // the app replaces an unknown hash
 
-      const { violations, passes } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-
-      expect(violations).toEqual([]);
-      expect(passes.map(({ id }) => id)).toEqual(expect.arrayContaining(['color-contrast', 'target-size']));
+      await expectNoViolations(page);
     });
   }
 }

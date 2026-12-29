@@ -26,6 +26,8 @@ import '../ui/xc-chord-tab.ts';
 import '../ui/xc-from-tab.ts';
 import type { XcFromTabChange } from '../ui/xc-from-tab.ts';
 import '../ui/xc-operations-tab.ts';
+import '../ui/xc-settings-sheet.ts';
+import type { XcSettingsSheet } from '../ui/xc-settings-sheet.ts';
 import type { XcSheet } from '../ui/xc-sheet.ts';
 import '../ui/xc-tab-bar.ts';
 import '../ui/xc-to-tab.ts';
@@ -123,6 +125,7 @@ export class XcApp extends LitElement {
   private _isKeyboardOpen = false;
 
   @query('xc-unit-sheet') private readonly _unitSheet!: XcUnitSheet;
+  @query('xc-settings-sheet') private readonly _settingsSheet!: XcSettingsSheet;
   @query('xc-toolbar') private readonly _toolbar!: XcToolbar;
 
   #navigation!: Navigation;
@@ -180,6 +183,10 @@ export class XcApp extends LitElement {
     this._unitSheet.show(event.composedPath()[0] as HTMLElement);
   };
 
+  readonly #onOpenSettings = (event: Event): void => {
+    this._settingsSheet.show(event.composedPath()[0] as HTMLElement);
+  };
+
   readonly #onSettingsChange = (event: XcUnitSheetChange): void => {
     this.store.update((state) => ({ ...state, settings: event.detail.value }));
   };
@@ -210,10 +217,16 @@ export class XcApp extends LitElement {
     const tabBar = html`<xc-tab-bar current=${tab} @click=${this.#onTabBarClick}></xc-tab-bar>`;
     return html`
       <div class="app" @xc-sheet-open=${this.#onSheetOpen} @xc-sheet-close=${this.#onSheetClose}>
-        <xc-toolbar heading=${tabById(tab).name} @xc-open-unit=${this.#onOpenUnit}>${tabBar}</xc-toolbar>
+        <xc-toolbar
+          heading=${tabById(tab).name}
+          @xc-open-unit=${this.#onOpenUnit}
+          @xc-open-settings=${this.#onOpenSettings}
+          >${tabBar}</xc-toolbar
+        >
         <main>${this.#renderTab(tab)}</main>
         ${tabBar}
         <xc-unit-sheet .settings=${settings} @xc-change=${this.#onSettingsChange}></xc-unit-sheet>
+        <xc-settings-sheet></xc-settings-sheet>
       </div>
     `;
   }

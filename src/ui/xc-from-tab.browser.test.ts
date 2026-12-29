@@ -14,18 +14,19 @@
  *    limitations under the License.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
+import type { Services } from './contexts.ts';
 import './xc-from-tab.ts';
 import type { XcFromTabChange } from './xc-from-tab.ts';
 
 afterEach(() => document.body.replaceChildren());
 
-function show(numerator: string, denominator: string) {
+function show(numerator: string, denominator: string, services: Partial<Services> = {}) {
   const parent = document.createElement('div');
-  provideContexts(parent);
-  const value = { ratio: { numerator, denominator }, nameSearch: 'third' };
+  provideContexts(parent, services);
+  const value = { ratio: { numerator, denominator }, nameSearch: 'step' };
   parent.append(Object.assign(document.createElement('xc-from-tab'), { value }));
   document.body.append(parent);
   return parent;
@@ -40,7 +41,7 @@ describe('xc-from-tab', () => {
     await expect.element(page.getByRole('button', { name: 'Play 3/2, 702.0 cents' })).toBeInTheDocument();
     await page.getByRole('textbox', { name: 'Numerator' }).fill('5');
 
-    expect(values).toEqual([{ ratio: { numerator: '5', denominator: '2' }, nameSearch: 'third' }]);
+    expect(values).toEqual([{ ratio: { numerator: '5', denominator: '2' }, nameSearch: 'step' }]);
   });
 
   it('shows the prime factors of the ratio as typed (FROM-2)', async () => {
@@ -50,13 +51,62 @@ describe('xc-from-tab', () => {
     await expect.element(page.getByText('4 = 2 to the power of 2')).toBeInTheDocument();
   });
 
+  it('shows the names of the interval (FROM-3)', async () => {
+    show('10', '4');
+
+    await expect.element(page.getByText('An octave above 5/4:')).toBeInTheDocument();
+    await expect.element(page.getByText('red step')).toBeInTheDocument();
+  });
+
   it.each([
     ['', '4'],
     ['6', '0'],
-  ])('says when the prime factors appear while the ratio is invalid: "%s"/"%s" (RAT-4)', async (n, d) => {
+  ])('says when the results appear while the ratio is invalid: "%s"/"%s" (RAT-4)', async (n, d) => {
     show(n, d);
 
-    await expect.element(page.getByText('Prime factors appear when the ratio is valid.')).toBeInTheDocument();
+    const text = 'Prime factors and names appear when the ratio is valid.';
+    await expect.element(page.getByText(text)).toBeInTheDocument();
     expect(page.getByRole('heading').elements()).toEqual([]);
+  });
+
+  describe('the search by name (FROM-4)', () => {
+    const button = page.getByRole('button', { name: 'Find an interval by name' });
+
+    async function openSearch() {
+      const parent = show('6', '4');
+      const onChange = vi.fn((event: Event) => (event as XcFromTabChange).detail.value);
+      parent.addEventListener('xc-change', onChange);
+      await expect.element(button).toHaveAttribute('aria-haspopup', 'dialog');
+      (button.element() as HTMLElement).click();
+      await expect.element(page.getByRole('dialog', { name: 'Find an interval by name' })).toBeVisible();
+      return onChange;
+    }
+
+    it('starts with the last text, and keeps a new one', async () => {
+      const onChange = await openSearch();
+      const field = page.getByRole('textbox', { name: 'Interval name' });
+      await expect.element(field).toHaveValue('step');
+
+      await field.fill('leap');
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveReturnedWith({ ratio: { numerator: '6', denominator: '4' }, nameSearch: 'leap' });
+    });
+
+    it('puts the interval that was found into the tab', async () => {
+      const onChange = await openSearch();
+
+      (page.getByRole('button', { name: /^5\/4, red step/ }).element() as HTMLElement).click();
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveReturnedWith({ ratio: { numerator: '5', denominator: '4' }, nameSearch: 'step' });
+      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it("isn't available without the names", async () => {
+      show('6', '4', { names: undefined });
+
+      await expect.element(button).toBeDisabled();
+    });
   });
 });

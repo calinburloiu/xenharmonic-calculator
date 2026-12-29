@@ -16,10 +16,11 @@
 
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
 import { live } from 'lit/directives/live.js';
 import { emit } from './emit.ts';
 import { showBox, showNewError } from './show-box.ts';
-import { baseStyles, LOWEST } from './styles.ts';
+import { baseStyles, LOWEST, VISUALLY_HIDDEN } from './styles.ts';
 
 export type XcTextFieldChange = CustomEvent<{ readonly value: string }>;
 
@@ -33,10 +34,15 @@ export class XcTextField extends LitElement {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
+        position: relative; /* for a hidden label */
       }
 
       label {
         font-weight: 600;
+      }
+
+      .hidden {
+        ${VISUALLY_HIDDEN}
       }
 
       div {
@@ -75,16 +81,8 @@ export class XcTextField extends LitElement {
 
       /* The error takes the place of the label, which is only for screen readers */
       @container app ${LOWEST} {
-        :host {
-          position: relative;
-        }
-
         label {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip-path: inset(50%);
+          ${VISUALLY_HIDDEN}
         }
 
         p {
@@ -99,8 +97,16 @@ export class XcTextField extends LitElement {
   @property() mode: 'numeric' | 'decimal' | 'text' = 'text';
   @property() placeholder = '';
   @property() error: string | undefined;
+  /** Hides it from the eye, where a heading already says what to type. Screen readers still get it. */
+  @property({ type: Boolean, attribute: 'label-hidden' }) isLabelHidden = false;
 
   @query('input') private readonly _input!: HTMLInputElement;
+
+  /** Takes the focus. */
+  select(): void {
+    this._input.focus();
+    this._input.select();
+  }
 
   readonly #onInput = (): void => emit(this, 'xc-change', { value: this._input.value });
 
@@ -117,13 +123,16 @@ export class XcTextField extends LitElement {
   override render() {
     const isWrong = this.error !== undefined;
     return html`
-      <label for="input">${this.label}</label>
+      <label for="input" class=${classMap({ hidden: this.isLabelHidden })}>${this.label}</label>
       <div>
         <input
           id="input"
           type="text"
           inputmode=${this.mode}
+          autocapitalize="none"
           autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
           placeholder=${this.placeholder || nothing}
           aria-invalid=${isWrong}
           aria-describedby=${isWrong ? 'error' : nothing}

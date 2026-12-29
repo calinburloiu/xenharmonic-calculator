@@ -35,6 +35,8 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates (an iPhone 17e) and starts if needed. It opens no window: for that, `open -a Simulator` |
 | `npm run ios:test` | The Maestro flows on `xc-qa`, with the app that `ios:run` has installed. For one flow: `npm run ios:test -- <file>`. Results and screenshots are in `test-results/ios/` |
 
+The version in `package.json` is the one that the settings show under About.
+
 ## TypeScript
 
 - Strict, with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `verbatimModuleSyntax`.
@@ -101,7 +103,7 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 - The axe scan uses the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` (`GEN-1`); without the last one
   it skips the size of touch targets. It finds only part of the problems. QA checks by hand: the order and visibility of
   the focus, a focused box hidden behind a pinned result, and text at 200%. To scan another tab or another state of one,
-  add a line to `VIEWS` in `tests/e2e/accessibility.spec.ts`.
+  add a line to `VIEWS` in `tests/e2e/accessibility.spec.ts`, and for a sheet, to `SHEETS`.
 
 ## Browsers
 
