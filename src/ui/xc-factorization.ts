@@ -46,7 +46,6 @@ export class XcFactorization extends LitElement {
       p {
         position: relative; /* for .spoken */
         font-size: var(--xc-text-l);
-        overflow-wrap: anywhere;
       }
 
       sup {
