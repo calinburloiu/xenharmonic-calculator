@@ -114,6 +114,9 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 - **Firefox has no audio output in CI**, so there a context never runs, and the player gives up after 3 s without a
   note. An end-to-end test that waits for notes lets every context report `running`, as `settings.spec.ts` does. To see
   this on a Mac, set the Firefox preference `media.cubeb.force_null_context`.
+- **`♯` and `♭` are about twice as wide on Linux as on a Mac.** Our font doesn't have them, so they come from a font of
+  the system. Where a note has little room, call `widenAccidentals`, from `tests/support/wide-accidentals.ts`, before
+  measuring.
 - An end-to-end test that measures text first calls `fontsLoaded`, from `tests/e2e/fixtures.ts`, once the text is there.
   Until the font is loaded, the text has another font, which is wider.
 - Headless WebKit always refuses to read the clipboard, so copy and paste is tested in Chromium and Firefox, and the

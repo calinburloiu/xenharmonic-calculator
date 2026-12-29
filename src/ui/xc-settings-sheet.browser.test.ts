@@ -17,6 +17,7 @@
 import '@fontsource-variable/archivo/standard.css';
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { widenAccidentals } from '../../tests/support/wide-accidentals.ts';
 import { alsoWithWiderText } from '../../tests/support/wider-text.ts';
 import { type BaseNote, NOTE_NAMES } from '../core/notes.ts';
 import { INITIAL_STATE } from '../core/state/app-state.ts';
@@ -239,6 +240,7 @@ describe('the layout of xc-settings-sheet (PLT-5)', () => {
         const { sheet } = await open({ note: 'C♯', a4: 432.55 }, textSize);
         const section = note().element().closest('section')!;
         section.style.width = `${width}px`;
+        widenAccidentals(note().element());
         const problems = alsoWithWiderText(sheet, () => problemsIn(width));
         await a4().fill('4325.5');
         await expect.poll(errors).toEqual([A4_ERROR]);

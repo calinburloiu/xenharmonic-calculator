@@ -124,8 +124,13 @@ export class XcSettingsSheet extends LitElement {
         letter-spacing: inherit;
       }
 
-      /* A small phone held upright. Close is beside the fields: the arrow leaves more room for a note like C♯ */
+      /* A small phone held upright. Close is beside the fields, so each select is only as wide as its widest option: how
+         wide ♯ and ♭ are depends on the system, because our font doesn't have them */
       @container app (${VERY_LOW} and (width < 480px)) {
+        .note {
+          grid-template-columns: max-content max-content minmax(0, 1fr);
+        }
+
         select {
           padding: 0 22px 0 8px;
           background-position:
