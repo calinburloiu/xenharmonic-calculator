@@ -162,3 +162,10 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - If Safari's keyboard gets stuck, for example after `content_size` changed while it was open, run
   `xcrun simctl terminate xc-qa com.apple.mobilesafari`.
 - A screenshot right after `launchApp` can be blank, even after `waitForAnimationToEnd`. Use `assertVisible` first.
+- Safari refuses some ports, such as 4190, as a "restricted network port". 4180 works.
+- To fill the app in `xc-qa` without tapping, terminate it and write its state, a JSON text with `"version":1`:
+  `xcrun simctl spawn xc-qa defaults write "$(xcrun simctl get_app_container xc-qa org.calinburloiu.xenharmoniccalculator
+  data)/Library/Preferences/org.calinburloiu.xenharmoniccalculator" "CapacitorStorage.xenharmonic-calculator/state"
+  -string '<state>'`. For Safari, serve a copy of the build whose `index.html` writes `localStorage` in a script.
+- On its side without the keyboard, the two columns of a tab scroll together. To scroll only the results, tap the box
+  first, then swipe in the results.
