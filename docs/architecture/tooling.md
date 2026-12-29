@@ -92,6 +92,8 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
   Playwright can't emulate a phone in Firefox. Edge has the engine of Chrome and isn't tested separately.
 - End-to-end tests run with reduced motion, because a click can miss its button while a sheet slides in. A test about
   motion sets `reducedMotion: 'no-preference'` itself.
+- **Only CI records traces**, of tests that fail. In WebKit on a Mac, a whole run with traces leaves some 20 GB in the
+  kernel until the next restart. For a trace here, run one test: `npx playwright test --trace on -g "<title>"`.
 - **WebKit's mouse can miss.** On a Mac, Playwright 1.66.1 sent every click in WebKit to a wrong place, also on a page
   with only a link. Touch works. So end-to-end tests use `press` from `tests/e2e/fixtures.ts`, which taps on the phone
   projects and clicks on the others, and component tests call `click()` of the element, not of the locator.
