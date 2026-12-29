@@ -24,6 +24,14 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 const rows = (page: Page) => page.locator('xc-ratio-row');
 /** What plays the candidate in a row, counted from 0. */
 const candidate = (page: Page, index: number) => rows(page).nth(index).getByRole('button', { name: /^Play/ });
+/** What opens it. */
+const opener = (page: Page, index: number) =>
+  rows(page)
+    .nth(index)
+    .getByRole('button', { name: /, error / });
+
+/** After a tap on something that has put something else in its place, which ignores taps for so long. */
+const afterDoubleClick = (page: Page) => page.waitForTimeout(500);
 
 const RATIO = { numerator: '729', denominator: '512' };
 /** 114 candidates near 400¢. */
@@ -94,6 +102,77 @@ test('a ratio that is sent here is searched, and Back returns to its tab (RAT-7)
   await expect(page.getByRole('heading', { name: 'From Ratio', level: 1 })).toBeFocused();
 });
 
+test('an open candidate has its factors and names, and is sent on from there (TO-3, RAT-7)', async ({
+  page,
+  press,
+}) => {
+  await page.goto('./#/to');
+  await press(opener(page, 0));
+  const row = rows(page).first();
+  await expect(row).toContainText('5 is prime');
+  await expect(row.getByRole('heading', { name: 'Names' })).toBeVisible();
+  await expect(row.getByRole('link', { name: '5/4 on the Xenharmonic Wiki' })).toBeVisible();
+
+  await press(button(page, 'Send to…, 5/4'));
+  await expect(page.getByRole('dialog', { name: 'Ratio 5/4' })).toBeVisible();
+  await page.goBack(); // closes only the menu
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(button(page, 'Send to…, 5/4')).toBeFocused();
+
+  await press(button(page, 'Send to…, 5/4'));
+  await afterDoubleClick(page);
+  await press(button(page, 'Send to Operations'));
+  await expect(page.getByRole('heading', { name: 'Operations', level: 1 })).toBeFocused();
+  await expect(box(page, 'Numerator').first()).toHaveValue('5');
+});
+
+test('a candidate is opened, used and closed with the keyboard (TO-3, GEN-1)', async ({ page, browserName }) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
+  await page.goto('./#/to');
+  await opener(page, 0).focus();
+  await page.keyboard.press('Enter');
+  await expect(opener(page, 0)).toHaveAttribute('aria-expanded', 'true');
+
+  for (const next of [
+    candidate(page, 0),
+    page.getByRole('link', { name: '5/4 on the Xenharmonic Wiki' }),
+    button(page, 'Copy 5/4'),
+    button(page, 'Send to…, 5/4'),
+    opener(page, 1),
+  ]) {
+    await page.keyboard.press(tab);
+    await expect(next).toBeFocused();
+  }
+
+  await opener(page, 0).focus();
+  await page.keyboard.press('Space');
+  await expect(opener(page, 0)).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a double click opens a candidate, and does nothing to what is under it by then (TO-3)', async ({
+  page,
+  press,
+  hasTouch,
+}) => {
+  await page.goto('./#/to');
+  await press(opener(page, 0));
+  await expect(opener(page, 0)).toHaveAttribute('aria-expanded', 'true');
+  await afterDoubleClick(page);
+
+  await opener(page, 5).scrollIntoViewIfNeeded();
+  const { x, y } = (await opener(page, 5).boundingBox())!;
+  if (hasTouch) {
+    await page.touchscreen.tap(x + 60, y + 30);
+    await page.touchscreen.tap(x + 60, y + 30);
+  } else {
+    await page.mouse.dblclick(x + 60, y + 30);
+  }
+
+  await expect(opener(page, 5)).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('xc-ratio-row[open]')).toHaveCount(1);
+  expect(page.context().pages()).toHaveLength(1);
+});
+
 test('50 candidates are shown, and more with the keyboard, whose focus goes on from there (TO-2, GEN-1)', async ({
   page,
 }) => {
@@ -109,9 +188,9 @@ test('50 candidates are shown, and more with the keyboard, whose focus goes on f
     await more.focus();
     await page.keyboard.press('Enter');
     await expect(rows(page)).toHaveCount(shown);
-    await expect(candidate(page, first)).toBeFocused();
-    await expect(candidate(page, first)).toBeInViewport({ ratio: 1 });
-    await expect(candidate(page, first)).toHaveCSS('outline-style', 'solid');
+    await expect(opener(page, first)).toBeFocused();
+    await expect(opener(page, first)).toBeInViewport({ ratio: 1 });
+    await expect(opener(page, first)).toHaveCSS('outline-style', 'solid');
   }
   await expect(more).toHaveCount(0);
 });
@@ -167,6 +246,29 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
     });
   }
 
+  for (const [where, width, height, visible] of [
+    ['app', 390, 844, 474],
+    ['Safari', 390, 699, 395],
+    ['app, on its side', 844, 390, 151],
+    ['Safari, on its side', 844, 326, 88],
+  ] as const) {
+    test(`${where}: a candidate that is opened is visible, and the keyboard stays (TO-3)`, async ({ page, press }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('./#/to');
+      await box(page, 'Cents').focus();
+      await openKeyboard(page, visible);
+      for (const index of [3, 9, 0]) {
+        await opener(page, index).scrollIntoViewIfNeeded();
+        await press(opener(page, index));
+
+        await expect(opener(page, index)).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(() => isVisibleAbove(opener(page, index), visible)).toBe(true);
+        await expect(box(page, 'Cents')).toBeFocused();
+        await afterDoubleClick(page);
+      }
+    });
+  }
+
   test('on its side, the candidates scroll by themselves', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto('./#/to');
@@ -195,7 +297,7 @@ for (const [width, height] of [
   [844, 390],
   [1280, 800],
 ] as const) {
-  test(`${width}×${height}, larger text: nothing is wider than its column (PLT-5)`, async ({ page }) => {
+  test(`${width}×${height}, larger text: nothing is wider than its column (PLT-5)`, async ({ page, press }) => {
     const long = { numerator: '9'.repeat(60), denominator: '8'.repeat(60) };
     const wide = { ...WIDE_SEARCH, maximum: 10000 };
     await page.setViewportSize({ width, height });
@@ -210,13 +312,15 @@ for (const [width, height] of [
       await page.goto('./#/to');
       await page.addStyleTag({ content: 'html { font-size: 135% }' });
       await expect(rows(page).first()).toBeVisible();
+      await press(opener(page, 0));
+      await expect(rows(page).first().getByRole('heading', { name: 'Names' })).toBeVisible();
 
       const { inside, outside } = await page.evaluate(() => {
         const tab = document.querySelector('xc-app')!.shadowRoot!.querySelector('xc-to-tab')!.shadowRoot!;
         const spare = (element: Element) => element.scrollWidth - element.clientWidth;
         return {
           outside: spare(tab.querySelector('.scroller')!),
-          inside: [...tab.querySelectorAll('.input, .results, .header, li')].map(spare),
+          inside: [...tab.querySelectorAll('.input, .results, .header, li, xc-candidate-details')].map(spare),
         };
       });
       expect(outside).toBe(0);

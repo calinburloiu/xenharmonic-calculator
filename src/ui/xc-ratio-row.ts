@@ -19,13 +19,20 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { formatSignedCents, speakRatio, speakSignedCents } from '../core/format.ts';
 import { parseRatioText, type RatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
-import { baseStyles, VISUALLY_HIDDEN } from './styles.ts';
+import type { PlayRequest } from '../platform/ports.ts';
+import { emit } from './emit.ts';
+import { ignoreHeldEnter } from './held-enter.ts';
+import { baseStyles } from './styles.ts';
 import './xc-fraction.ts';
+import './xc-icon.ts';
 import './xc-ruler.ts';
 import './xc-size-button.ts';
 import type { XcSizeButton } from './xc-size-button.ts';
 
-/** A ratio on one line of a list: a candidate, with its error on a ruler, and its size, which plays it. */
+/**
+ * A ratio on one line of a list: a candidate, with its error on a ruler, and its size, which plays it. The rest of the
+ * line is a button that asks to open the row with `xc-toggle`. While it is open, it shows its slot below the line.
+ */
 @customElement('xc-ratio-row')
 export class XcRatioRow extends LitElement {
   static override styles = [
@@ -33,6 +40,10 @@ export class XcRatioRow extends LitElement {
     css`
       :host {
         display: block;
+      }
+
+      :host([open]) {
+        background: var(--xc-surface);
       }
 
       /* xc-size-button follows its width, too */
@@ -45,20 +56,34 @@ export class XcRatioRow extends LitElement {
         display: grid;
         grid-template-columns: minmax(min-content, 1fr) auto;
         align-items: center;
-        min-height: 60px;
-        padding-left: 4px;
       }
 
       .main {
         display: grid;
-        grid-template-columns: minmax(44px, auto) minmax(min-content, 1fr);
+        grid-template-columns: 20px minmax(44px, auto) minmax(min-content, 1fr);
         align-items: center;
         gap: 10px;
+        min-height: 60px;
+        padding-left: 4px;
       }
 
       @container row (width < 360px) {
         .main {
           gap: 8px;
+        }
+      }
+
+      xc-icon {
+        color: var(--xc-ink-2);
+      }
+
+      :host([open]) xc-icon {
+        transform: rotate(180deg);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        xc-icon {
+          transition: transform 150ms;
         }
       }
 
@@ -70,7 +95,6 @@ export class XcRatioRow extends LitElement {
       .meter {
         display: grid;
         gap: 1px;
-        position: relative; /* for .spoken */
         min-width: 60px;
       }
 
@@ -85,10 +109,6 @@ export class XcRatioRow extends LitElement {
         text-align: center;
         white-space: nowrap;
       }
-
-      .spoken {
-        ${VISUALLY_HIDDEN}
-      }
     `,
   ];
 
@@ -96,34 +116,49 @@ export class XcRatioRow extends LitElement {
   /** In cents, as the tolerance, which is the largest one that the ruler shows. */
   @property({ type: Number }) error = 0;
   @property({ type: Number }) tolerance = 0;
+  @property({ type: Boolean, reflect: true }) open = false;
 
+  @query('.main') private readonly _opener!: HTMLButtonElement;
   @query('xc-size-button') private readonly _sizeButton!: XcSizeButton | null;
 
   /** The focus goes to the first control. */
   override focus(options?: FocusOptions): void {
-    this._sizeButton?.focus(options);
+    this._opener.focus(options);
   }
 
-  /** Until then, there is nothing that can get the focus. */
-  protected override async getUpdateComplete(): Promise<boolean> {
-    const isComplete = await super.getUpdateComplete();
-    await this._sizeButton?.updateComplete;
-    return isComplete;
+  /** For the menu of the ratio, which closes: the size button shows and stops the sound. */
+  play(mode: PlayRequest['mode']): void {
+    this._sizeButton?.play(mode);
   }
+
+  /** From the button itself, so that the parent knows its place. */
+  readonly #toggle = (event: Event): void => emit(event.currentTarget!, 'xc-toggle');
+
+  /** Keeps the focus in the box, so that the on-screen keyboard stays open. */
+  readonly #keepFocus = (event: Event): void => event.preventDefault();
 
   override render() {
     const ratio = parseRatioText(this.value);
+    const name = ratio.ok ? `${speakRatio(ratio.value)}, error ${speakSignedCents(this.error)}` : nothing;
     return html`
       <div class="container">
         <div class="line">
-          <div class="main">
+          <button
+            type="button"
+            class="main"
+            aria-label=${name}
+            aria-expanded=${this.open}
+            @mousedown=${this.#keepFocus}
+            @keydown=${ignoreHeldEnter}
+            @click=${this.#toggle}
+          >
+            <xc-icon name="chevron"></xc-icon>
             <xc-fraction .value=${this.value}></xc-fraction>
-            <div class="meter">
+            <span class="meter">
               <xc-ruler .error=${this.error} .tolerance=${this.tolerance}></xc-ruler>
-              <span class="error" aria-hidden="true">${formatSignedCents(this.error)}</span>
-              <span class="spoken">error ${speakSignedCents(this.error)}</span>
-            </div>
-          </div>
+              <span class="error">${formatSignedCents(this.error)}</span>
+            </span>
+          </button>
           ${
             ratio.ok
               ? html`<xc-size-button .cents=${centsOf(ratio.value)} name=${speakRatio(ratio.value)}></xc-size-button>`
@@ -131,6 +166,7 @@ export class XcRatioRow extends LitElement {
           }
         </div>
       </div>
+      ${this.open ? html`<slot></slot>` : nothing}
     `;
   }
 }

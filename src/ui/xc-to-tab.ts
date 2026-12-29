@@ -24,20 +24,23 @@ import type { Parsed } from '../core/input.ts';
 import { targetOf, type TargetError } from '../core/search-target.ts';
 import type { AppState } from '../core/state/app-state.ts';
 import { keyboardContext } from './contexts.ts';
+import { DoubleClickGuard } from './double-click.ts';
 import { emit } from './emit.ts';
 import { isKeyboardInUse } from './last-input.ts';
 import { SpokenText } from './spoken-text.ts';
 import { baseStyles, columnStyles, errorStyles, ONLY_BOX, tabStyles, VERY_LOW, VISUALLY_HIDDEN } from './styles.ts';
 import { targetsFrom } from './tabs.ts';
+import './xc-candidate-details.ts';
 import './xc-icon.ts';
 import './xc-number-field.ts';
 import type { XcNumberFieldChange } from './xc-number-field.ts';
 import './xc-ratio-row.ts';
+import type { XcRatioRow } from './xc-ratio-row.ts';
+import type { XcRatioSheetPlay } from './xc-ratio-sheet.ts';
 import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
 import './xc-segmented.ts';
 import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
-import { DOUBLE_CLICK } from './xc-sheet.ts';
 import './xc-size-button.ts';
 
 type Input = AppState['to'];
@@ -114,6 +117,16 @@ export class XcToTab extends LitElement {
         list-style: none;
       }
 
+      /* What browsers do by themselves when something above changes differs: see #keepInPlace */
+      .scroller,
+      .results {
+        overflow-anchor: none;
+      }
+
+      xc-ratio-row {
+        scroll-margin-top: 6px; /* the focus ring of its line */
+      }
+
       li {
         border-bottom: 1px solid var(--xc-control);
       }
@@ -152,13 +165,17 @@ export class XcToTab extends LitElement {
   private _isKeyboardOpen = false;
 
   @state() private _shown = PAGE;
+  /** The position of the candidate that is open. */
+  @state() private _open: number | undefined;
 
+  @query('.scroller') private readonly _scroller!: HTMLElement;
   @query('.results') private readonly _results!: HTMLElement;
 
   #target!: Parsed<SearchTarget, TargetError>;
   #candidates: readonly Candidate[] = [];
   readonly #spoken = new SpokenText(this);
-  #shownMoreAt = -Infinity;
+  /** Where a click in the list, or on its button, has moved something else. */
+  readonly #doubleClick = new DoubleClickGuard();
 
   #change(changed: Partial<Input>): void {
     emit(this, 'xc-change', { value: { ...this.value, ...changed } });
@@ -190,25 +207,41 @@ export class XcToTab extends LitElement {
   };
 
   /** The focus goes to the first new row, because the button may go away. */
-  readonly #showMore = async (): Promise<void> => {
+  readonly #showMore = async (event: Event): Promise<void> => {
+    const place = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const first = this._shown;
     this._shown += PAGE;
     await this.updateComplete;
-    this.#shownMoreAt = performance.now();
+    this.#doubleClick.start(place);
     const row = this.shadowRoot!.querySelectorAll('xc-ratio-row')[first];
     await row?.updateComplete;
     row?.focus({ focusVisible: isKeyboardInUse() });
   };
 
-  /** The second click of a double click on "Show 50 more" lands on a new row. */
-  readonly #ignoreDoubleClick = {
-    capture: true,
-    handleEvent: (event: MouseEvent): void => {
-      const isByKeyboard = event.detail === 0;
-      if (!isByKeyboard && performance.now() - this.#shownMoreAt < DOUBLE_CLICK) {
-        event.stopPropagation();
-      }
-    },
+  /** The line that was tapped stays under the finger if there is room for the details. */
+  async #toggle(index: number, event: Event): Promise<void> {
+    const row = event.currentTarget as XcRatioRow;
+    const place = (event.composedPath()[0] as HTMLElement).getBoundingClientRect();
+    const isOpening = this._open !== index;
+    this._open = isOpening ? index : undefined;
+    this.#doubleClick.start(place);
+    await new Promise(requestAnimationFrame); // the details and what is in them have been rendered by then
+    this.#keepInPlace(row, place.top);
+    if (isOpening) {
+      row.scrollIntoView({ block: 'nearest' }); // if it is higher than the visible part, that is its upper end
+    }
+  }
+
+  /** The row that was open above it has closed. Only one of the two areas scrolls: see `columnStyles`. */
+  #keepInPlace(row: XcRatioRow, top: number): void {
+    for (const area of [this._results, this._scroller]) {
+      area.scrollTop += row.getBoundingClientRect().top - top;
+    }
+  }
+
+  readonly #onMenuPlay = (event: XcRatioSheetPlay): void => {
+    event.stopPropagation();
+    (event.currentTarget as XcRatioRow).play(event.detail.mode);
   };
 
   /** Only for a new search, because one with the widest settings takes some milliseconds. */
@@ -217,6 +250,7 @@ export class XcToTab extends LitElement {
       this.#target = targetOf(this.value);
       this.#candidates = this.#target.ok ? findCandidates(this.#target.value, this.value.search) : [];
       this._shown = PAGE;
+      this._open = undefined;
       this.#spoken.follow(
         this.#target.ok ? this.#headingOf(this.#target.value, spokenInputOf(this.value, this.#target.value)) : '',
       );
@@ -307,15 +341,23 @@ export class XcToTab extends LitElement {
 
   #renderList(): TemplateResult {
     return html`
-      <ul role="list" @click=${this.#ignoreDoubleClick}>
+      <ul role="list" @click=${this.#doubleClick}>
         ${this.#candidates.slice(0, this._shown).map(
-          ({ ratio, error }) => html`
+          ({ ratio, error }, index) => html`
             <li>
               <xc-ratio-row
                 .value=${{ numerator: `${ratio.numerator}`, denominator: `${ratio.denominator}` }}
                 .error=${error}
                 .tolerance=${this.value.search.tolerance}
-              ></xc-ratio-row>
+                ?open=${index === this._open}
+                @xc-toggle=${(event: Event) => void this.#toggle(index, event)}
+                @xc-play=${this.#onMenuPlay}
+                >${
+                  index === this._open
+                    ? html`<xc-candidate-details .ratio=${ratio} .targets=${TARGETS}></xc-candidate-details>`
+                    : nothing
+                }</xc-ratio-row
+              >
             </li>
           `,
         )}

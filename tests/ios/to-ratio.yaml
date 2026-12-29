@@ -1,5 +1,6 @@
 # Cents, steps of an EDO and a ratio are typed with the on-screen keyboard, and the box in use and its size stay visible,
-# also with the phone on its side. A ratio is sent here (TO-1, TO-2, TO-5, RAT-7, PLT-5)
+# also with the phone on its side. A candidate is opened while the keyboard is open, copied, and played from its menu. A
+# ratio is sent here (TO-1, TO-2, TO-3, TO-5, RAT-7, PLT-5)
 appId: org.calinburloiu.xenharmoniccalculator
 ---
 - launchApp:
@@ -17,6 +18,11 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Play 702\\.0 cents"
 - assertVisible: "Play 3/2, 702\\.0 cents"
 - takeScreenshot: to-ratio-typing
+- tapOn: "3/2, error −0\\.0 cents"
+- assertVisible: "3/2 on the Xenharmonic Wiki"
+- assertVisible: "Done" # the keyboard is still open
+- waitForAnimationToEnd
+- takeScreenshot: to-ratio-open-typing
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd
 - assertVisible: "Play 702\\.0 cents"
@@ -25,6 +31,19 @@ appId: org.calinburloiu.xenharmoniccalculator
 - waitForAnimationToEnd
 - tapOn: "Done"
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Send to…, 3/2"
+- tapOn: "Copy 3/2"
+- assertVisible: "Copied"
+- takeScreenshot: to-ratio-copied
+- tapOn: "Send to…, 3/2"
+- assertVisible: "Ratio 3/2"
+- waitForAnimationToEnd
+- takeScreenshot: to-ratio-menu
+- tapOn: "Together"
+- assertVisible: "Play 3/2, 702\\.0 cents"
+- waitForAnimationToEnd
+- takeScreenshot: to-ratio-playing
 - tapOn: "EDO steps"
 - tapOn: "Steps"
 - inputText: "1"

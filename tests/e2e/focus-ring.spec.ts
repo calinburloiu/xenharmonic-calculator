@@ -23,6 +23,7 @@ const recentEdos = [5, 7, 12, 19, 22, 24, 31, 41, 53, 72];
 const AREAS: readonly (readonly [name: string, hash: string, opener: string | undefined, last: string])[] = [
   ['From Ratio', '#/from', undefined, 'xc-from-tab .find'],
   ['To Ratio', '#/to', undefined, 'xc-to-tab li:last-child xc-size-button button'],
+  ['an open candidate', '#/to', '5/4, error −13.7 cents', 'xc-candidate-details [aria-haspopup]'],
   ['Operations', '#/operations', undefined, 'xc-result-ratio .menu'],
   ['the ratio menu', '#/from', 'Ratio menu', 'xc-ratio-sheet .targets button:last-child'],
   ['the unit sheet', '#/from', 'Interval size unit: cents', 'xc-unit-sheet li:last-child button'],

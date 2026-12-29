@@ -25,6 +25,7 @@ export type IconName =
   | 'check'
   | 'chevron'
   | 'close'
+  | 'copy'
   | 'external'
   | 'menu'
   | 'minus'
@@ -67,6 +68,9 @@ const ICONS: Record<Exclude<IconName, TabId | SolidIconName>, SVGTemplateResult>
   check: svg`<path d="M4 12.5l5 5L20 6.5" />`,
   chevron: svg`<path d="M6 9l6 6 6-6" />`,
   close: svg`<path d="M6 6l12 12M18 6L6 18" />`,
+  copy: svg`
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15V6a2 2 0 0 1 2-2h8" />`,
   external: svg`<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8 8" />`,
   menu: svg`<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4" />`,
   minus: svg`<path d="M5 12h14" />`,

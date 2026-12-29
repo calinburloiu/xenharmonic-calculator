@@ -20,6 +20,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
 | `xc-ratio-row` | One line of a list, with a slot for its details. Method `play(mode)`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
+| `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, Send to… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
 | `xc-fraction` | Small static fraction | `value: RatioText` | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio`, or empty for a size that doesn't come from one | |
@@ -27,8 +28,8 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-number-field` | Large box for a number without steppers, with its unit inside | `value: string`, `label`, `mode: 'numeric' \| 'decimal'`, `unit`, `error?` | `xc-change` `{ value: string }` |
 | `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button. `select()` goes to the box and selects its text | `value: string`, `label`, `label-hidden`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group that looks like buttons, one below the other or beside each other | `options: SegmentedOption[]`: what each shows and its name, `value`, `label`, `horizontal` | `xc-change` `{ value: string }` |
-| `xc-factorization` | Prime factors of a ratio | `ratio: Ratio` | |
-| `xc-interval-names` | Names, with the wiki link | `ratio` | |
+| `xc-factorization` | Prime factors of a ratio | `ratio: Ratio`, `level`: of its heading, 2 or 3 | |
+| `xc-interval-names` | Names, with the wiki link | `ratio`, `level` as above | |
 | `xc-name-search-sheet` | Find an interval by name. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }` |
 | `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, one line that also has `+` (Add ratio) | `ratios`, `error?` | `xc-add` |
@@ -45,7 +46,7 @@ Rules:
   from outside to another value than the text has, when the sheet is shown again, and on Restore defaults. Showing
   `String(number)` for a valid text would turn `15.05` into `155` while it is typed.
 - `xc-open-unit` and `xc-open-settings` are fired by the button itself, so `event.composedPath()[0]` is the `opener` of
-  the sheet.
+  the sheet. So is `xc-toggle`, because `xc-to-tab` needs the place of the button.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
 - `xc-send` is not stopped by anyone: `xc-app` handles it, and closes the sheet, because the history depends on the
@@ -71,8 +72,9 @@ Rules:
 - `xc-ratio-sheet` has `Copied` beside the button and not in it: a status inside a button isn't announced.
 - **Playback from the menu**: the component that opened `xc-ratio-sheet` handles `xc-play` by calling `play(mode)` on
   the `xc-size-button` of the ratio that the menu is about. So the sheet can close, and that button shows the playing
-  state and stops the sound. For an open candidate in To Ratio, that is not the button of the input: `xc-to-tab` calls
-  `play(mode)` on the candidate's `xc-ratio-row`, which passes it on to its size button.
+  state and stops the sound. For an open candidate in To Ratio, that is not the button of the input:
+  `xc-candidate-details` leaves `xc-play` to `xc-to-tab`, which calls `play(mode)` on the `xc-ratio-row` around it, and
+  the row passes it on to its size button.
 - A control that can become unavailable while it has the focus (`−` at 1, a size that a stepper makes inaudible, Add
   ratio, the last selected prime) gets `aria-disabled="true"` and ignores the press. With `disabled`, the browser drops
   the focus to `<body>`.
@@ -81,12 +83,15 @@ Rules:
   `xc-ratio-row` has around its line but not around its details, it follows the width of the list. How much room the
   other parts of the row need is written there in px: change it with them.
 - `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
-  For 500 ms after **Show 50 more**, it ignores clicks in the list: the second one of a double click lands on a new row.
+- A click that puts something else under the pointer needs a `DoubleClickGuard`, from `src/ui/double-click.ts`: for
+  500 ms, it ignores clicks in the place where the button was, and only there. The second click of a double click would
+  press what is there by then. `xc-sheet` has one for its opener, and `xc-to-tab` for the rows and **Show 50 more**.
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
-- Play buttons and steppers prevent the default of `mousedown`. Otherwise tapping one while typing takes the focus from
-  the box, and the keyboard closes.
+- Play buttons, steppers, the button that opens a row, and Copy in an open one prevent the default of `mousedown`.
+  Otherwise tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the
+  box, away from the row.
 
 ## Context
 
@@ -221,8 +226,8 @@ browser's top layer, so they work inside any component.
   `::backdrop` can't read our tokens in the older browsers of the build target.
 - So a tap outside has the dialog itself as its target. Check `pointerdown` as well as `click`: when text is selected
   with the mouse and the button is released outside, the target of the `click` is also the dialog.
-- The second click of a double click on `opener` lands where the sheet is now. So for 500 ms after opening, `xc-sheet`
-  ignores clicks in the place of `opener`, and only there: a tap outside works at once.
+- The second click of a double click on `opener` lands where the sheet is now, so `xc-sheet` has a `DoubleClickGuard`
+  (see [Components](#components)). A tap outside works at once.
 - On closing, focus `opener`. The dialog's own return of the focus isn't enough: WebKit doesn't focus a button when it
   is tapped.
 - `close()` returns the focus and fires `xc-sheet-close` before it returns, and doesn't wait for the `close` event of the
@@ -263,6 +268,10 @@ browser's top layer, so they work inside any component.
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
   `overflow: auto`. In To Ratio, it starts at the top again for a new search.
+- **Opening a row in To Ratio** closes the one that was open, maybe above it. `xc-to-tab` scrolls by as much as that
+  moved the tapped line, so that it stays under the finger. Then it scrolls to the row as far as there is room, its line
+  first. `overflow-anchor: none` turns off what some browsers do by themselves in both scrollers, or they would scroll
+  twice.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field`, `xc-number-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when

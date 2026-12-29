@@ -48,12 +48,15 @@ const VIEWS: readonly (readonly [name: string, hash: string, state: object, text
 ];
 
 /**
- * The sheets to scan: the name of each, which its button in From Ratio has, too, and the rules that it can't pass. In the
- * search, axe reads a fraction as two numbers, "28 27", and doesn't find them in the name of the row, which has "28/27".
+ * A rule that rows with a fraction can't pass: axe reads it as two numbers, "28 27", and doesn't find them in the name of
+ * the row, which has "28/27".
  */
+const WITH_FRACTIONS = ['label-content-name-mismatch'];
+
+/** The sheets to scan: the name of each, which its button in From Ratio has, too, and the rules that it can't pass. */
 const SHEETS: readonly (readonly [name: string, withoutRules: string[]])[] = [
   ['Settings', []],
-  ['Find an interval by name', ['label-content-name-mismatch']],
+  ['Find an interval by name', WITH_FRACTIONS],
 ];
 
 async function expectNoViolations(page: Page, withoutRules: string[] = []): Promise<void> {
@@ -75,6 +78,17 @@ for (const [name, withoutRules] of SHEETS) {
   }
 }
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`an open candidate, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('./#/to');
+    await press(page.getByRole('button', { name: '5/4, error −13.7 cents' }));
+    await expect(page.getByRole('button', { name: 'Copy 5/4' })).toBeVisible();
+
+    await expectNoViolations(page, WITH_FRACTIONS);
+  });
+}
+
 for (const [name, hash, state, text] of VIEWS) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`${name}, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page }) => {
@@ -89,7 +103,7 @@ for (const [name, hash, state, text] of VIEWS) {
       await expect(page.getByText(text, { exact: true }).first()).toBeAttached(); // it may be there twice, or only spoken
       await expect(page).toHaveURL((url) => url.hash === hash); // the app replaces an unknown hash
 
-      await expectNoViolations(page);
+      await expectNoViolations(page, hash === '#/to' ? WITH_FRACTIONS : []);
     });
   }
 }
