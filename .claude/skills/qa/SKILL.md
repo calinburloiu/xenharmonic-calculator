@@ -103,8 +103,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - In mobile Safari on its side, the button that closes a browser tab is also named Close, so Maestro's `tapOn: Close` can
   hit it instead of the sheet's. Tap the sheet's Close by point.
 - To test in mobile Safari, open the page with `xcrun simctl openurl xc-qa <localhost URL>`, then use a Maestro flow with
-  `appId: com.apple.mobilesafari`. To close all tabs, `longPressOn` the tab button, then `tapOn: "Close All .* Tabs"`
-  twice: the second one confirms.
+  `appId: com.apple.mobilesafari`. To close all tabs, `longPressOn: "Tabs"`, then `tapOn: "Close All .* Tabs"`
+  twice: the second one confirms. To leave a tab that a link opened, `tapOn: "Back"` once its page has loaded.
 - Before a screenshot with the keyboard, use `waitForAnimationToEnd`. Screenshots of a phone on its side
   carry their orientation and are shown upright: don't turn them.
 - `launchApp` with `clearState` installs the app again under a new path, so change installed files only after it.
@@ -139,3 +139,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   bug, to see that it catches it.
 - Headless Firefox moves the focus on Meta+Tab, which a real Mac never passes to the page. Compare with `main` before you
   report such a thing.
+- In mobile Safari with the keyboard open, a tap in the lowest 20 px of the page only closes the keyboard: the page gets
+  no event. Tap higher before you call it a bug.
+- To see which events a page gets in the simulator, serve a copy of the build with a script that sends them with
+  `navigator.sendBeacon` to a small server of your own.
+- Maestro's `takeScreenshot` saves under `~/.cache/xenharmonic-calculator/.maestro/tests/<time>/<flow>/takeScreenshot/`.
