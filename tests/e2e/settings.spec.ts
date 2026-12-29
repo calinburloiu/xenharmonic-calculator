@@ -125,29 +125,36 @@ for (const [where, width, height, reported, hasRoomForLabel] of [
     ['Note', 'A4 in Hz', 'Enter 200 to 1000 Hz.'],
     ['Frequency', 'Frequency in Hz', 'Enter 20 to 5000 Hz.'],
   ] as const) {
-    test(`${where}: ${name} stays visible above the keyboard, with its label and its error (PLT-5)`, async ({
-      page,
-      press,
-    }) => {
-      await page.setViewportSize({ width, height });
-      await page.goto('./');
-      await press(button(page, 'Settings'));
-      await press(radio(page, kind));
-      const label = page.getByText(name, { exact: true });
-      await field(page, name).focus();
-      await openKeyboard(page, reported);
+    for (const textSize of [100, 120, 135]) {
+      test(`${where}, text at ${textSize}%: ${name} stays visible above the keyboard, with its label and its error (PLT-5)`, async ({
+        page,
+        press,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await page.goto('./');
+        await page.addStyleTag({ content: `html { font-size: ${textSize}% }` });
+        await press(button(page, 'Settings'));
+        await press(radio(page, kind));
+        if (kind === 'Note') {
+          await page.getByRole('combobox', { name: 'Note' }).evaluate(widenAccidentals);
+        }
+        await fontsLoaded(page);
+        const label = page.getByText(name, { exact: true });
+        await field(page, name).focus();
+        await openKeyboard(page, reported);
 
-      await expect.poll(() => isVisibleAbove(field(page, name), reported)).toBe(true);
-      await expect.poll(() => isVisibleAbove(label, reported)).toBe(true);
-
-      await field(page, name).fill('9');
-      await expect(page.getByRole('alert')).toHaveText(error);
-      await expect.poll(() => isVisibleAbove(field(page, name), reported)).toBe(true);
-      await expect.poll(() => isVisibleAbove(page.getByRole('alert'), reported)).toBe(true);
-      if (hasRoomForLabel) {
+        await expect.poll(() => isVisibleAbove(field(page, name), reported)).toBe(true);
         await expect.poll(() => isVisibleAbove(label, reported)).toBe(true);
-      }
-    });
+
+        await field(page, name).fill('9');
+        await expect(page.getByRole('alert')).toHaveText(error);
+        await expect.poll(() => isVisibleAbove(field(page, name), reported)).toBe(true);
+        await expect.poll(() => isVisibleAbove(page.getByRole('alert'), reported)).toBe(true);
+        if (hasRoomForLabel) {
+          await expect.poll(() => isVisibleAbove(label, reported)).toBe(true);
+        }
+      });
+    }
   }
 }
 
@@ -174,6 +181,8 @@ for (const reported of [280, 250]) {
       }
       await expect.poll(() => isVisibleAbove(field(page, 'A4 in Hz'), reported)).toBe(true);
       await expect.poll(() => isVisibleAbove(page.getByRole('alert'), reported)).toBe(true);
+      const start = (await page.getByRole('combobox', { name: 'Note' }).boundingBox())!.x;
+      expect((await page.getByRole('alert').boundingBox())!.x).toBeGreaterThanOrEqual(start); // it isn't cut off
     });
   }
 }

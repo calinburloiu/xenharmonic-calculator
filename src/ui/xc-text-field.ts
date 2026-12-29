@@ -24,7 +24,10 @@ import { baseStyles, LOWEST, VISUALLY_HIDDEN } from './styles.ts';
 
 export type XcTextFieldChange = CustomEvent<{ readonly value: string }>;
 
-/** A box with its label and its error. Its slot is for what stands beside the box, such as a button. */
+/**
+ * A box with its label and its error, which is also the part `error`. Its slot is for what stands beside the box, such as
+ * a button.
+ */
 @customElement('xc-text-field')
 export class XcTextField extends LitElement {
   static override styles = [
@@ -148,7 +151,7 @@ export class XcTextField extends LitElement {
         />
         <slot></slot>
       </div>
-      ${isWrong ? html`<p id="error" role="alert">${this.error}</p>` : nothing}
+      ${isWrong ? html`<p id="error" part="error" role="alert">${this.error}</p>` : nothing}
     `;
   }
 }

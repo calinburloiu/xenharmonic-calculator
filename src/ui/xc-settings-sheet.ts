@@ -93,7 +93,17 @@ export class XcSettingsSheet extends LitElement {
         grid-row: span 3;
       }
 
-      /* A phone on its side. Room for the error in one line: a second one would be behind the keyboard */
+      /* The error in one line: a second one could be behind the keyboard. If it is wider than its field, the last one of
+         the row, it begins farther to the left, where the row is empty */
+      @container app ${VERY_LOW} {
+        .note xc-text-field::part(error) {
+          justify-self: end;
+          width: max-content;
+          min-width: 100%;
+        }
+      }
+
+      /* A phone on its side: at the usual text size, the error is as wide as its field */
       @container app (${VERY_LOW} and (width >= 480px)) {
         .note {
           grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
