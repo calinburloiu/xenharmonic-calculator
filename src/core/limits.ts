@@ -48,6 +48,9 @@ export const OCTAVE_RANGE: Range = { min: 0, max: 8 };
 export const A4_RANGE: Range = { min: 200, max: 1000 };
 export const BASE_FREQUENCY_RANGE: Range = { min: 20, max: 5000 };
 
+/** Factorization tries all primes under this one. */
+export const TRIAL_DIVISION_LIMIT = 1_000_000;
+
 const TOO_LARGE = 10n ** BigInt(MAX_INPUT_DIGITS);
 
 /** Whether both numbers are short enough to be sent to a tab. Results can be longer. */

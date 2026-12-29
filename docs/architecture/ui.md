@@ -26,7 +26,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±`. `focus()` goes to the box | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
 | `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button | `value: string`, `label`, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group | `options`, `value`, `label` | `xc-change` `{ value: string }` |
-| `xc-factorization` | Prime factors of a ratio | `ratio` | |
+| `xc-factorization` | Prime factors of a ratio | `ratio: Ratio` | |
 | `xc-interval-names` | Names, with the wiki link | `ratio` | |
 | `xc-name-search-sheet` | Find an interval by name | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }` |
@@ -240,9 +240,10 @@ browser's top layer, so they work inside any component.
 - **Each tab has its own scroller**: the tab is a flex column that fills its height, with a scrolling part
   (`min-height: 0; overflow: auto`) and after it what must stay visible, such as the result in Operations or the chord
   ratio. In Chord, the list is `flex: 0 1 auto`, followed by Add ratio and the pane, which has `margin-top: auto`.
-- On a phone on its side, From Ratio and To Ratio have two columns that scroll separately. While the keyboard is open,
-  `xc-ratio` is a flex column as high as the visible area: its numbers shrink and scroll
-  (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them.
+- While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
+  each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
+  (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has
+  `overflow: auto`.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when it gets the focus.
