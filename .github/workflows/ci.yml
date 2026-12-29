@@ -9,41 +9,21 @@ permissions:
   contents: read
 
 jobs:
-  measure:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        what: [noble, resolute, with-deps, webkit-deps, no-deps]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: time docker pull -q mcr.microsoft.com/playwright:v1.66.1-${{ matrix.what }}
-        if: matrix.what == 'noble' || matrix.what == 'resolute'
-      - run: docker image ls; docker info | grep -i driver
-      - run: time npx playwright install --with-deps chromium webkit firefox
-        if: matrix.what == 'with-deps'
-      - run: time npx playwright install --with-deps webkit
-        if: matrix.what == 'webkit-deps'
-      - run: time npx playwright install chromium firefox webkit; npx playwright install-deps --dry-run
-        if: matrix.what == 'no-deps'
-
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - &checkout
+        uses: actions/checkout@v7
+      - &setup-node
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - &install
+        run: npm ci
       - run: npm run build
+      # The end-to-end tests take the site from here, too, so what is published is what they have tested
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/web
@@ -52,44 +32,72 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - *checkout
+      - *setup-node
+      - *install
       - run: npm run check:static
-      - run: scripts/playwright-image.sh pull
+      - &pull-image
+        run: scripts/playwright-image.sh pull
       - run: scripts/playwright-image.sh run npm test
 
   e2e:
-    name: e2e ${{ matrix.part }} w${{ matrix.workers }}
+    name: e2e (${{ matrix.project }}, ${{ matrix.part }}/${{ matrix.parts }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        workers: [2, 4]
-        part:
-          - chromium-phone
-          - chromium-desktop
-          - webkit-phone --shard=1/2
-          - webkit-phone --shard=2/2
-          - firefox-desktop --shard=1/2
-          - firefox-desktop --shard=2/2
+        include: # parts that take about equally long
+          - { project: chromium-phone, part: 1, parts: 1 }
+          - { project: chromium-desktop, part: 1, parts: 1 }
+          - { project: webkit-phone, part: 1, parts: 2 }
+          - { project: webkit-phone, part: 2, parts: 2 }
+          - { project: firefox-desktop, part: 1, parts: 2 }
+          - { project: firefox-desktop, part: 2, parts: 2 }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - *checkout
+      - *setup-node
+      - *install
       - uses: actions/download-artifact@v8
         with:
           name: github-pages
           path: dist
-      - run: mkdir dist/web && tar -xf dist/artifact.tar -C dist/web && find dist
-      - run: scripts/playwright-image.sh pull
-      - run: scripts/playwright-image.sh run node -v
-      - run: scripts/playwright-image.sh run npm run e2e -- --project=${{ matrix.part }} --workers=${{ matrix.workers }}
+      - run: mkdir dist/web && tar -xf dist/artifact.tar -C dist/web
+      - *pull-image
+      - run: >-
+          scripts/playwright-image.sh run npm run e2e --
+          --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.project }}-${{ matrix.part }}
+          path: playwright-report/
+          if-no-files-found: ignore
+
+  # Green only if all parts are: the only job that `deploy`, and who merges a PR, have to wait for
+  check:
+    needs: [build, test, e2e]
+    if: always() # without it, a failed part would skip this job, and GitHub counts skipped as passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: jq --exit-status 'map_values(.result) | ., all(. == "success")' <<< "$NEEDS"
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
