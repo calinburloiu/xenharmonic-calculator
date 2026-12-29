@@ -20,6 +20,7 @@
  */
 
 import { SEARCH_PRIMES, type SearchSettings } from './approximation.ts';
+import type { ChordRatio } from './chord.ts';
 import { parseInteger, type RatioText } from './input.ts';
 import { edoSizeOf } from './interval-size.ts';
 import type { Ratio } from './ratio.ts';
@@ -140,6 +141,11 @@ export function formatRatioText(t: RatioText): string {
 
 export function speakRatioText(t: RatioText): string {
   return ratioText(t, speakInteger);
+}
+
+/** "4 to 5 to 6, 1/1 is 4" */
+export function speakChordRatio({ terms, rootIndex }: ChordRatio): string {
+  return `${terms.map(speakInteger).join(' to ')}, 1/1 is ${speakInteger(terms[rootIndex]!)}`;
 }
 
 /** A number as it was typed, or `?` if it is missing or wrong. One that is too long can still be read. */
