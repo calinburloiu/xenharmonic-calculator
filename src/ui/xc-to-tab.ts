@@ -26,6 +26,7 @@ import type { AppState } from '../core/state/app-state.ts';
 import { keyboardContext } from './contexts.ts';
 import { DoubleClickGuard } from './double-click.ts';
 import { emit } from './emit.ts';
+import { ignoreHeldEnter } from './held-enter.ts';
 import { isKeyboardInUse } from './last-input.ts';
 import { SpokenText } from './spoken-text.ts';
 import { baseStyles, columnStyles, errorStyles, ONLY_BOX, tabStyles, VERY_LOW, VISUALLY_HIDDEN } from './styles.ts';
@@ -39,6 +40,8 @@ import type { XcRatioRow } from './xc-ratio-row.ts';
 import type { XcRatioSheetPlay } from './xc-ratio-sheet.ts';
 import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
+import './xc-search-settings.ts';
+import type { XcSearchSettings, XcSearchSettingsChange } from './xc-search-settings.ts';
 import './xc-segmented.ts';
 import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
 import './xc-size-button.ts';
@@ -83,6 +86,15 @@ export class XcToTab extends LitElement {
         margin-top: 8px;
       }
 
+      /* The least that can be scrolled to: see #keepSettingsInPlace */
+      .results::after {
+        content: '';
+        position: absolute;
+        top: calc(var(--end, 1px) - 1px);
+        width: 1px;
+        height: 1px;
+      }
+
       h2,
       p,
       ul {
@@ -90,11 +102,28 @@ export class XcToTab extends LitElement {
       }
 
       .header {
-        display: grid;
-        align-content: center;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
         position: relative; /* for .spoken */
-        min-height: var(--xc-touch);
+        scroll-margin-top: 6px; /* the focus ring of its button */
+      }
+
+      .header div {
+        min-width: 0;
         overflow-wrap: anywhere;
+      }
+
+      .header button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: var(--xc-touch);
+        padding: 4px min(14px, 3.4cqi);
+        background: var(--xc-control);
+        font-weight: 600;
+        line-height: 1.15;
       }
 
       h2 {
@@ -162,14 +191,21 @@ export class XcToTab extends LitElement {
   /** The position of the candidate that is open. */
   @state() private _open: number | undefined;
 
+  @state() private _areSettingsOpen = false;
+
   @query('.scroller') private readonly _scroller!: HTMLElement;
   @query('.results') private readonly _results!: HTMLElement;
+
+  @query('.header') private readonly _header!: HTMLElement | null;
+  @query('xc-search-settings') private readonly _settings!: XcSearchSettings | null;
 
   #target!: Parsed<SearchTarget, TargetError>;
   #candidates: readonly Candidate[] = [];
   readonly #spoken = new SpokenText(this);
-  /** For the rows and "Show 50 more". It is around the whole tab: when the last row closes, all of it can move down. */
+  /** For the rows, "Show 50 more" and the settings. It is around the whole tab: when the last row closes, all of it can move down. */
   readonly #doubleClick = new DoubleClickGuard();
+  /** Where the search settings were before the update that is going on, if it is one of theirs. */
+  #settingsTop: number | undefined;
 
   #change(changed: Partial<Input>): void {
     emit(this, 'xc-change', { value: { ...this.value, ...changed } });
@@ -200,6 +236,37 @@ export class XcToTab extends LitElement {
     this.#change({ ratio: event.detail.value });
   };
 
+  readonly #onSettingsChange = (event: XcSearchSettingsChange): void => {
+    event.stopPropagation();
+    this.#change({ search: event.detail.value });
+  };
+
+  /** An error that goes away moves the list up, to where the button was. */
+  readonly #onRestore = (event: Event): void => {
+    event.stopPropagation();
+    this.#doubleClick.start((event.composedPath()[0] as HTMLElement).getBoundingClientRect());
+  };
+
+  /** Keeps the focus in the box: when the on-screen keyboard closes, the app scrolls to the box, away from the settings. */
+  readonly #keepFocus = (event: Event): void => event.preventDefault();
+
+  /** The button stays under the finger if there is room for the settings. */
+  readonly #toggleSettings = async (event: Event): Promise<void> => {
+    const button = event.currentTarget as HTMLElement;
+    this.#doubleClick.start(button.getBoundingClientRect());
+    if (this._settings?.matches(':focus-within')) {
+      button.focus({ focusVisible: isKeyboardInUse() }); // its box goes away
+    }
+    this._areSettingsOpen = !this._areSettingsOpen;
+    this.#removeRoom();
+    await this.updateComplete;
+    await this._settings?.updateComplete;
+    if (this._areSettingsOpen) {
+      this._settings?.scrollIntoView({ block: 'nearest' });
+      this._header?.scrollIntoView({ block: 'nearest' }); // they may be higher than the visible part
+    }
+  };
+
   /** The focus goes to the first new row, because the button may go away. */
   readonly #showMore = async (event: Event): Promise<void> => {
     const place = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -228,11 +295,35 @@ export class XcToTab extends LitElement {
     }
   }
 
-  /** The row that was open above it has closed. Only one of the two areas scrolls: see `columnStyles`. */
-  #keepInPlace(row: XcRatioRow, top: number): void {
+  /** For something that has moved because what is above it has got higher or lower. Only one of the two areas scrolls: see `columnStyles`. */
+  #keepInPlace(element: Element, top: number): void {
     for (const area of [this._results, this._scroller]) {
-      area.scrollTop += row.getBoundingClientRect().top - top;
+      area.scrollTop += element.getBoundingClientRect().top - top;
     }
+  }
+
+  /**
+   * With every change, the line above the settings can break in another way, and the list below them get shorter. Another
+   * prime would then be under the finger. Where scrolling can't make up for it, there is room for more of it.
+   */
+  #keepSettingsInPlace(settings: XcSearchSettings, top: number): void {
+    this.#removeRoom();
+    this.#keepInPlace(settings, top);
+    const moved = Math.round(settings.getBoundingClientRect().top - top);
+    if (moved < 0) {
+      this._header!.style.paddingBottom = `${-moved}px`;
+    } else if (moved > 0) {
+      const results = this._results;
+      const area = getComputedStyle(results).overflowY === 'visible' ? this._scroller : results;
+      const end = area.getBoundingClientRect().bottom + moved - results.getBoundingClientRect().top + results.scrollTop;
+      results.style.setProperty('--end', `${Math.ceil(end)}px`);
+      this.#keepInPlace(settings, top);
+    }
+  }
+
+  #removeRoom(): void {
+    this._header?.style.removeProperty('padding-bottom');
+    this._results.style.removeProperty('--end');
   }
 
   readonly #onMenuPlay = (event: XcRatioSheetPlay): void => {
@@ -242,7 +333,11 @@ export class XcToTab extends LitElement {
 
   /** Only for a new search, because one with the widest settings takes some milliseconds. */
   override willUpdate(changed: PropertyValues<this>): void {
+    this.#settingsTop = undefined;
     if (changed.has('value')) {
+      if (hasNewSearch(changed.get('value'), this.value)) {
+        this.#settingsTop = this._settings?.getBoundingClientRect().top;
+      }
       this.#target = targetOf(this.value);
       this.#candidates = this.#target.ok ? findCandidates(this.#target.value, this.value.search) : [];
       this._shown = PAGE;
@@ -253,9 +348,15 @@ export class XcToTab extends LitElement {
     }
   }
 
-  /** The results scroll by themselves on a phone on its side while the keyboard is open. */
+  /**
+   * For another input, the results start at the top: they scroll by themselves on a phone on its side while the keyboard
+   * is open.
+   */
   override updated(changed: PropertyValues<this>): void {
-    if (changed.has('value')) {
+    if (this.#settingsTop !== undefined) {
+      this.#keepSettingsInPlace(this._settings!, this.#settingsTop);
+    } else if (changed.has('value')) {
+      this.#removeRoom();
       this._results.scrollTop = 0;
     }
   }
@@ -318,21 +419,57 @@ export class XcToTab extends LitElement {
     `;
   }
 
-  #renderResults(target: SearchTarget): TemplateResult {
+  #renderHeader(target: SearchTarget): TemplateResult {
     const { search } = this.value;
     return html`
       <div class="header">
-        <h2>
-          <span aria-hidden="true">${this.#headingOf(target, inputOf(this.value))}</span>
-          <span class="spoken">${this.#headingOf(target, spokenInputOf(this.value, target))}</span>
-        </h2>
-        <p class="settings">
-          <span aria-hidden="true">${formatSearch(search)}</span>
-          <span class="spoken">${speakSearch(search)}</span>
-        </p>
+        <div>
+          <h2>
+            <span aria-hidden="true">${this.#headingOf(target, inputOf(this.value))}</span>
+            <span class="spoken">${this.#headingOf(target, spokenInputOf(this.value, target))}</span>
+          </h2>
+          <p class="settings">
+            <span aria-hidden="true">${formatSearch(search)}</span>
+            <span class="spoken">${speakSearch(search)}</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-expanded=${this._areSettingsOpen}
+          @mousedown=${this.#keepFocus}
+          @keydown=${ignoreHeldEnter}
+          @click=${this.#toggleSettings}
+        >
+          <xc-icon name="settings"></xc-icon>Search settings
+        </button>
       </div>
-      ${this.#candidates.length === 0 ? html`<p>${adviceFor(target)}</p>` : this.#renderList()}
     `;
+  }
+
+  /** Without a valid input, open settings are only hidden, so that they keep a text that is wrong. */
+  #renderResults(): TemplateResult {
+    const target = this.#target.ok ? this.#target.value : undefined;
+    return html`
+      ${target === undefined ? nothing : this.#renderHeader(target)}
+      ${
+        this._areSettingsOpen
+          ? html`<xc-search-settings
+              ?hidden=${target === undefined}
+              .value=${this.value.search}
+              @xc-change=${this.#onSettingsChange}
+              @xc-restore=${this.#onRestore}
+            ></xc-search-settings>`
+          : nothing
+      }
+      ${this.#renderCandidates(target)}
+    `;
+  }
+
+  #renderCandidates(target: SearchTarget | undefined): TemplateResult {
+    if (target === undefined) {
+      return html`<p>Enter a size to see the ratios near it.</p>`;
+    }
+    return this.#candidates.length === 0 ? html`<p>${adviceFor(target)}</p>` : this.#renderList();
   }
 
   #renderList(): TemplateResult {
@@ -367,7 +504,6 @@ export class XcToTab extends LitElement {
   }
 
   override render() {
-    const target = this.#target;
     return html`
       <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })} @click=${this.#doubleClick}>
         <div class="columns">
@@ -383,12 +519,17 @@ export class XcToTab extends LitElement {
           </div>
           <div class="results">
             <span class="spoken" aria-live="polite">${this.#spoken.current}</span>
-            ${target.ok ? this.#renderResults(target.value) : html`<p>Enter a size to see the ratios near it.</p>`}
+            ${this.#renderResults()}
           </div>
         </div>
       </div>
     `;
   }
+}
+
+/** Whether the search settings have changed. */
+function hasNewSearch(before: Input | undefined, now: Input): boolean {
+  return before !== undefined && before.search !== now.search;
 }
 
 /** The input as it was typed, whatever the interval size unit is. */

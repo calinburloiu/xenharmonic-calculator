@@ -58,7 +58,7 @@ describe('xc-candidate-details (TO-3)', () => {
   it('copies the ratio, and says so for 1.5 s without moving what is beside it', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { clipboard, details } = await show();
-    const placeOfNext = () => button('Send to…, 5/4').element().getBoundingClientRect().left;
+    const placeOfNext = () => button('More…, 5/4').element().getBoundingClientRect().left;
     const place = placeOfNext();
     await expect.element(status()).toHaveTextContent('');
 
@@ -171,10 +171,10 @@ describe('xc-candidate-details (TO-3)', () => {
     expect(button('Copy 5/4').element().dispatchEvent(mousedown)).toBe(false);
   });
 
-  it('does not open the menu again and again while Enter is held on Send to…', async () => {
+  it('does not open the menu again and again while Enter is held on More…', async () => {
     await show();
     const enter = { key: 'Enter', bubbles: true, composed: true, cancelable: true };
-    const opener = button('Send to…, 5/4').element();
+    const opener = button('More…, 5/4').element();
 
     expect(opener.dispatchEvent(new KeyboardEvent('keydown', { ...enter, repeat: true }))).toBe(false);
     expect(opener.dispatchEvent(new KeyboardEvent('keydown', enter))).toBe(true);
@@ -182,10 +182,10 @@ describe('xc-candidate-details (TO-3)', () => {
 
   it('opens the read-only menu of the ratio, and gets the focus back', async () => {
     await show();
-    const opener = button('Send to…, 5/4');
+    const opener = button('More…, 5/4');
     await expect.element(opener).toHaveAttribute('aria-haspopup', 'dialog');
 
-    press('Send to…, 5/4');
+    press('More…, 5/4');
 
     await expect.element(page.getByRole('dialog', { name: 'Ratio 5/4' })).toBeVisible();
     await expect.element(button('Send to From Ratio')).toBeVisible();

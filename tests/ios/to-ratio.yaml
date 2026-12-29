@@ -1,6 +1,6 @@
 # Cents, steps of an EDO and a ratio are typed with the on-screen keyboard, and the box in use and its size stay visible,
 # also with the phone on its side. A candidate is opened while the keyboard is open, copied, and played from its menu. A
-# ratio is sent here (TO-1, TO-2, TO-3, TO-5, RAT-7, PLT-5)
+# search setting is typed and chosen, and a ratio is sent here (TO-1, TO-2, TO-3, TO-4, TO-5, RAT-7, PLT-5)
 appId: org.calinburloiu.xenharmoniccalculator
 ---
 - launchApp:
@@ -32,11 +32,11 @@ appId: org.calinburloiu.xenharmoniccalculator
 - tapOn: "Done"
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "Send to…, 3/2"
+    element: "More…, 3/2"
 - tapOn: "Copy 3/2"
 - assertVisible: "Copied"
 - takeScreenshot: to-ratio-copied
-- tapOn: "Send to…, 3/2"
+- tapOn: "More…, 3/2"
 - assertVisible: "Ratio 3/2"
 - waitForAnimationToEnd
 - takeScreenshot: to-ratio-menu
@@ -52,6 +52,27 @@ appId: org.calinburloiu.xenharmoniccalculator
 - takeScreenshot: to-ratio-steps
 - tapOn: "Done"
 - waitForAnimationToEnd
+- tapOn: "Search settings"
+- waitForAnimationToEnd
+- takeScreenshot: to-ratio-settings
+- tapOn: "Tolerance ±¢"
+- eraseText
+- inputText: "20"
+- waitForAnimationToEnd
+- tapOn: "Tolerance ±¢" # typing hides the keyboard for a moment
+- waitForAnimationToEnd
+- swipe: { start: "50%,53%", end: "50%,33%", duration: 800 } # the keyboard covers the primes
+- waitForAnimationToEnd
+- tapOn: "17"
+- assertVisible: "Done" # the keyboard is still open
+- assertVisible: "tolerance 20 cents, primes 2 to 17, up to 128"
+- takeScreenshot: to-ratio-settings-typing
+- tapOn: "Done"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Restore defaults"
+- tapOn: "Restore defaults"
+- assertVisible: "tolerance 15 cents, primes 2 to 13, up to 128"
 - tapOn: "From Ratio"
 - tapOn: "Ratio menu"
 - tapOn: "Send to To Ratio"

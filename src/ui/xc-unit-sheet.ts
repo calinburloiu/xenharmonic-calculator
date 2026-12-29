@@ -147,6 +147,7 @@ export class XcUnitSheet extends LitElement {
       <xc-sheet heading="Show interval sizes in">
         <xc-text-field
           label="Another EDO"
+          label-optional
           mode="numeric"
           placeholder="1 to ${MAX_EDO}"
           .value=${this._edoText}

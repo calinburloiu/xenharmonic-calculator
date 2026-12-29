@@ -107,6 +107,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the search settings, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('./#/to');
+    await press(page.getByRole('button', { name: 'Search settings' }));
+    await expect(page.getByRole('button', { name: 'Restore defaults' })).toBeVisible();
+    await expectNoViolations(page, CANDIDATES);
+
+    await page.getByRole('textbox', { name: 'Tolerance ±¢' }).fill('0');
+    await expect(page.getByRole('alert')).toHaveText('Enter 0.1 to 100 cents.');
+    await expectNoViolations(page, CANDIDATES);
+  });
+}
+
 for (const [name, hash, state, text, withFraction] of VIEWS) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`${name}, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page }) => {

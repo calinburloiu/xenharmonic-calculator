@@ -38,6 +38,7 @@ export class XcTextField extends LitElement {
       }
 
       label {
+        align-self: end; /* where a field beside it has a higher one */
         font-weight: 600;
       }
 
@@ -79,13 +80,13 @@ export class XcTextField extends LitElement {
         scroll-margin: 6px;
       }
 
-      /* The error takes the place of the label, which is only for screen readers */
+      /* The error takes the place of an optional label, which is then only for screen readers */
       @container app ${LOWEST} {
-        label {
+        .optional {
           ${VISUALLY_HIDDEN}
         }
 
-        p {
+        .optional ~ p {
           order: -1;
         }
       }
@@ -99,6 +100,9 @@ export class XcTextField extends LitElement {
   @property() error: string | undefined;
   /** Hides it from the eye, where a heading already says what to type. Screen readers still get it. */
   @property({ type: Boolean, attribute: 'label-hidden' }) isLabelHidden = false;
+
+  /** In a very low app, the error takes its place. Not for fields that stand together, which need their labels. */
+  @property({ type: Boolean, attribute: 'label-optional' }) isLabelOptional = false;
 
   @query('input') private readonly _input!: HTMLInputElement;
 
@@ -123,7 +127,9 @@ export class XcTextField extends LitElement {
   override render() {
     const isWrong = this.error !== undefined;
     return html`
-      <label for="input" class=${classMap({ hidden: this.isLabelHidden })}>${this.label}</label>
+      <label for="input" class=${classMap({ hidden: this.isLabelHidden, optional: this.isLabelOptional })}
+        >${this.label}</label
+      >
       <div>
         <input
           id="input"

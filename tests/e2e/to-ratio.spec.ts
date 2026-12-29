@@ -20,6 +20,7 @@ import { closeKeyboard, expect, isVisibleAbove, openKeyboard, storeState, test }
 const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const kind = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+const settingsButton = (page: Page) => button(page, 'Search settings');
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 const rows = (page: Page) => page.locator('xc-ratio-row');
 /** What plays the candidate in a row, counted from 0. */
@@ -113,13 +114,13 @@ test('an open candidate has its factors and names, and is sent on from there (TO
   await expect(row.getByRole('heading', { name: 'Names' })).toBeVisible();
   await expect(row.getByRole('link', { name: '5/4 on the Xenharmonic Wiki' })).toBeVisible();
 
-  await press(button(page, 'Send to…, 5/4'));
+  await press(button(page, 'More…, 5/4'));
   await expect(page.getByRole('dialog', { name: 'Ratio 5/4' })).toBeVisible();
   await page.goBack(); // closes only the menu
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(button(page, 'Send to…, 5/4')).toBeFocused();
+  await expect(button(page, 'More…, 5/4')).toBeFocused();
 
-  await press(button(page, 'Send to…, 5/4'));
+  await press(button(page, 'More…, 5/4'));
   await afterDoubleClick(page);
   await press(button(page, 'Send to Operations'));
   await expect(page.getByRole('heading', { name: 'Operations', level: 1 })).toBeFocused();
@@ -137,7 +138,7 @@ test('a candidate is opened, used and closed with the keyboard (TO-3, GEN-1)', a
     candidate(page, 0),
     page.getByRole('link', { name: '5/4 on the Xenharmonic Wiki' }),
     button(page, 'Copy 5/4'),
-    button(page, 'Send to…, 5/4'),
+    button(page, 'More…, 5/4'),
     opener(page, 1),
   ]) {
     await page.keyboard.press(tab);
@@ -193,6 +194,66 @@ test('50 candidates are shown, and more with the keyboard, whose focus goes on f
     await expect(opener(page, first)).toHaveCSS('outline-style', 'solid');
   }
   await expect(more).toHaveCount(0);
+});
+
+test('the search settings apply at once, are there after a reload, and can be restored (TO-4, SET-1)', async ({
+  page,
+  press,
+}) => {
+  await page.goto('./#/to');
+  await press(settingsButton(page));
+  await box(page, 'Tolerance ±¢').fill('100');
+  await expect(page.getByText('±100¢, primes 2–13, up to 128')).toBeVisible();
+  await box(page, 'Maximum number').fill('300');
+  await expect(heading(page, '114 ratios near 400 cents')).toBeVisible();
+  await press(button(page, '2'));
+  await press(kind(page, 'Closest first'));
+  const inUse = page.getByText('±100¢, primes 3, 5, 7, 11, 13, up to 300');
+  await expect(inUse).toBeVisible();
+  const best = await candidate(page, 0).getAttribute('aria-label');
+
+  await box(page, 'Maximum number').fill('1');
+  await expect(page.getByRole('alert')).toHaveText('Enter 2 to 10000.');
+  await expect(inUse).toBeVisible();
+
+  await page.waitForTimeout(400); // until it is saved
+  await page.reload();
+  await expect(inUse).toBeVisible();
+  await expect(candidate(page, 0)).toHaveAccessibleName(best!);
+  await expect(settingsButton(page)).toHaveAttribute('aria-expanded', 'false');
+  await press(settingsButton(page));
+  await expect(box(page, 'Maximum number')).toHaveValue('300');
+  await expect(button(page, '2')).toHaveAttribute('aria-pressed', 'false');
+  await expect(kind(page, 'Closest first')).toBeChecked();
+
+  await press(button(page, 'Restore defaults'));
+  await expect(page.getByText('±15¢, primes 2–13, up to 128')).toBeVisible();
+  await expect(candidate(page, 0)).toHaveAccessibleName('Play 5/4, 386.3 cents');
+});
+
+test('the search settings are used with the keyboard (TO-4, GEN-1)', async ({ page, browserName }) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
+  await page.goto('./#/to');
+  await settingsButton(page).focus();
+  await page.keyboard.press('Enter');
+
+  for (const next of [
+    box(page, 'Tolerance ±¢'),
+    box(page, 'Maximum number'),
+    ...[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31].map((prime) => button(page, `${prime}`)),
+    kind(page, 'Simplest first'),
+    button(page, 'Restore defaults'),
+    opener(page, 0),
+  ]) {
+    await page.keyboard.press(tab);
+    await expect(next).toBeFocused();
+    await expect(next).toBeInViewport({ ratio: 1 });
+  }
+
+  await button(page, '17').focus();
+  await page.keyboard.press('Space');
+  await expect(button(page, '17')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, '17')).toBeFocused();
 });
 
 test('the kind of input is chosen with the arrow keys (GEN-1)', async ({ page }) => {
@@ -269,6 +330,57 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
     });
   }
 
+  for (const [where, width, height, reported, hasRoomForError] of [
+    ['app', 390, 844, 474, true],
+    ['Safari', 390, 699, 395, true],
+    ['app, on its side', 844, 390, 151, true],
+    ['Safari, on its side', 844, 326, 88, true],
+    ['Safari, on its side, with several tabs', 844, 280, 9, false],
+    ['small phone on its side', 568, 320, 120, true],
+  ] as const) {
+    test(`${where}: a search setting that is typed stays visible, and its error where there is room (TO-4)`, async ({
+      page,
+      press,
+    }) => {
+      const visible = Math.max(reported, 56);
+      await page.setViewportSize({ width, height });
+      await page.goto('./#/to');
+      await press(settingsButton(page));
+      await afterDoubleClick(page);
+
+      for (const [name, text] of [
+        ['Tolerance ±¢', '20'],
+        ['Maximum number', '10000'],
+      ] as const) {
+        const field = box(page, name);
+        await field.focus();
+        await openKeyboard(page, reported);
+        await expect.poll(() => isVisibleAbove(field, visible)).toBe(true);
+        for (const typed of [text, 'x']) {
+          await field.fill(typed);
+          await expect(field).toHaveValue(typed);
+          await expect.poll(() => isVisibleAbove(field, visible), typed).toBe(true);
+        }
+        await expect.poll(() => isVisibleAbove(page.getByRole('alert'), visible)).toBe(hasRoomForError);
+        await field.fill(text);
+        await expect(page.getByRole('alert')).toHaveCount(0);
+        await closeKeyboard(page);
+      }
+
+      await box(page, 'Tolerance ±¢').focus();
+      await openKeyboard(page, reported);
+      await button(page, '17').scrollIntoViewIfNeeded();
+      await press(button(page, '17'));
+      await expect(button(page, '17')).toHaveAttribute('aria-pressed', 'true');
+      await expect(box(page, 'Tolerance ±¢')).toBeFocused(); // or the keyboard closes
+      await expect.poll(() => isVisibleAbove(button(page, '17'), visible)).toBe(true);
+      await kind(page, 'Closest first').scrollIntoViewIfNeeded();
+      await press(kind(page, 'Closest first'));
+      await expect(kind(page, 'Closest first')).toBeChecked();
+      await expect(box(page, 'Tolerance ±¢')).toBeFocused();
+    });
+  }
+
   test('on its side, the candidates scroll by themselves', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await page.goto('./#/to');
@@ -314,13 +426,22 @@ for (const [width, height] of [
       await expect(rows(page).first()).toBeVisible();
       await press(opener(page, 0));
       await expect(rows(page).first().getByRole('heading', { name: 'Names' })).toBeVisible();
+      await press(settingsButton(page));
+      await box(page, 'Maximum number').fill('x');
+      await box(page, 'Tolerance ±¢').fill('0');
+      await expect(page.getByRole('alert')).toHaveCount(2);
 
       const { inside, outside } = await page.evaluate(() => {
         const tab = document.querySelector('xc-app')!.shadowRoot!.querySelector('xc-to-tab')!.shadowRoot!;
         const spare = (element: Element) => element.scrollWidth - element.clientWidth;
         return {
           outside: spare(tab.querySelector('.scroller')!),
-          inside: [...tab.querySelectorAll('.input, .results, .header, li, xc-candidate-details')].map(spare),
+          inside: [
+            ...tab.querySelectorAll(
+              '.input, .results, .header, .header > *, li, xc-candidate-details, xc-search-settings',
+            ),
+            ...tab.querySelector('xc-search-settings')!.shadowRoot!.querySelectorAll('*'),
+          ].map(spare),
         };
       });
       expect(outside).toBe(0);
