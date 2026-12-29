@@ -20,6 +20,7 @@ import {
   formatEdoSize,
   formatInteger,
   formatLongInteger,
+  formatRatioText,
   formatSearch,
   formatShortInteger,
   formatSignedCents,
@@ -29,6 +30,7 @@ import {
   speakEdoSize,
   speakInteger,
   speakRatio,
+  speakRatioText,
   speakSearch,
   speakSignedCents,
   speakSize,
@@ -228,5 +230,19 @@ describe('the settings of a search (TO-4)', () => {
     const settings = { ...DEFAULT_SEARCH, ...changed };
     expect(formatSearch(settings)).toBe(text);
     expect(speakSearch(settings)).toBe(spoken);
+  });
+});
+
+describe('a ratio as it was typed (CHD-1)', () => {
+  it.each([
+    ['7', '4', '7/4', '7/4'],
+    [' 06 ', '4', '6/4', '6/4'],
+    ['3', '', '3/?', '3/?'],
+    ['0', '5a', '?/?', '?/?'],
+    ['531441', '524288', '531\u2009441/524\u2009288', '531441/524288'],
+    ['1'.repeat(61), '4', '1\u2009111…111/4', '61-digit number/4'],
+  ])('"%s"/"%s" is short, with ? for what is missing or wrong', (numerator, denominator, text, spoken) => {
+    expect(formatRatioText({ numerator, denominator })).toBe(text);
+    expect(speakRatioText({ numerator, denominator })).toBe(spoken);
   });
 });
