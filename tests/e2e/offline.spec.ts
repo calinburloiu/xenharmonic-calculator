@@ -107,9 +107,10 @@ test('a new version takes over each window while it is hidden, with what was typ
   await Promise.all(replaced);
 
   await expect(typed(third)).toHaveValue('7');
-  for (const page of [first, second, third]) {
-    await expectVersion(page, 'first'); // nothing happens to a page that is seen
-  }
+  // Nothing happens to a page that is seen. The third one can have either version: WebKit also looks for a new one 1 s
+  // after a page has loaded, so sometimes it has taken over before the third one opens
+  await expectVersion(first, 'first');
+  await expectVersion(second, 'first');
 
   await typed(first).fill('11');
   await hide(first);
