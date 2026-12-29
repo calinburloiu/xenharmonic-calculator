@@ -42,7 +42,8 @@ They are a radio group. `×` and `÷` share the second ratio; the exponent is se
 ## Exponent
 
 It takes the place of the second ratio, with the same height: `−` and `+` at the top, the number, and `±` at the bottom.
-Where the ratios are wide, `−` and `+` are at the sides of the number.
+Where the ratios are wide, `−` and `+` are at the sides of the number. On a phone on its side with the
+keyboard open, it is one 44 px row with `±` at the right, where the ratios are wide.
 
 - Whole numbers from −999 to 999, `2` on first launch. `−` and `+` repeat while held and keep the focus at the limits,
   as in the ratio component.

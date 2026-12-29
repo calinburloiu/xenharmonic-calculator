@@ -25,6 +25,7 @@ import type { SizeUnit } from './state/app-state.ts';
 
 const MINUS = '\u2212';
 const THIN_SPACE = '\u2009';
+const NO_BREAK_SPACE = '\u00a0';
 
 const MIN_GROUPED_DIGITS = 5;
 const MAX_SHORT_DIGITS = 9;
@@ -101,7 +102,7 @@ export function formatLongInteger(n: bigint): string {
     return formatInteger(n);
   }
   const groups = groupsOf(n);
-  return `${groups.slice(0, 5).join(THIN_SPACE)} … ${groups.slice(-3).join(THIN_SPACE)} (${length} digits)`;
+  return `${groups.slice(0, 5).join(THIN_SPACE)} … ${groups.slice(-3).join(THIN_SPACE)} (${length}${NO_BREAK_SPACE}digits)`;
 }
 
 /** Over 12 digits, only the length: "39-digit number". */

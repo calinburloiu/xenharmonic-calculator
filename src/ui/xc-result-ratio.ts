@@ -159,8 +159,11 @@ export class XcResultRatio extends LitElement {
         margin: 0 0 0 -12px;
       }
 
-      /* Makes the size as narrow as in a narrow ratio: on two lines in an EDO */
-      @container result (width < 360px) {
+      /*
+       * Makes the size as narrow as in a narrow ratio: on two lines in an EDO. 24em are 360 px, or more with larger text,
+       * which needs more room.
+       */
+      @container result (width < 24em) {
         .line xc-fraction {
           font-size: 18px; /* with larger text, a long fraction would leave no room for the size */
         }
@@ -183,6 +186,12 @@ export class XcResultRatio extends LitElement {
 
         .line xc-fraction {
           font-size: min(calc(16 * var(--xc-u)), 17px);
+        }
+
+        /* With "Too high to play" under it, the size is as high as the line at most */
+        .line .size {
+          --xc-text-l: min(calc(17 * var(--xc-u)), 21px);
+          --xc-text-s: min(calc(13 * var(--xc-u)), 17px);
         }
       }
 

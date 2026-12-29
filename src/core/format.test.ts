@@ -134,9 +134,9 @@ describe('formatLongInteger (RAT-10)', () => {
     [9999n, '9999'],
     [531441n, '531_441'],
     [10n ** 59n, `100${'_000'.repeat(19)}`],
-    [10n ** 60n + 123456789n, '1_000_000_000_000 … 123_456_789 (61 digits)'],
-    [10n ** 95n * 26n, '2_600_000_000_000 … 000_000_000 (97 digits)'],
-    [10n ** 95n, '100_000_000_000_000 … 000_000_000 (96 digits)'],
+    [10n ** 60n + 123456789n, '1_000_000_000_000 … 123_456_789 (61\u00a0digits)'],
+    [10n ** 95n * 26n, '2_600_000_000_000 … 000_000_000 (97\u00a0digits)'],
+    [10n ** 95n, '100_000_000_000_000 … 000_000_000 (96\u00a0digits)'],
   ])('groups the digits, and over 60 keeps the first 5 groups, the last 3 and the length: %d', (n, text) => {
     expect(formatLongInteger(n)).toBe(thin(text));
   });

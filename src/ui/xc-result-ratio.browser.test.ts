@@ -27,11 +27,12 @@ afterEach(() => {
 });
 
 const TOKENS =
-  "font: 15px 'Archivo Variable'; --xc-u: 1px; --xc-touch: 44px; --xc-text-l: 17px; --xc-text-m: 15px; --xc-text-s: 13px";
+  "font: calc(15 * var(--xc-u)) 'Archivo Variable'; --xc-touch: 44px; --xc-text-l: calc(17 * var(--xc-u)); " +
+  '--xc-text-m: calc(15 * var(--xc-u)); --xc-text-s: calc(13 * var(--xc-u))';
 
-async function show(of: Ratio | undefined, { width = 358, height = 600 } = {}) {
+async function show(of: Ratio | undefined, { width = 358, height = 600, textScale = 1 } = {}) {
   const parent = document.createElement('div');
-  parent.style.cssText = `${TOKENS}; width: ${width}px; height: ${height}px; container: app / size`;
+  parent.style.cssText = `${TOKENS}; --xc-u: ${textScale}px; width: ${width}px; height: ${height}px; container: app / size`;
   const contexts = provideContexts(parent);
   const result = Object.assign(document.createElement('xc-result-ratio'), {
     ratio: of,
@@ -50,8 +51,19 @@ const button = (name: string | RegExp) => page.getByRole('button', { name, exact
 const press = (name: string | RegExp) => (button(name).element() as HTMLElement).click();
 /** What is shown, with plain spaces. */
 const numbers = (result: Element) =>
-  [...result.shadowRoot!.querySelectorAll('.number')].map((n) => n.textContent.trim().replaceAll('\u2009', ' '));
+  [...result.shadowRoot!.querySelectorAll('.number')].map((n) =>
+    n.textContent.trim().replaceAll(/[\u2009\u00a0]/g, ' '),
+  );
 const LONG = power(ratio(531441, 524288), -7);
+/** Whose size is long, or can't be played. */
+const RESULTS = {
+  '(531441/524288)^-7': LONG,
+  '(3/2)^30': power(ratio(3, 2), 30),
+  '(3/2)^-999': power(ratio(3, 2), -999),
+  '(5/4)^50': power(ratio(5, 4), 50),
+  '(81/80)^200': power(ratio(81, 80), 200),
+};
+const edgesOf = (element: Element) => element.getBoundingClientRect();
 
 describe('xc-result-ratio (RAT-8)', () => {
   it('shows a ratio that can only be read, and played', async () => {
@@ -172,6 +184,57 @@ describe('the layout of xc-result-ratio', () => {
     expect(button('Ratio menu').element().getBoundingClientRect().right).toBeLessThanOrEqual(right);
     const fraction = result.shadowRoot!.querySelector('xc-fraction')!.getBoundingClientRect();
     expect(fraction.right).toBeLessThanOrEqual(size.getBoundingClientRect().left);
+  });
+
+  describe.each([320, 360, 375, 390, 430])('in one line of %d px', (width) => {
+    it.each([1, 1.15, 1.25, 1.35])(
+      'keeps the fraction, the size and the menu apart, with text × %d',
+      async (textScale) => {
+        const { result, chooseUnit, openKeyboard } = await show(LONG, { width, height: 474, textScale });
+        openKeyboard();
+        await expect.poll(() => result.shadowRoot!.querySelector('xc-fraction')).not.toBeNull();
+        const overlaps: string[] = [];
+
+        for (const [name, of] of Object.entries(RESULTS)) {
+          for (const edo of [undefined, 31, 1200, 9999]) {
+            result.ratio = of;
+            chooseUnit(edo === undefined ? { kind: 'cents' } : { kind: 'edo', edo });
+            await result.updateComplete;
+            const size = result.shadowRoot!.querySelector('xc-size-button')!;
+            await size.updateComplete;
+            await result.shadowRoot!.querySelector('xc-fraction')!.updateComplete;
+
+            const parts = [...size.shadowRoot!.querySelectorAll('xc-icon, .line, small')].map(edgesOf);
+            const fraction = edgesOf(result.shadowRoot!.querySelector('xc-fraction')!);
+            const menu = edgesOf(result.shadowRoot!.querySelector('.menu xc-icon')!);
+            const left = Math.min(...parts.map((part) => part.left)) - fraction.right;
+            const right = menu.left - Math.max(...parts.map((part) => part.right));
+            if (left < 0 || right < 0) {
+              overlaps.push(
+                `${name}, ${edo ?? 'cents'}: ${left.toFixed(1)} px at the left, ${right.toFixed(1)} at the right`,
+              );
+            }
+          }
+        }
+
+        expect(overlaps).toEqual([]);
+      },
+    );
+  });
+
+  it.each([844, 568])('keeps what is in the 44 px line within it with larger text, at %d px', async (width) => {
+    const { result, openKeyboard } = await show(power(ratio(3, 2), 30), { width, height: 120, textScale: 1.35 });
+
+    openKeyboard();
+
+    await expect.poll(() => result.offsetHeight).toBe(44);
+    await expect.element(page.getByText('Too high to play')).toBeVisible();
+    const line = result.getBoundingClientRect();
+    const size = button(/too high to play$/)
+      .element()
+      .getBoundingClientRect();
+    expect(size.top).toBeGreaterThanOrEqual(line.top);
+    expect(size.bottom).toBeLessThanOrEqual(line.bottom);
   });
 
   it('gives way to the box in use under 88 px, only for the eye', async () => {
