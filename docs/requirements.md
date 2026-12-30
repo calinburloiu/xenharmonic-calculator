@@ -100,6 +100,7 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
     - **Division** (subtracts the intervals): the second operand is a ratio.
     - **Power** (multiplies the interval by an integer): the second operand is an integer, −999 to 999.
 - **OPS-3** The result is shown below as a read-only ratio.
+- **OPS-4** When both operands are ratios, a button swaps them, exactly as they were typed.
 
 ## Chord tab (`CHD`)
 

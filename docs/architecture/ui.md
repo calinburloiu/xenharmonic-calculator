@@ -16,8 +16,8 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-unit-sheet` | Interval size unit. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-settings-sheet` | Base note, play mode, the ruler, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs. `xc-chord-tab` has the method `showLast()`, for a ratio that was sent to it | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
-| `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]` | `xc-change` `{ value: RatioText }` |
-| `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]` | |
+| `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]`, `quiet` | `xc-change` `{ value: RatioText }` |
+| `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]`, `quiet` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
 | `xc-ratio-row` | One line of a list, with a slot for its details: a candidate, or without `error` a ratio of a chord, which may be unfinished. Methods `play(mode)`, `show()`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, More… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
@@ -59,6 +59,12 @@ Rules:
   focus stays.
 - What a polite live region says comes from a `SpokenText`, in `src/ui/spoken-text.ts`: it waits for 500 ms without a
   change.
+- **A change that the parent announces itself**, such as a swap in `xc-operations-tab`: it sets `quiet` on `xc-ratio`
+  and `xc-result-ratio` together with the new value. They then empty their live regions, and an error that comes with
+  the value is no alert. The region of the parent, with `role="status"`, is always in the page and only its content is
+  new each time: a region that is added together with its text is often not announced.
+- `xc-operations-tab` remembers the value that a swap has asked for, and compares it with `value` by identity to know
+  whether the swap is the last change. So the parent has to give back the same object.
 - `xc-stepper-field` and `xc-number-field` don't show their `error`, only mark the box: whoever uses the field shows the
   text. Where `xc-stepper-field` is narrow, `steppersBelow` puts the steppers under the box, as the denominator has
   them. For fields that stand together, the parent sets `--xc-digits` to the digits of the longest number; without it,
@@ -100,13 +106,13 @@ Rules:
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
-- Play buttons, steppers, the button that opens a row, Copy in an open candidate, Add ratio, Remove from chord, Undo,
-  Search settings, and the primes, Sort and Restore defaults in there prevent the default of `mousedown`. Otherwise
-  tapping one while typing takes the focus from the box, and the keyboard closes. The app then scrolls to the box, away
-  from what was tapped. Sort does so only while the focus is outside it. `xc-segmented` doesn't do it by itself: its
-  other users can replace the box that has the focus. Sort, and Play ratios in the settings, use `keepFocusInBox` from
-  `src/ui/keep-focus.ts`. `xc-chord-ratio` does it for all of its line, because the chord ratio in there can have the
-  focus, too: it scrolls with the arrow keys.
+- Play buttons, steppers, the swap button, the button that opens a row, Copy in an open candidate, Add ratio, Remove
+  from chord, Undo, Search settings, and the primes, Sort and Restore defaults in there prevent the default of
+  `mousedown`. Otherwise tapping one while typing takes the focus from the box, and the keyboard closes. The app then
+  scrolls to the box, away from what was tapped. Sort does so only while the focus is outside it. `xc-segmented` doesn't
+  do it by itself: its other users can replace the box that has the focus. Sort, and Play ratios in the settings, use
+  `keepFocusInBox` from `src/ui/keep-focus.ts`. `xc-chord-ratio` does it for all of its line, because the chord ratio in
+  there can have the focus, too: it scrolls with the arrow keys.
 
 ## Context
 
@@ -257,7 +263,7 @@ browser's top layer, so they work inside any component.
   has the focus again, and the sheet reopens.
 - While Enter is held, browsers press the focused button again and again. `xc-sheet` ignores the repeated keys, and every
   button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`. Play buttons
-  do it as well, or the sound starts and stops all the time.
+  do it as well, or the sound starts and stops all the time, and so does the swap button in `xc-operations-tab`.
 - A sheet always opens at the top. Browsers bring back the old scroll position of a dialog, so `show` resets it, after
   `showModal()`: a closed dialog can't be scrolled.
 - With `tall`, the sheet is as tall as the screen allows, whatever is in it, so that it doesn't jump while the user

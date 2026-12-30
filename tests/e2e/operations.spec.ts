@@ -21,6 +21,7 @@ const group = (page: Page, name: string) => page.getByRole('group', { name, exac
 const box = (page: Page, operand: string, name: string) => group(page, operand).getByRole('textbox', { name });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const operation = (page: Page, name: RegExp) => page.getByRole('radio', { name });
+const swapButton = (page: Page) => button(page, 'Swap the ratios');
 const result = (page: Page) => group(page, 'Result');
 const menuButton = (locator: Locator) => locator.getByRole('button', { name: 'Ratio menu' });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 1 });
@@ -88,6 +89,59 @@ test('in a low window, the arrow keys show the whole operation with its focus ri
   await expect(power).toHaveCSS('outline-style', 'solid');
   await expect.poll(() => isVisibleAbove(power, 220)).toBe(true);
 });
+
+test('the ratios are swapped while one is typed, and are there after a reload (OPS-4, SET-1)', async ({
+  page,
+  press,
+}) => {
+  await page.goto('./#/operations');
+  await press(operation(page, /^Divide/));
+  await press(box(page, 'Second ratio', 'Numerator'));
+  await page.keyboard.type('7/4');
+  const denominator = box(page, 'Second ratio', 'Denominator');
+  await expect(button(page, 'Play 6/7, −266.9 cents')).toBeVisible();
+
+  await press(swapButton(page));
+
+  await expect(button(page, 'Play 7/6, 266.9 cents')).toBeVisible();
+  await expect(denominator).toBeFocused(); // so the on-screen keyboard stays open
+  await expect(denominator).toHaveValue('2');
+
+  await page.waitForTimeout(400); // until it is saved
+  await page.reload();
+  await expect(button(page, 'Play 7/6, 266.9 cents')).toBeVisible();
+  await expect(box(page, 'First ratio', 'Numerator')).toHaveValue('7');
+});
+
+for (const [width, height] of [
+  [320, 640],
+  [390, 844],
+  [844, 390],
+  [1280, 800],
+] as const) {
+  test(`${width}×${height}: the swap button is level with the sizes, and takes no room from anything (OPS-4)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./#/operations');
+    await page.addStyleTag({ content: 'html { font-size: 135% }' });
+    await expect(swapButton(page)).toBeVisible();
+    await fontsLoaded(page);
+
+    const swap = (await swapButton(page).boundingBox())!;
+    const menu = (await menuButton(group(page, 'First ratio')).boundingBox())!;
+    const second = (await group(page, 'Second ratio').boundingBox())!;
+    expect(swap).toMatchObject({ width: 48, height: 44, y: menu.y });
+    expect(swap.x - menu.x - menu.width).toBeCloseTo(6);
+    expect(second.x - swap.x - swap.width).toBeCloseTo(6);
+
+    const top = async (text: string) => (await page.getByText(text).boundingBox())!.y; // the line under the operands
+    const before = await top('Multiplying adds the intervals.');
+    await operation(page, /^Power/).evaluate((radio: HTMLElement) => radio.click());
+    await expect(swapButton(page)).toBeHidden();
+    expect(await top('A power repeats the interval, downward if negative.')).toBe(before);
+  });
+}
 
 test('a ratio is sent to another tab, and Back returns to the source tab (RAT-7)', async ({ page, press }) => {
   await page.goto('./');
@@ -187,6 +241,25 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
 
       await closeKeyboard(page);
       await expect(page.getByText('A power repeats the interval, downward if negative.')).toBeVisible();
+    });
+  }
+
+  for (const [where, width, height, reported, isThere] of [
+    ['upright', 390, 844, 474, true],
+    ['on its side', 844, 390, 151, false],
+  ] as const) {
+    test(`the swap button is ${isThere ? 'there' : 'hidden'} ${where} (OPS-4)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('./#/operations');
+      await expect(swapButton(page)).toBeVisible();
+
+      await box(page, 'First ratio', 'Numerator').focus();
+      await openKeyboard(page, reported);
+
+      await expect(swapButton(page)).toHaveCount(isThere ? 1 : 0); // also for screen readers
+      if (isThere) {
+        await expect.poll(() => isVisibleAbove(swapButton(page), reported)).toBe(true);
+      }
     });
   }
 

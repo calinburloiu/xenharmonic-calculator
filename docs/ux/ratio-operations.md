@@ -1,13 +1,14 @@
 # Operations tab
 
-Covers `OPS-1` to `OPS-3`. The requirements call it Ratio Operations. The tab and its heading say **Operations**, which
+Covers `OPS-1` to `OPS-4`. The requirements call it Ratio Operations. The tab and its heading say **Operations**, which
 fits at 320 px.
 
 Tags: `xc-operations-tab`, `xc-ratio`, `xc-stepper-field` (exponent), `xc-result-ratio`.
 
 Sketches: [`operations`](sketches/operations.html), [`operations-typing`](sketches/operations-typing.html),
 [`operations-power`](sketches/operations-power.html), [`operations-large`](sketches/operations-large.html),
-[`operations-error`](sketches/operations-error.html).
+[`operations-error`](sketches/operations-error.html). The sketches with two ratios show the swap button, except in the
+layout where it is hidden.
 
 ## Layout
 
@@ -17,7 +18,7 @@ Sketches: [`operations`](sketches/operations.html), [`operations-typing`](sketch
 │ ┼┼┃┼┼ │  ÷   │ ┼┃┼┼┼ │
 │   2   │  xⁿ  │   4   │
 └─ − + ─┘      └─ − + ─┘
- ▶ 702.0¢  ⋮    ▶ 386.3¢  ⋮
+ ▶ 702.0¢  ⋮ [⇄] ▶ 386.3¢  ⋮
   Multiplying adds the intervals.
 =  15 / 8, read-only, full width
 ```
@@ -38,6 +39,20 @@ Sketches: [`operations`](sketches/operations.html), [`operations-typing`](sketch
 | `xⁿ` | `Power: repeat the interval` | `A power repeats the interval, downward if negative.` |
 
 They are a radio group. `×` and `÷` share the second ratio; the exponent is separate. Switching keeps both.
+
+## Swap
+
+`⇄` swaps the two ratios: `3/2 ÷ 5/4` becomes `5/4 ÷ 3/2`. It is in the column of the operations, level with the sizes
+of the ratios, 48×44 px, with the control colour. It is a button of its own, not a part of the radio group.
+
+- It is there for `×` and `÷`. For a power, its place stays empty and nothing moves.
+- The ratios change places exactly as typed, also when one is empty or invalid. The error moves with it. The operation
+  and the exponent stay.
+- It stops the sound of either ratio, and that of the result if the result changes.
+- Like the steppers, a tap leaves the focus in the box in use, so the on-screen keyboard stays open. With a hardware
+  keyboard or a screen reader, the focus stays on the button.
+- On a phone on its side with the [keyboard open](README.md#on-screen-keyboard) (under 300 px high), it is hidden, also
+  for screen readers: the operations need the room.
 
 ## Exponent
 
@@ -68,3 +83,13 @@ keyboard open, it is one 44 px row with `±` at the right, where the ratios are 
 
 Groups are labelled `First ratio`, `Operation`, `Second ratio` or `Exponent`, and `Result`. The result is a polite live
 region, updated 500 ms after the last change: `Result 15/8, 1088.3 cents`.
+
+The swap button is labelled `Swap the ratios` and comes after the operations and before the second ratio. A press is
+announced once, at once (`role="status"`), with the new first ratio and the result, or the text in its place:
+
+- `Swapped. First ratio: 5/4. Result 5/6, −315.6 cents.`
+- `Swapped. First ratio: 3/?, unfinished. Complete the first ratio.`
+
+Nothing else is announced for a swap: not the sizes of the ratios, not an error that moved, and not the result on its
+own. Long numbers are read by their length. The text is a new element each time, so that the same one is announced
+again, and it is emptied by the next other change.

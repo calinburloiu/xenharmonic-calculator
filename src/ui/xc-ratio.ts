@@ -15,7 +15,7 @@
  */
 
 import { consume } from '@lit/context';
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { speakRatio, speakSize } from '../core/format.ts';
@@ -155,6 +155,9 @@ export class XcRatio extends LitElement {
   /** The tabs that the menu offers to send the ratio to. */
   @property({ attribute: false }) targets: readonly TabId[] = [];
 
+  /** Whether nothing is announced for the change that brought the current value, because the parent does it. */
+  @property({ type: Boolean, attribute: 'quiet' }) isQuiet = false;
+
   @consume({ context: settingsContext, subscribe: true })
   @state()
   private _settings!: Settings;
@@ -171,6 +174,8 @@ export class XcRatio extends LitElement {
 
   /** The size, or nothing if the ratio isn't valid. */
   readonly #spoken = new SpokenText(this);
+  /** What is wrong with the ratio, if a quiet change brought it. It isn't an alert until something else is wrong. */
+  #quietError: string | undefined;
 
   #change(changed: Partial<RatioText>): void {
     emit(this, 'xc-change', { value: { ...this.value, ...changed } });
@@ -228,9 +233,27 @@ export class XcRatio extends LitElement {
     this._sizeButton?.play(event.detail.mode);
   };
 
-  override willUpdate(): void {
+  override willUpdate(changed: PropertyValues<this>): void {
     const parsed = parseRatioText(this.value);
-    this.#spoken.follow(parsed.ok ? speakSize(centsOf(parsed.value), this._settings.unit) : '');
+    const size = parsed.ok ? speakSize(centsOf(parsed.value), this._settings.unit) : '';
+    const error = parsed.ok ? undefined : ERRORS[parsed.error.error];
+    if (this.isQuiet && (changed.has('value') || changed.has('isQuiet'))) {
+      this.#spoken.skip(size);
+      this.#quietError = error;
+    } else {
+      this.#spoken.follow(size);
+      if (error !== this.#quietError) {
+        this.#quietError = undefined;
+      }
+    }
+  }
+
+  /** An alert is another element, so that it is announced after an error that wasn't one. */
+  #renderError(error: string): TemplateResult {
+    const content = html`<xc-icon name="warning"></xc-icon>${error}`;
+    return error === this.#quietError
+      ? html`<p class="error">${content}</p>`
+      : html`<p class="error" role="alert">${content}</p>`;
   }
 
   override render() {
@@ -268,7 +291,7 @@ export class XcRatio extends LitElement {
           ${
             parsed.ok
               ? html`<xc-size-button .cents=${cents!} name=${speakRatio(parsed.value)}></xc-size-button>`
-              : html`<p class="error" role="alert"><xc-icon name="warning"></xc-icon>${ERRORS[parsed.error.error]}</p>`
+              : this.#renderError(ERRORS[parsed.error.error])
           }
           <button
             type="button"

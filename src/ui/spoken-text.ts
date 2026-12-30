@@ -52,6 +52,13 @@ export class SpokenText implements ReactiveController {
     }
   }
 
+  /** Instead of `follow`, for a text that isn't said. Neither is one that still waits, and the live region gets empty. */
+  skip(text: string): void {
+    clearTimeout(this.#timer);
+    this.#latest = text;
+    this.#current = '';
+  }
+
   hostDisconnected(): void {
     clearTimeout(this.#timer);
   }

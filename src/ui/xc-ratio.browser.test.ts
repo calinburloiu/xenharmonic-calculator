@@ -333,6 +333,73 @@ describe('the size for screen readers (GEN-1)', () => {
     await ratio.updateComplete;
     expect(spoken(ratio)).toBe('');
   });
+
+  it('is not said for a quiet change, nor is what was to be said before it', async () => {
+    vi.useFakeTimers();
+    const { ratio } = await show('5/4');
+    const change = async (text: string, isQuiet: boolean) => {
+      Object.assign(ratio, { value: ratioText(text), isQuiet });
+      await ratio.updateComplete;
+    };
+    const wait = async (time: number) => {
+      await vi.advanceTimersByTimeAsync(time);
+      await ratio.updateComplete;
+    };
+    await change('6/4', false);
+    await wait(500);
+    expect(spoken(ratio)).toBe('702.0 cents');
+    await change('7/4', false);
+    await wait(100);
+
+    await change('9/8', true);
+    expect(spoken(ratio)).toBe('');
+    await wait(1000);
+    expect(spoken(ratio)).toBe('');
+
+    await change('9/8', false);
+    await wait(1000);
+    expect(spoken(ratio)).toBe('');
+    await change('6/4', false);
+    await wait(500);
+    expect(spoken(ratio)).toBe('702.0 cents');
+  });
+
+  it('is said in a new unit also after a quiet change', async () => {
+    vi.useFakeTimers();
+    const { ratio, chooseUnit } = await show('5/4');
+    Object.assign(ratio, { value: ratioText('3/2'), isQuiet: true });
+    await ratio.updateComplete;
+
+    chooseUnit({ kind: 'edo', edo: 12 });
+    await ratio.updateComplete;
+    await vi.advanceTimersByTimeAsync(500);
+    await ratio.updateComplete;
+
+    expect(spoken(ratio)).toBe('7 steps of 12-EDO, +2.0 cents');
+  });
+
+  it('is replaced by an error that is an alert, except after a quiet change', async () => {
+    const { ratio } = await show('5/4');
+    const alerts = () => page.getByRole('alert').elements();
+    const change = async (text: string, isQuiet: boolean) => {
+      Object.assign(ratio, { value: ratioText(text), isQuiet });
+      await ratio.updateComplete;
+    };
+
+    await change('3/', true);
+    await expect.element(page.getByText('Enter a number.').first()).toBeVisible();
+    expect(alerts()).toEqual([]);
+
+    await change('4/', false); // the same error, which was there before
+    expect(alerts()).toEqual([]);
+
+    await change('4/a', false);
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Use digits only.');
+
+    await change('4/3', false);
+    await change('4/', false);
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Enter a number.');
+  });
 });
 
 describe('the layout of xc-ratio', () => {

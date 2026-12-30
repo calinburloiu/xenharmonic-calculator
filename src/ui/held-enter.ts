@@ -15,8 +15,9 @@
  */
 
 /**
- * For the `keydown` of a play button, of a button that opens a sheet, and of the sheet. Browsers press a button again and
- * again while Enter is held, so the sound would start and stop, or the sheet open and close, with every repeat.
+ * For the `keydown` of a play button, of the swap button, of a button that opens a sheet, and of the sheet. Browsers press
+ * a button again and again while Enter is held, so the sound would start and stop, the ratios change places, or the sheet
+ * open and close, with every repeat.
  */
 export function ignoreHeldEnter(event: KeyboardEvent): void {
   if (event.key === 'Enter' && event.repeat) {
