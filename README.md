@@ -27,8 +27,8 @@ Good to know:
   In 31-EDO, `3/2` is `18\31 +5.2¢`: 18 steps, and 5.2 cents more.
 - **The `⋮` menu** of a ratio copies, pastes, normalizes, simplifies or inverts it, or sends it to another tab.
 - **The bar of a fraction is a ruler** of one octave, and the needle shows where the ratio is in it.
-- **The settings**, at the top right, have the note that sounds as `1/1`, and whether the notes of a ratio play together
-  (Harmonic) or one after the other (Melodic).
+- **The `☰` menu**, at the top right, has the settings: the note that sounds as `1/1`, and whether the notes of a ratio
+  play together (Harmonic) or one after the other (Melodic). It also has help, and the credits and licenses.
 
 The app keeps your settings and what you typed in each tab.
 
@@ -104,5 +104,4 @@ The [requirements](docs/requirements.md), the [architecture](docs/architecture/R
   first picture above. See [`data/xen-wiki/`](data/xen-wiki/README.md).
 - **Typeface**: [Archivo](https://fonts.google.com/specimen/Archivo), under the SIL Open Font License 1.1.
 - **Built with** [Lit](https://lit.dev/) and, for the iPhone, [Capacitor](https://capacitorjs.com/). The license
-  texts of all libraries in the app are in
-  [`licenses.html`](https://calinburloiu.github.io/xenharmonic-calculator/licenses.html), which is part of every build.
+  texts of all libraries are in the app: `☰` > **Credits and licenses**.

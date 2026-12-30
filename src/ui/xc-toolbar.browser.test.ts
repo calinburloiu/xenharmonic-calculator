@@ -70,7 +70,7 @@ describe('xc-toolbar', () => {
 
   describe.each([
     ['Interval size unit: Cents', 'xc-open-unit'],
-    ['Settings', 'xc-open-settings'],
+    ['Menu', 'xc-open-menu'],
   ])('the button "%s"', (name, type) => {
     const button = page.getByRole('button', { name, exact: true });
 

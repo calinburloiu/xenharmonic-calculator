@@ -250,19 +250,67 @@ describe('xc-app', () => {
     await expect.poll(() => back).toHaveBeenCalledTimes(1); // leaves the history entry of the sheet
   });
 
-  it('opens the settings, and the focus returns to their button', async () => {
-    vi.spyOn(history, 'back').mockReturnValue(); // see docs/architecture/tooling.md#tests
-    await start('from');
-    const button = page.getByRole('button', { name: 'Settings' });
+  it.each(['Settings', 'Help', 'About', 'Credits and licenses'])(
+    'opens "%s" in place of the menu and in its history entry, and the focus returns to the menu button',
+    async (name) => {
+      const back = vi.spyOn(history, 'back').mockReturnValue(); // see docs/architecture/tooling.md#tests
+      await start('from');
+      const pushState = vi.spyOn(history, 'pushState');
+      const button = page.getByRole('button', { name: 'Menu', exact: true });
+      await expect.element(button).toBeVisible();
+      const element = button.element() as HTMLElement;
+
+      element.click();
+      await expect.element(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+      (page.getByRole('button', { name }).element() as HTMLElement).click();
+
+      await expect.element(page.getByRole('dialog', { name })).toBeVisible();
+      await expect.element(page.getByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+      const close = page.getByRole('button', { name: 'Close' }).element() as HTMLElement;
+      expect(focusedElement()).toBe(close);
+      expect(pushState).toHaveBeenCalledTimes(1);
+      expect(back).not.toHaveBeenCalled();
+
+      close.click();
+
+      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+      expect(focusedElement()).toBe(element);
+      expect(back).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('ignores the second click of a double click on a row of the menu, but not a quick tap on Close', async () => {
+    const back = vi.spyOn(history, 'back').mockReturnValue(); // see docs/architecture/tooling.md#tests
+    const { app } = await start('from');
+    const button = page.getByRole('button', { name: 'Menu', exact: true });
     await expect.element(button).toBeVisible();
     const element = button.element() as HTMLElement;
-
     element.click();
-    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-    (page.getByRole('button', { name: 'Close' }).element() as HTMLElement).click();
+    const row = page.getByRole('button', { name: 'Credits and licenses' });
+    await expect.element(row).toBeVisible();
+    const middleOf = (target: HTMLElement) => {
+      const { x, y, width, height } = target.getBoundingClientRect();
+      return { clientX: x + width / 2, clientY: y + height / 2 };
+    };
+    const onRow = middleOf(row.element() as HTMLElement);
+    const onMenuButton = middleOf(element);
+    (row.element() as HTMLElement).click();
+    const dialog = app
+      .shadowRoot!.querySelector('xc-licenses-sheet')!
+      .shadowRoot!.querySelector('xc-sheet')!
+      .shadowRoot!.querySelector('dialog')!;
+    const click = (place: object) => {
+      const init = { bubbles: true, composed: true, detail: 1, ...place };
+      dialog.dispatchEvent(new MouseEvent('pointerdown', init));
+      dialog.dispatchEvent(new MouseEvent('click', init));
+    };
 
-    await expect.element(page.getByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
-    expect(focusedElement()).toBe(element);
+    click(onRow);
+    expect(dialog.open).toBe(true);
+
+    click(onMenuButton);
+    expect(dialog.open).toBe(false);
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it.each([

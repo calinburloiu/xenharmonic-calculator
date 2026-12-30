@@ -38,7 +38,7 @@ Checked together on 2026-12-28. Node 24.2 or newer (Capacitor 9 requires 24, and
 | `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates (an iPhone 17e) and starts if needed. It opens no window: for that, `open -a DeviceHub`, which replaces the Simulator app in Xcode 27. Its sidebar has only simulators that were added there or chosen in Xcode before: if `xc-qa` is missing, choose it once as the run destination in Xcode |
 | `npm run ios:test` | The Maestro flows on `xc-qa`, with the app that `ios:run` has installed. For one flow: `npm run ios:test -- <file>`. Results and screenshots are in `test-results/ios/` |
 
-The version in `package.json` is the one that the settings show under About.
+The version in `package.json` is the one that About shows, in the menu.
 
 ## TypeScript
 
@@ -195,6 +195,9 @@ the service worker `sw.js`. Both are configured in `vite.config.ts`. The native 
     is no problem.
   - Without a worker, as in the iPhone app, or where storage is refused, it doesn't reload.
   - A content security policy, if the site ever gets one, has to allow this script by its hash.
+- **The worker answers `licenses.html` with the app.** Older versions had this page, and a window that still runs one links
+  to it, also after the new version has taken over. The installed web app shows it in place of itself, where a 404 would
+  have no way back. `navigateFallback` can go once nobody has such a version anymore.
 - `public/sw-cache-errors.js` is a part of the worker. Without it, Firefox installs a version whose download broke off.
 - `tests/e2e/offline.spec.ts` tests all this with the site as it was built, on a server that can deploy, fail and go away
   (`tests/support/site.ts`). To try it by hand, also in the simulator's Safari: `npm run build`, then
@@ -233,15 +236,16 @@ plugin: it deletes the caches of the whole host, and reloads windows that are in
 
 ## Licenses of the libraries
 
-Both apps contain `licenses.html`, with the name, the copyright and the license text of everything of others that they
-ship. `licensesPlugin` in `vite.config.ts` makes it in each build, with `scripts/licenses.ts`, from the installed
-packages. About in the settings has a link to it: see [Toolbar](../ux/toolbar.md#settings).
+Both apps show the names, the copyrights and the license texts of everything of others that they ship, in the menu under
+[Credits and licenses](../ux/toolbar.md#credits-and-licenses). `licensesPlugin` in `vite.config.ts` collects them in each
+build, with `scripts/licenses.ts`, from the installed packages.
 
-- **It is a page of its own**, without a script or any other file, and not plain text, because the installed web app shows
-  it in place of itself, where only a link in the page leads back. The link is there only with
-  `display-mode: standalone`.
-- **The file is the same in both apps**, and says what only one of them has, because the link in the iPhone app opens
-  the one on the website. It has no dates, versions or paths: each change of it is a new version for all users.
+- **`xc-licenses-sheet` imports them from `virtual:licenses`**, a module that the plugin makes, so they are in the script
+  of the app, about 7 kB compressed. Never import a license file of a package, such as `lit/LICENSE?raw`: the check below
+  would take the text for the library itself. For the same reason, the name of the module doesn't start with the usual
+  `\0`.
+- **Each app has only those of what it contains**, the iPhone app also those of its Swift part. They have no dates,
+  versions or paths: each change of them is a new version for all users.
 - **`LIBRARIES` in `scripts/licenses.ts` lists what is shipped.** The build fails if it ships anything that isn't in the
   list, if something in the list is no longer shipped, or if a library has no license text. What is shipped comes from
   the build itself:

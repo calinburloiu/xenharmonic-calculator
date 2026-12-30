@@ -45,7 +45,7 @@ with the size stays.
 - Both ends always have a mark. Between them, in cents, are ticks for the harmonics 8 to 16 (`5/4` falls exactly on the
   tick of the 10th). In an EDO they are its steps, or none if they would be less than 4 px apart. This holds for every
   width and for rows.
-- What the ruler shows is explained in [Settings](toolbar.md#settings).
+- What the ruler shows is explained in [Help](toolbar.md#help).
 - Outside the octave the needle stays at the end and gets an arrowhead pointing outward.
 - An invalid ratio has no needle.
 - It is hidden from screen readers.

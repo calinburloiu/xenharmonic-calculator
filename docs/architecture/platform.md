@@ -72,9 +72,6 @@ export interface PlayerPort {
 
 A plain `<a href="https://…" target="_blank" rel="noreferrer">`. Capacitor opens it in the system browser. No plugin.
 
-The one to `licenses.html` differs: in the web app it is the page of the same build, in the iPhone app the one on the
-website. See [Licenses of the libraries](tooling.md#licenses-of-the-libraries).
-
 ## iOS project
 
 - Capacitor 9: Node 24, Xcode 27 and iOS 16 or newer. Dependencies come through Swift Package Manager; there is no

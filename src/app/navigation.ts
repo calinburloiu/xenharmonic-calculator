@@ -29,6 +29,8 @@ export class Navigation {
   readonly #store: Store;
   /** The one that is open, as long as its history entry is there. */
   #sheet: Sheet | undefined;
+  /** While one sheet closes and another opens in its history entry. */
+  #isReplacing = false;
 
   constructor(store: Store) {
     this.#store = store;
@@ -84,12 +86,22 @@ export class Navigation {
   /** Adds a history entry with the same address, so that Back closes the sheet. Only one sheet is open at a time. */
   sheetOpened(sheet: Sheet): void {
     this.#sheet = sheet;
-    history.pushState(null, '');
+    if (!this.#isReplacing) {
+      history.pushState(null, '');
+    }
+  }
+
+  /** Closes the open sheet. The one that `show` opens takes over its history entry. */
+  replaceSheet(show: () => void): void {
+    this.#isReplacing = true;
+    this.#sheet?.close();
+    show();
+    this.#isReplacing = false;
   }
 
   /** Call it however the sheet was closed. */
   sheetClosed(): void {
-    if (this.#sheet !== undefined) {
+    if (this.#sheet !== undefined && !this.#isReplacing) {
       this.#sheet = undefined;
       history.back();
     }

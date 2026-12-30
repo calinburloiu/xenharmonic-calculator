@@ -31,8 +31,13 @@ import type { XcFromTabChange } from '../ui/xc-from-tab.ts';
 import '../ui/xc-operations-tab.ts';
 import type { XcOperationsTabChange } from '../ui/xc-operations-tab.ts';
 import type { XcRatioSheetSend } from '../ui/xc-ratio-sheet.ts';
+import '../ui/xc-about-sheet.ts';
+import '../ui/xc-help-sheet.ts';
+import '../ui/xc-licenses-sheet.ts';
+import '../ui/xc-menu-sheet.ts';
+import type { MenuItem, XcMenuSheet, XcMenuSheetChoose } from '../ui/xc-menu-sheet.ts';
 import '../ui/xc-settings-sheet.ts';
-import type { XcSettingsSheet, XcSettingsSheetChange } from '../ui/xc-settings-sheet.ts';
+import type { XcSettingsSheetChange } from '../ui/xc-settings-sheet.ts';
 import type { XcSheet } from '../ui/xc-sheet.ts';
 import '../ui/xc-tab-bar.ts';
 import '../ui/xc-to-tab.ts';
@@ -45,6 +50,14 @@ import { Navigation } from './navigation.ts';
 import { showFocusOnTab } from './show-focus.ts';
 import type { Store } from './store.ts';
 import { watchVisibleArea, type VisibleArea } from './visible-area.ts';
+
+/** What each item of the menu opens. */
+const SHEET_OF = {
+  settings: 'xc-settings-sheet',
+  help: 'xc-help-sheet',
+  about: 'xc-about-sheet',
+  licenses: 'xc-licenses-sheet',
+} as const satisfies Record<MenuItem, string>;
 
 /** The shell of the app. Set `store` and `services` before adding it to the page. */
 @customElement('xc-app')
@@ -136,12 +149,13 @@ export class XcApp extends LitElement {
   private _isKeyboardOpen = false;
 
   @query('xc-unit-sheet') private readonly _unitSheet!: XcUnitSheet;
-  @query('xc-settings-sheet') private readonly _settingsSheet!: XcSettingsSheet;
+  @query('xc-menu-sheet') private readonly _menuSheet!: XcMenuSheet;
   /** Only while the tab is open. */
   @query('xc-chord-tab') private readonly _chordTab!: XcChordTab | null;
   @query('xc-toolbar') private readonly _toolbar!: XcToolbar;
 
   #navigation!: Navigation;
+  #menuButton!: HTMLElement;
   #disconnect: (() => void)[] = [];
 
   override connectedCallback(): void {
@@ -197,8 +211,16 @@ export class XcApp extends LitElement {
     this._unitSheet.show(event.composedPath()[0] as HTMLElement);
   };
 
-  readonly #onOpenSettings = (event: Event): void => {
-    this._settingsSheet.show(event.composedPath()[0] as HTMLElement);
+  readonly #onOpenMenu = (event: Event): void => {
+    this.#menuButton = event.composedPath()[0] as HTMLElement;
+    this._menuSheet.show(this.#menuButton);
+  };
+
+  /** The sheet takes the place of the menu, so the focus returns to the button of the menu. */
+  readonly #onChoose = (event: XcMenuSheetChoose): void => {
+    const place = (event.composedPath()[0] as HTMLElement).getBoundingClientRect();
+    const sheet = this.renderRoot.querySelector(SHEET_OF[event.detail.value])!;
+    this.#navigation.replaceSheet(() => sheet.show(this.#menuButton, place));
   };
 
   /** What sounds stops when the base note changes, whatever plays it: it would go on from the old one. */
@@ -268,16 +290,17 @@ export class XcApp extends LitElement {
         @xc-sheet-close=${this.#onSheetClose}
         @xc-send=${this.#onSend}
       >
-        <xc-toolbar
-          heading=${tabById(tab).name}
-          @xc-open-unit=${this.#onOpenUnit}
-          @xc-open-settings=${this.#onOpenSettings}
+        <xc-toolbar heading=${tabById(tab).name} @xc-open-unit=${this.#onOpenUnit} @xc-open-menu=${this.#onOpenMenu}
           >${tabBar}</xc-toolbar
         >
         <main>${this.#renderTab(tab)}</main>
         ${tabBar}
         <xc-unit-sheet .settings=${settings} @xc-change=${this.#onSettingsChange}></xc-unit-sheet>
+        <xc-menu-sheet @xc-choose=${this.#onChoose}></xc-menu-sheet>
         <xc-settings-sheet .settings=${settings} @xc-change=${this.#onSettingsChange}></xc-settings-sheet>
+        <xc-help-sheet></xc-help-sheet>
+        <xc-about-sheet></xc-about-sheet>
+        <xc-licenses-sheet></xc-licenses-sheet>
       </div>
     `;
   }

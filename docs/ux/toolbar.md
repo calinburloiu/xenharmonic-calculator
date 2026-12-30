@@ -2,12 +2,16 @@
 
 Covers `UNIT-1` to `UNIT-3`, `SND-2`, `SND-3`, `NAME-5`, `SET-1`.
 
-Tags: `xc-toolbar`, `xc-unit-sheet`, `xc-settings-sheet`.
+Tags: `xc-toolbar`, `xc-unit-sheet`, `xc-menu-sheet`, `xc-settings-sheet`, `xc-help-sheet`, `xc-about-sheet`,
+`xc-licenses-sheet`.
 
-Sketches: [`unit-picker`](sketches/unit-picker.html), [`settings`](sketches/settings.html).
+Sketches: [`unit-picker`](sketches/unit-picker.html), [`menu`](sketches/menu.html),
+[`settings`](sketches/settings.html), [`help`](sketches/help.html), [`about`](sketches/about.html),
+[`licenses`](sketches/licenses.html), with only the beginning of each license text.
 
-The toolbar has the tab's name, the unit button and the settings button (`Settings`). With two columns, the tabs replace
-the tab's name, and from 960 px the app's name is before them.
+The toolbar has the tab's name, the unit button and the menu button (`Menu`). With two columns, the tabs replace the
+tab's name, and from 1000 px the app's name is before them. The menu button is always completely visible, with every
+unit and text size.
 
 ## Interval size unit
 
@@ -23,6 +27,12 @@ sheet titled **Show interval sizes in**.
   eleventh replaces the one that was used least recently.
 - Choosing one applies it everywhere and closes the sheet. That's why they aren't a radio group: there the arrow keys
   choose at once.
+
+## Menu
+
+`☰`, at the right in every layout, opens a sheet titled **Menu** with the rows **Settings**, **Help**, **About** and
+**Credits and licenses**. Each opens a sheet in place of the menu, in the same history entry. However that is closed, the
+calculator is back, and the focus is on `☰`.
 
 ## Settings
 
@@ -48,28 +58,57 @@ field and the last valid value stays in use.
   the fields fit. Their names for screen readers stay. The A4 error stays in one line there, and with larger text it may
   begin farther to the left than its field.
 
-**The ruler** follows the settings:
+## Help
 
+A sheet titled **Help**. What the screen can explain itself stays on the screen:
+
+> **The ruler**
+>
 > The bar of a fraction is a ruler from 1/1 to 2/1, and the needle shows where the ratio is. In cents, the marks are the
-> harmonics 8 to 16. In an EDO, they are its steps.
+> harmonics 8 to 16. In an EDO, they are its steps, if there is room for them.
+>
+> If the ratio is outside this octave, the needle stays at the end and points outward.
+>
+> In the list of To Ratio, the middle of the ruler is the size you are looking for, and the needle shows how far off the
+> ratio is.
 
-**About**, at the end of the sheet:
+Below it, `User guide`, a link to [What it does](https://github.com/calinburloiu/xenharmonic-calculator#what-it-does) in
+the README.
 
+## About
+
+A sheet titled **About**:
+
+> **Xenharmonic Calculator**
+>
+> A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords.
+>
+> Version 1.0.0
+
+Below it, a link to the repository: `Source code`.
+
+## Credits and licenses
+
+A sheet titled **Credits and licenses**. The credits come first, because the license of the names asks for them
+(`NAME-5`):
+
+> **Interval names**
+>
 > Interval names come from the [Gallery of just intervals](https://en.xen.wiki/w/Gallery_of_just_intervals) by the
 > contributors of the Xenharmonic Wiki, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 > Changed: only ratios and names were kept.
 >
-> Version 1.0.0. The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open Font License
-> 1.1. The libraries that the app uses are under
-> [their own licenses](../architecture/tooling.md#licenses-of-the-libraries).
+> **Code, typeface and libraries**
+>
+> The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open Font License 1.1. The license
+> texts of the typeface and the libraries are below.
+>
+> **License texts**
 
-`their own licenses` opens `licenses.html`: in the web app, the page of the same build in a new tab, also offline; in the
-iPhone app, the page on the website in Safari. The web app installed on an iPhone shows the page in place of the
-calculator, without a way back. So there the page has a bar that stays at the top, with the link
-`Back to the calculator`. It opens the app again, with everything that was typed, but with the settings closed. The page
-has the colors of the app and the system's font.
-
-Below it, a link to the repository: `Source code`.
+Under the last heading, each text has the names of its libraries as a heading. It is 13 px, in the secondary colour,
+keeps its line breaks, and scrolls with the keyboard. The block is taller than the sheet, so of its focus ring only the
+parts beside the visible text can be seen. The texts are part of the app, so they are also there offline. Each app has
+those of the [libraries that it contains](../architecture/tooling.md#licenses-of-the-libraries).
 
 ## Accessibility
 
@@ -77,5 +116,8 @@ Below it, a link to the repository: `Source code`.
 | ------- | -------------- |
 | Unit button | `Interval size unit: 31-EDO`, `aria-haspopup="dialog"` |
 | Units | `list`, `Unit`, of buttons: `31-EDO, 3/2 is 18 steps of 31-EDO, +5.2 cents`, with `aria-pressed` |
+| Menu button | `Menu`, `aria-haspopup="dialog"` |
+| Menu | `list` of buttons, each with `aria-haspopup="dialog"` |
 | Settings | `radiogroup` `Base note as`, `radiogroup` `Play ratios`; the fields have their visible label |
+| License texts | `region` `License texts`, with `tabindex="0"`, so that the keyboard can scroll them |
 | Sheets | `role="dialog"`, labelled by their title, with `Close` |

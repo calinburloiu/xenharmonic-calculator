@@ -164,6 +164,27 @@ describe('xc-sheet (GEN-1)', () => {
     expect(dialog.open).toBe(isOpen);
   });
 
+  it('ignores the second click where it was opened from, if that is not the opener', async () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { sheet, opener, dialog } = await openSheet();
+    sheet.close();
+    const click = (x: number, y: number) => {
+      const place = { bubbles: true, composed: true, detail: 1, clientX: x, clientY: y };
+      dialog.dispatchEvent(new MouseEvent('pointerdown', place));
+      dialog.dispatchEvent(new MouseEvent('click', place));
+    };
+    const { left, top } = opener.getBoundingClientRect();
+
+    sheet.show(opener, new DOMRect(200, 300, 100, 48));
+    now.mockReturnValue(1300);
+    click(210, 310);
+    expect(dialog.open).toBe(true);
+
+    click(left + 2, top + 2);
+    expect(dialog.open).toBe(false);
+    expect(focusedElement()).toBe(opener);
+  });
+
   it('is not closed by the Enter that opened it, while that is held', async () => {
     await openSheet();
     const enter = { key: 'Enter', bubbles: true, composed: true, cancelable: true };

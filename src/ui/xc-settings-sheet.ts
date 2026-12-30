@@ -18,7 +18,6 @@ import { css, html, LitElement, type PropertyValues, type TemplateResult } from 
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { live } from 'lit/directives/live.js';
-import { version } from '../../package.json';
 import { formatFrequency } from '../core/format.ts';
 import { parseDecimalInRange } from '../core/input.ts';
 import { A4_RANGE, BASE_FREQUENCY_RANGE, OCTAVE_RANGE, type Range } from '../core/limits.ts';
@@ -27,8 +26,7 @@ import type { Settings } from '../core/state/app-state.ts';
 import { emit } from './emit.ts';
 import { keepFocusInBox } from './keep-focus.ts';
 import { PLAY_MODES } from './play-modes.ts';
-import { baseStyles, linkStyles, VERY_LOW } from './styles.ts';
-import './xc-icon.ts';
+import { baseStyles, sectionStyles, VERY_LOW } from './styles.ts';
 import './xc-segmented.ts';
 import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
 import './xc-sheet.ts';
@@ -54,28 +52,15 @@ const MODES: readonly SegmentedOption[] = PLAY_MODES.map(({ name, mode }) => ({
   content: name,
 }));
 
-/** The page of this build, also offline. The iPhone app can't open its own in the browser, so it has the website's. */
-const LICENSES =
-  import.meta.env.MODE === 'native'
-    ? 'https://calinburloiu.github.io/xenharmonic-calculator/licenses.html'
-    : `${import.meta.env.BASE_URL}licenses.html`;
-
 const OCTAVES = Array.from({ length: OCTAVE_RANGE.max - OCTAVE_RANGE.min + 1 }, (_, i) => OCTAVE_RANGE.min + i);
 
-/** The settings. At their end is what the app has to say about itself, with the credits that the names need (NAME-5). */
+/** The settings. */
 @customElement('xc-settings-sheet')
 export class XcSettingsSheet extends LitElement {
   static override styles = [
     baseStyles,
-    linkStyles,
+    sectionStyles,
     css`
-      section {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        justify-items: start;
-        gap: 8px;
-      }
-
       xc-segmented,
       xc-text-field,
       .note {
@@ -155,21 +140,6 @@ export class XcSettingsSheet extends LitElement {
             0 0;
         }
       }
-
-      h3,
-      p {
-        margin: 0;
-      }
-
-      h3 {
-        font-size: var(--xc-text-m);
-        font-weight: 600;
-      }
-
-      .outcome,
-      .version {
-        color: var(--xc-ink-2);
-      }
     `,
   ];
 
@@ -181,10 +151,10 @@ export class XcSettingsSheet extends LitElement {
   @query('xc-sheet') private readonly _sheet!: XcSheet;
 
   /** What was wrong the last time is forgotten. */
-  show(opener: HTMLElement): void {
+  show(opener: HTMLElement, place?: DOMRect): void {
     const { a4, frequency } = this.settings.baseNote;
     this._texts = { a4: String(a4), frequency: String(frequency) };
-    this._sheet.show(opener);
+    this._sheet.show(opener, place);
   }
 
   close(): void {
@@ -276,7 +246,7 @@ export class XcSettingsSheet extends LitElement {
         </div>
         ${this.#renderNumber('a4', 'A4 in Hz')}
       </div>
-      <p class="outcome">${note}${octave} is ${formatFrequency(frequency)}${isTooLow ? ', too low to play.' : '.'}</p>
+      <p class="secondary">${note}${octave} is ${formatFrequency(frequency)}${isTooLow ? ', too low to play.' : '.'}</p>
     `;
   }
 
@@ -305,38 +275,6 @@ export class XcSettingsSheet extends LitElement {
             @mousedown=${keepFocusInBox}
             @xc-change=${this.#onModeChange}
           ></xc-segmented>
-        </section>
-        <section>
-          <h3>The ruler</h3>
-          <p>
-            The bar of a fraction is a ruler from 1/1 to 2/1, and the needle shows where the ratio is. In cents, the
-            marks are the harmonics 8 to 16. In an EDO, they are its steps.
-          </p>
-        </section>
-        <section>
-          <h3>About</h3>
-          <p>
-            Interval names come from the
-            <a href="https://en.xen.wiki/w/Gallery_of_just_intervals" target="_blank" rel="noreferrer"
-              >Gallery of just intervals</a
-            >
-            by the contributors of the Xenharmonic Wiki, under
-            <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer"
-              >CC BY-NC-SA 4.0</a
-            >. Changed: only ratios and names were kept.
-          </p>
-          <p class="version">
-            Version ${version}. The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open
-            Font License 1.1. The libraries that the app uses are under
-            <a href=${LICENSES} target="_blank" rel="noreferrer">their own licenses</a>.
-          </p>
-          <a
-            class="external"
-            href="https://github.com/calinburloiu/xenharmonic-calculator"
-            target="_blank"
-            rel="noreferrer"
-            >Source code<xc-icon name="external"></xc-icon
-          ></a>
         </section>
       </xc-sheet>
     `;

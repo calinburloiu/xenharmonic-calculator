@@ -16,7 +16,7 @@
 
 import type { Page } from '@playwright/test';
 import { widenAccidentals } from '../support/wide-accidentals.ts';
-import { expect, fontsLoaded, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
+import { expect, fontsLoaded, isVisibleAbove, openFromMenu, openKeyboard, storeState, test } from './fixtures.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
@@ -57,7 +57,6 @@ test('the base note and the play mode are heard at once, and kept (SND-2, SND-3,
     return notes;
   };
   const close = async () => {
-    await page.waitForTimeout(500); // on a short phone, Close is where Settings was: see DoubleClickGuard
     await press(button(page, 'Close'));
     await expect(page.getByRole('dialog')).toBeHidden();
   };
@@ -67,7 +66,7 @@ test('the base note and the play mode are heard at once, and kept (SND-2, SND-3,
     [392.44, 0.6],
   ]);
 
-  await press(button(page, 'Settings'));
+  await openFromMenu(page, press, 'Settings');
   await page.getByRole('combobox', { name: 'Note' }).selectOption('A');
   await page.getByRole('combobox', { name: 'Octave' }).selectOption('3');
   await field(page, 'A4 in Hz').fill('432');
@@ -83,7 +82,7 @@ test('the base note and the play mode are heard at once, and kept (SND-2, SND-3,
   await page.reload();
   expect(await play()).toEqual(chosen);
 
-  await press(button(page, 'Settings'));
+  await openFromMenu(page, press, 'Settings');
   await expect(radio(page, 'Harmonic')).toBeChecked();
   await press(radio(page, 'Frequency'));
   await field(page, 'Frequency in Hz').fill('100');
@@ -109,7 +108,7 @@ test('whoever used the app before the play mode could be chosen gets Melodic, an
 
   await expect(button(page, 'Interval size unit: 53-EDO')).toBeVisible();
   await expect(button(page, '7/4')).toBeVisible();
-  await press(button(page, 'Settings'));
+  await openFromMenu(page, press, 'Settings');
   await expect(radio(page, 'Melodic')).toBeChecked();
 });
 
@@ -133,7 +132,7 @@ for (const [where, width, height, reported, hasRoomForLabel] of [
         await page.setViewportSize({ width, height });
         await page.goto('./');
         await page.addStyleTag({ content: `html { font-size: ${textSize}% }` });
-        await press(button(page, 'Settings'));
+        await openFromMenu(page, press, 'Settings');
         await press(radio(page, kind));
         if (kind === 'Note') {
           await page.getByRole('combobox', { name: 'Note' }).evaluate(widenAccidentals);
@@ -167,7 +166,7 @@ for (const reported of [280, 250]) {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto('./');
       await page.addStyleTag({ content: `html { font-size: ${textSize}% }` });
-      await press(button(page, 'Settings'));
+      await openFromMenu(page, press, 'Settings');
       await field(page, 'A4 in Hz').focus();
       await page.getByRole('combobox', { name: 'Note' }).evaluate(widenAccidentals);
       await openKeyboard(page, reported);

@@ -5,7 +5,7 @@ import type { Plugin } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
-import { checkLibraries, LIBRARIES, libraryOf, licensesPage, type Part } from './scripts/licenses.ts';
+import { checkLibraries, LIBRARIES, libraryOf, licenseTexts, type Part } from './scripts/licenses.ts';
 
 const BASE = '/xenharmonic-calculator/';
 
@@ -36,7 +36,10 @@ const SERVICE_WORKER: VitePWAOptions['workbox'] = {
   importScripts: ['sw-cache-errors.js'],
   globPatterns: ['**/*.{js,css,html,woff2,json,svg,png}'],
   globIgnores: ['sw*.js'], // the worker itself
-  navigateFallback: null, // the app has only one address
+  // The app has only one address. Older versions had a page for the license texts, too, and a window that still runs one
+  // links to it. The installed app shows it in place of itself: without this, that is a 404 without a way back
+  navigateFallback: 'index.html',
+  navigateFallbackAllowlist: [/\/licenses\.html$/],
   inlineWorkboxRuntime: true,
   sourcemap: true, // only for `licensesPlugin`, which deletes it
   manifestTransforms: [
@@ -71,13 +74,16 @@ const previewWithoutWorker: Plugin = {
   },
 };
 
+/** Without the usual `\0` before it: `libraryOf` would take the module for one that a build tool has added. */
+const LICENSES_MODULE = 'virtual:licenses';
+
 /**
- * Adds licenses.html, and fails if the build has a library that isn't in there. See
+ * Gives the app the license texts of what it contains, and fails if it contains a library that isn't in the list. See
  * docs/architecture/tooling.md#licenses-of-the-libraries.
  */
-function licensesPlugin(part: Part): Plugin {
-  const page = () => licensesPage(LIBRARIES, join(import.meta.dirname, 'node_modules'));
+function licensesPlugin(part: Exclude<Part, 'swift'>): Plugin {
   const shipped = new Set<string>();
+  let failed = false;
   const add = (id: string) => {
     const library = libraryOf(id);
     if (library !== undefined) {
@@ -86,11 +92,13 @@ function licensesPlugin(part: Part): Plugin {
   };
   return {
     name: 'licenses',
-    configureServer(server) {
-      server.middlewares.use(`${BASE}licenses.html`, (_, response) => {
-        response.setHeader('Content-Type', 'text/html; charset=utf-8');
-        response.end(page());
-      });
+    resolveId: (id) => (id === LICENSES_MODULE ? id : undefined),
+    load(id) {
+      if (id !== LICENSES_MODULE) {
+        return undefined;
+      }
+      const texts = licenseTexts(part, LIBRARIES, join(import.meta.dirname, 'node_modules'));
+      return `export const LICENSE_TEXTS = ${JSON.stringify(texts)};`;
     },
     transform: {
       order: 'pre',
@@ -102,17 +110,19 @@ function licensesPlugin(part: Part): Plugin {
         }
       },
     },
+    buildEnd(error) {
+      failed = error !== undefined; // `closeBundle` runs also then, but isn't always given the error
+    },
     generateBundle(_, bundle) {
       for (const file of Object.values(bundle)) {
         (file.type === 'chunk' ? Object.keys(file.modules) : file.originalFileNames).forEach(add);
       }
-      this.emitFile({ type: 'asset', fileName: 'licenses.html', source: page() });
     },
     closeBundle: {
       order: 'post', // after the service worker is written
       sequential: true,
       handler(error) {
-        if (error) {
+        if (error || failed) {
           return;
         }
         if (part === 'web') {

@@ -11,10 +11,12 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | Tag | What it is | Properties | Events |
 | --- | ---------- | ---------- | ------ |
 | `xc-app` | Shell: owns the store, contexts, tabs, sheets' history, visible area | | |
-| `xc-toolbar` | Tab name, unit button, settings button, and a slot for the tabs. Method `focusHeading()` | `heading` | `xc-open-unit`, `xc-open-settings` |
+| `xc-toolbar` | Tab name, unit button, menu button, and a slot for the tabs. Method `focusHeading()` | `heading` | `xc-open-unit`, `xc-open-menu` |
 | `xc-tab-bar` | Links to the four tabs: at the bottom, or in the toolbar where the app is wide | `current: TabId` | none, they are links |
 | `xc-unit-sheet` | Interval size unit. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
-| `xc-settings-sheet` | Base note, play mode, the ruler, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
+| `xc-menu-sheet` | The menu of the app. Methods `show(opener)`, `close()` | | `xc-choose` `{ value: MenuItem }` |
+| `xc-settings-sheet` | Base note, play mode. Methods `show(opener, place?)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
+| `xc-help-sheet`, `xc-about-sheet`, `xc-licenses-sheet` | Texts and links. Methods as above | | |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs. `xc-chord-tab` has the method `showLast()`, for a ratio that was sent to it | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]`, `quiet` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open. A slot `lead` for a button at the left of the size, hidden in that line | `ratio?: Ratio`, `moved?: Move`: how it was brought inside the octave, `missing`: the text without one, `label`, `targets: TabId[]`, `quiet` | |
@@ -33,7 +35,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-name-search-sheet` | Find an interval by its name, its ratio, a number or a prime factor. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }`, `xc-restore` when Restore defaults is pressed, also if nothing changes |
 | `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, and on a small phone on its side, one line that also has `+` (Add ratio) | `ratios: RatioText[]`, which may be unfinished | `xc-add` |
-| `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading`, `tall` | `xc-sheet-open`, `xc-sheet-close` |
+| `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener, place?)`, `close()` | `heading`, `tall` | `xc-sheet-open`, `xc-sheet-close` |
 | `xc-icon` | Inline SVG | `name` | |
 
 Rules:
@@ -45,8 +47,9 @@ Rules:
   `xc-search-settings` keep the text of each field as typed, valid or not. They replace it only when the number changes
   from outside to another value than the text has, when the sheet is shown again, and on Restore defaults. Showing
   `String(number)` for a valid text would turn `15.05` into `155` while it is typed.
-- `xc-open-unit` and `xc-open-settings` are fired by the button itself, so `event.composedPath()[0]` is the `opener` of
-  the sheet. So are `xc-toggle`, `xc-restore` and `xc-add`, because the tab needs the place of the button.
+- `xc-open-unit` and `xc-open-menu` are fired by the button itself, so `event.composedPath()[0]` is the `opener` of the
+  sheet. `xc-choose` is fired by the row of the menu, because the next sheet needs its place. `xc-toggle`, `xc-restore`
+  and `xc-add` are, too, because the tab needs the place of the button.
 - A listener must read `event.detail` where it is attached. Because the events are composed, a component that handles a
   child's `xc-change` calls `stopPropagation()` and dispatches its own.
 - `xc-send` is not stopped by anyone: `xc-app` handles it, and closes the sheet, because the history depends on the
@@ -258,6 +261,7 @@ tab, the stored tab opens. Last comes the [service worker](tooling.md#pwa).
   | `xc-sheet-open` | Remembers `event.composedPath()[0]`, the `xc-sheet`; pushes the entry |
   | `popstate` | Forgets the sheet, then calls its `close()` |
   | `xc-sheet-close` | If a sheet is still remembered: forgets it and calls `history.back()`, so that no dead entry stays |
+  | `xc-choose` | `Navigation.replaceSheet` closes the menu and shows the next sheet in one step. That one takes over the entry, so Back leads to the calculator, and an update finds no moment without a sheet |
   | `xc-send` | Forgets the sheet and calls its `close()`; replaces the entry with the target tab, so Back returns to the source tab. `replaceState` fires no event, so it sets the tab in the same step |
   | `xc-send` to the current tab (Operations) | Only closes the sheet |
 
@@ -276,7 +280,8 @@ browser's top layer, so they work inside any component.
 - So a tap outside has the dialog itself as its target. Check `pointerdown` as well as `click`: when text is selected
   with the mouse and the button is released outside, the target of the `click` is also the dialog.
 - The second click of a double click on `opener` lands where the sheet is now, so `xc-sheet` has a `DoubleClickGuard`
-  (see [Components](#components)). A tap outside works at once.
+  (see [Components](#components)). A tap outside works at once. A sheet that the menu opens gets the menu button as its
+  `opener`, for the focus, and the place of the pressed row as `place`, for the guard.
 - On closing, focus `opener`. The dialog's own return of the focus isn't enough: WebKit doesn't focus a button when it
   is tapped.
 - `close()` returns the focus and fires `xc-sheet-close` before it returns, and doesn't wait for the `close` event of the
@@ -435,7 +440,8 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `toggleStyles` (a button that is on or off), `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of
+  `toggleStyles` (a button that is on or off), `listStyles` (a list of buttons in a sheet), `linkStyles` (links in the
+  content), `sectionStyles` (the sections of a sheet, with their headings), `tabStyles` (the scroller of
   a tab), `columnStyles` (the two columns of From Ratio and To Ratio), `numberBoxStyles` (the large box of a number),
   `errorStyles` (what is wrong with a number, on the line of its size), `VISUALLY_HIDDEN` (what only screen readers
   get), and `WIDE`, `LOW`, `ONE_LINE`, `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the

@@ -16,7 +16,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, fontsLoaded, test } from './fixtures.ts';
+import { expect, fontsLoaded, openFromMenu, test } from './fixtures.ts';
 
 const DATA = join(import.meta.dirname, '../../data/xen-wiki/interval-names.json');
 const BUILD = join(import.meta.dirname, '../../dist/web');
@@ -63,9 +63,8 @@ test('the app credits the wiki, links to the license, and says that the data was
   press,
 }) => {
   await page.goto('./');
-  await press(page.getByRole('button', { name: 'Settings' }));
+  await openFromMenu(page, press, 'Credits and licenses');
 
-  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
   await expect(page.getByText(/^\s*Interval names come from/)).toHaveText(
     'Interval names come from the Gallery of just intervals by the contributors of the Xenharmonic Wiki, under ' +
       'CC BY-NC-SA 4.0. Changed: only ratios and names were kept.',
@@ -73,7 +72,6 @@ test('the app credits the wiki, links to the license, and says that the data was
   for (const [name, href] of [
     ['Gallery of just intervals', 'https://en.xen.wiki/w/Gallery_of_just_intervals'],
     ['CC BY-NC-SA 4.0', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'],
-    ['Source code', 'https://github.com/calinburloiu/xenharmonic-calculator'],
   ] as const) {
     const link = page.getByRole('link', { name, exact: true });
     await link.scrollIntoViewIfNeeded();

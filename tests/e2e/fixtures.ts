@@ -14,9 +14,9 @@
  *    limitations under the License.
  */
 
-import { test as base, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
-export { expect } from '@playwright/test';
+export { expect };
 
 /**
  * `press` taps on a phone and clicks on desktop, as a user does. Whatever a test plays goes on until something stops it:
@@ -100,13 +100,15 @@ export async function isVisibleAbove(locator: Locator, height: number): Promise<
   return isInside && y >= -1 && y + own <= height + 1;
 }
 
-/** Playwright can't install the app. This turns on what the styles of the page have only for the installed one. */
-export async function styleAsInstalled(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    for (const rule of [...document.styleSheets].flatMap(({ cssRules }) => [...cssRules])) {
-      if (rule instanceof CSSMediaRule && rule.media.mediaText === '(display-mode: standalone)') {
-        rule.media.mediaText = 'all';
-      }
-    }
-  });
+/** Opens an item of the menu in the toolbar. */
+export async function openFromMenu(
+  page: Page,
+  press: (locator: Locator) => Promise<void>,
+  item: 'Settings' | 'Help' | 'About' | 'Credits and licenses',
+): Promise<void> {
+  for (const name of ['Menu', item]) {
+    await press(page.getByRole('button', { name, exact: true }));
+  }
+  await expect(page.getByRole('dialog', { name: item })).toBeVisible();
+  await page.waitForTimeout(500); // until then, the sheet ignores a tap where the item was: see DoubleClickGuard
 }

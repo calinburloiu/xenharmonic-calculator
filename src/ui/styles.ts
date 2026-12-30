@@ -108,6 +108,30 @@ export const linkStyles = css`
   }
 `;
 
+/** The sections of a sheet, each with a heading above its content. */
+export const sectionStyles = css`
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 8px;
+  }
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h3 {
+    font-size: var(--xc-text-m);
+    font-weight: 600;
+  }
+
+  .secondary {
+    color: var(--xc-ink-2);
+  }
+`;
+
 /** Sizes of the app, for `@container app`: see "Layout" in docs/ux/README.md. */
 export const WIDE = css`((width >= 840px) or ((width >= 640px) and (height < 440px)))`;
 export const LOW = css`(height < 440px)`;
