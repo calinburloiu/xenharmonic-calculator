@@ -16,27 +16,28 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeViewport } from '../../tests/support/fake-viewport.ts';
-import { watchVisibleArea, type VisibleArea } from './visible-area.ts';
+import { VisibleAreaWatch, type VisibleArea } from './visible-area.ts';
 
-let stop: (() => void) | undefined;
+let watch: VisibleAreaWatch | undefined;
 
 afterEach(() => {
-  stop?.();
+  watch?.stop();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 function setUp() {
   const viewport = fakeViewport();
   const onChange = vi.fn<(area: VisibleArea) => void>();
-  stop = watchVisibleArea(onChange);
-  return { viewport, onChange, pageHeight: document.documentElement.clientHeight };
+  watch = new VisibleAreaWatch(onChange);
+  return { watch, viewport, onChange, pageHeight: document.documentElement.clientHeight };
 }
 
 function setPageHeight(height: number): void {
   vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(height);
 }
 
-describe('watchVisibleArea (PLT-5)', () => {
+describe('VisibleAreaWatch (PLT-5)', () => {
   it('reports all of the page at first', () => {
     const { onChange, pageHeight } = setUp();
 
@@ -69,7 +70,7 @@ describe('watchVisibleArea (PLT-5)', () => {
 
     viewport.resize(9);
 
-    expect(onChange).toHaveBeenLastCalledWith({ height: 56, isKeyboardOpen: true });
+    expect(onChange).toHaveBeenLastCalledWith({ height: 50, isKeyboardOpen: true });
   });
 
   it("doesn't take a lower window for a keyboard", () => {
@@ -137,11 +138,99 @@ describe('watchVisibleArea (PLT-5)', () => {
   });
 
   it('can be stopped', () => {
-    const { viewport, onChange } = setUp();
+    const { watch, viewport, onChange } = setUp();
 
-    stop?.();
+    watch.stop();
     viewport.resize(100);
     window.dispatchEvent(new Event('resize'));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('VisibleAreaWatch.keyboardCloses (PLT-5)', () => {
+  /** The keyboard is open, and the box has just lost the focus: Safari reports that only once the keyboard is closed. */
+  function setUpClosing() {
+    vi.useFakeTimers();
+    const all = setUp();
+    const keyboardOpen = { height: all.pageHeight - 370, isKeyboardOpen: true };
+    const keyboardClosed = { height: all.pageHeight, isKeyboardOpen: false };
+    all.viewport.resize(keyboardOpen.height);
+    all.onChange.mockClear();
+    all.watch.keyboardCloses();
+    return { ...all, keyboardOpen, keyboardClosed };
+  }
+
+  it('reports the closed keyboard at once, and not again when the browser does', () => {
+    const { viewport, onChange, pageHeight, keyboardClosed } = setUpClosing();
+    expect(onChange.mock.calls).toEqual([[keyboardClosed]]);
+
+    viewport.scroll();
+    viewport.resize(pageHeight);
+    vi.runAllTimers();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows the browser again after its next change', () => {
+    const { viewport, onChange, pageHeight, keyboardOpen } = setUpClosing();
+    viewport.resize(pageHeight);
+
+    viewport.resize(keyboardOpen.height);
+
+    expect(onChange).toHaveBeenLastCalledWith(keyboardOpen);
+  });
+
+  it('believes the browser if the keyboard is still open after a second', () => {
+    const { onChange, keyboardOpen, keyboardClosed } = setUpClosing();
+
+    vi.advanceTimersByTime(999);
+    expect(onChange).toHaveBeenLastCalledWith(keyboardClosed);
+
+    vi.advanceTimersByTime(1);
+    expect(onChange).toHaveBeenLastCalledWith(keyboardOpen);
+  });
+
+  it('believes the browser at once if the keyboard stays', () => {
+    const { watch, onChange, keyboardOpen, keyboardClosed } = setUpClosing();
+
+    watch.keyboardStays();
+
+    expect(onChange.mock.calls).toEqual([[keyboardClosed], [keyboardOpen]]);
+  });
+
+  it('counts the second from the last call', () => {
+    const { watch, onChange, keyboardClosed } = setUpClosing();
+
+    vi.advanceTimersByTime(600);
+    watch.keyboardCloses();
+    vi.advanceTimersByTime(600);
+
+    expect(onChange.mock.calls).toEqual([[keyboardClosed]]);
+  });
+
+  it('counts a low bar as gone, too, which iOS shows with a hardware keyboard', () => {
+    const { watch, viewport, onChange, pageHeight } = setUp();
+    viewport.resize(pageHeight - 60);
+
+    watch.keyboardCloses();
+
+    expect(onChange).toHaveBeenLastCalledWith({ height: pageHeight, isKeyboardOpen: false });
+  });
+
+  it('changes nothing if the keyboard is closed', () => {
+    const { watch, onChange } = setUp();
+
+    watch.keyboardCloses();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports nothing more after it was stopped', () => {
+    const { watch, onChange } = setUpClosing();
+
+    watch.stop();
+    vi.runAllTimers();
 
     expect(onChange).toHaveBeenCalledTimes(1);
   });

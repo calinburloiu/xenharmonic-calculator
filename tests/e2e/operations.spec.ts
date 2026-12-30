@@ -288,7 +288,7 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
     ['small phone on its side', 568, 320, 120, true],
   ] as const) {
     test(`${where}: the box in use stays visible${hasRoomForResult ? ', and the result' : ''}`, async ({ page }) => {
-      const visible = Math.max(reported, 56);
+      const visible = Math.max(reported, 50);
       const size = result(page).getByRole('button', { name: /^Play/ });
       await page.setViewportSize({ width, height });
       await page.goto('./#/operations');

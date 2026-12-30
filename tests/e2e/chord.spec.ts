@@ -456,7 +456,7 @@ for (const [where, width, height, reported] of [
     page,
     press,
   }) => {
-    const visible = Math.max(reported, 56);
+    const visible = Math.max(reported, 50);
     await page.setViewportSize({ width, height });
     await storeState(page, { chord: harmonics(8) });
     await page.goto('./#/chord');

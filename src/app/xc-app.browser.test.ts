@@ -450,6 +450,51 @@ describe('xc-app with the on-screen keyboard (PLT-5)', () => {
     expect(safeBottom()).toBe('0px');
   });
 
+  /** As in Safari, which reports for 0.4 s after the box has lost the focus that the keyboard is still open. */
+  async function startTyping() {
+    const viewport = fakeViewport();
+    const { app } = await start('from');
+    const box = page.getByRole('textbox', { name: 'Numerator' });
+    await expect.element(box).toBeVisible();
+    (box.element() as HTMLElement).focus();
+    viewport.resize(200);
+    await app.updateComplete;
+    const openSheet = () =>
+      (page.getByRole('button', { name: 'Interval size unit: Cents' }).element() as HTMLElement).click();
+    return { app, openSheet };
+  }
+
+  it('gives a sheet its final place at once, while the keyboard closes', async () => {
+    const { app, openSheet } = await startTyping();
+
+    openSheet();
+    await Promise.resolve();
+
+    expect(app.offsetHeight).toBe(document.documentElement.clientHeight);
+  });
+
+  it('keeps a sheet above the keyboard if a box in it gets the focus at once', async () => {
+    const { app, openSheet } = await startTyping();
+
+    openSheet();
+    (page.getByRole('textbox', { name: 'Another EDO' }).element() as HTMLElement).focus();
+    await Promise.resolve();
+
+    expect(app.offsetHeight).toBe(200);
+  });
+
+  it('moves a sheet above the keyboard as soon as a box in it gets the focus, while the keyboard closes', async () => {
+    const { app, openSheet } = await startTyping();
+    openSheet();
+    await Promise.resolve();
+    expect(app.offsetHeight).toBe(document.documentElement.clientHeight);
+
+    // The focus moves within the sheet, and the keyboard stays, so the browser reports nothing
+    (page.getByRole('textbox', { name: 'Another EDO' }).element() as HTMLElement).focus();
+
+    expect(app.offsetHeight).toBe(200);
+  });
+
   it('stops following the visible area when it is removed', async () => {
     const viewport = fakeViewport();
     const { app } = await start('from');

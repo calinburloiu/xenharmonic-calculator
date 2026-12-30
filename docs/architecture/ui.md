@@ -309,7 +309,8 @@ browser's top layer, so they work inside any component.
   iOS doesn't open the keyboard. It has rows only while it is open, because an empty field lists every interval.
   `content-visibility: auto` would draw them faster, but their heights then change while the list scrolls.
 - The dialog also covers the part of the window behind the keyboard. Only its grid row, in which the sheet stands, is
-  `--xc-visible-height` high, so the sheet ends above the keyboard.
+  `--xc-visible-height` high, so the sheet ends above the keyboard. The row is at least 56 px high, for a box with the
+  space around it.
 
 ## Layout and scrolling
 
@@ -380,12 +381,21 @@ browser's top layer, so they work inside any component.
 `src/app/visible-area.ts` listens to `resize` and `scroll` of `visualViewport`, and to `resize` of the window:
 
 - `--xc-visible-height` on `xc-app` is `visualViewport.height × scale`. With the scale, pinch zoom doesn't change it. It
-  is at least 56 px, enough for one box: Safari can report 9 px where about 50 can be seen.
+  is at least 50 px, enough for one box: Safari can report 9 px where 52 can be seen. With the keyboard for text, only 42
+  can be seen, but the box of the name search ends at 50.
 - The keyboard is open if `document.documentElement.clientHeight` is more than 150 px larger than that. The keyboard
   covers the page without changing its layout height, while a lower browser window changes both. So this needs no
   history, and it holds after turning the phone.
 - Components get it from `keyboardContext`. The attribute `data-keyboard` on `xc-app` is only for its own styles:
   selectors in a nested shadow root can't see it, and `:host-context()` works only in Chromium.
+- **A sheet that opens while the user types** takes the focus from the box, but Safari reports for 0.45 s more that the
+  keyboard is open. The sheet would stand above the keyboard for that time and then drop under the finger. So `xc-app`
+  calls `keyboardCloses()`, and all of the page counts as visible until the next change. It doesn't if the sheet has
+  moved the focus to its own box, as the name search does. If a box is tapped before the keyboard is gone, Safari
+  reports no change at all. So when a box gets the focus, `xc-app` calls `keyboardStays()`, and Safari's old answer counts
+  again. It also does after a second without a change. The iPhone app reports the change within a frame or two.
+- Every box fires `xc-box-focus` through `showBox`. `focusin` isn't enough: it doesn't leave a shadow root if the focus
+  moves within it, as from the list of a sheet to its box.
 - If the browser has scrolled the window, scroll it back to 0, but only while `scale` is 1: when zoomed, `scrollY` moves
   with the part of the page that is seen.
 - When the keyboard opens, closes or changes its height, `xc-app` calls `showLastBox`, which shows the last box that had

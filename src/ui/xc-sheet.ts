@@ -50,7 +50,8 @@ export class XcSheet extends LitElement {
 
       dialog[open] {
         display: grid;
-        grid-template: var(--xc-visible-height, 100%) / minmax(0, 1fr); /* above the on-screen keyboard */
+        /* Above the on-screen keyboard. A box with the space around it needs 56px */
+        grid-template: max(56px, var(--xc-visible-height, 100%)) / minmax(0, 1fr);
         align-items: end;
       }
 

@@ -487,7 +487,7 @@ describe('the layout of xc-ratio', () => {
   });
 
   it('shows only the box under 88 px', async () => {
-    const { parent, ratio, openKeyboard } = await show('5/4', { height: 56 });
+    const { parent, ratio, openKeyboard } = await show('5/4', { height: 50 });
     openKeyboard();
     await expect.poll(() => rectOf(numerator()).height).toBe(44);
 
@@ -495,7 +495,7 @@ describe('the layout of xc-ratio', () => {
 
     expect(rectOf(denominator()).top).toBeGreaterThanOrEqual(parent.getBoundingClientRect().top);
     expect(rectOf(denominator()).bottom).toBeLessThanOrEqual(parent.getBoundingClientRect().bottom);
-    expect(ratio.shadowRoot!.querySelector('.numbers')!.clientHeight).toBe(56); // and nothing under them
+    expect(ratio.shadowRoot!.querySelector('.numbers')!.clientHeight).toBe(50); // and nothing under them
     await expect.element(playButton()).toBeInTheDocument(); // still there for screen readers
   });
 });
