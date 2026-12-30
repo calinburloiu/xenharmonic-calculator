@@ -39,8 +39,8 @@ export class XcMenuSheet extends LitElement {
 
   @query('xc-sheet') private readonly _sheet!: XcSheet;
 
-  show(opener: HTMLElement, place?: DOMRect): void {
-    this._sheet.show(opener, place);
+  show(opener: HTMLElement): void {
+    this._sheet.show(opener);
   }
 
   close(): void {
