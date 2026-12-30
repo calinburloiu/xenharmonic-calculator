@@ -203,7 +203,7 @@ select.xc-field{appearance:none;-webkit-appearance:none;padding-right:26px;backg
 @container app ((min-width:840px) or ((min-width:640px) and (max-height:439px))){
 .xc-bar{min-height:64px;padding-inline:max(24px,var(--xc-safe-left)) max(24px,var(--xc-safe-right));gap:8px}
 .xc-dtabs{display:flex;gap:2px;margin-right:auto}
-.xc-dtabs a{display:grid;place-items:center;min-height:44px;padding:0 14px;border-radius:var(--xc-r-control);color:var(--xc-ink-2);font-weight:600;text-decoration:none;white-space:nowrap}
+.xc-dtabs a{display:grid;font-size:min(var(--xc-text-m),2.4cqi);place-items:center;min-height:44px;padding:0 14px;border-radius:var(--xc-r-control);color:var(--xc-ink-2);font-weight:600;text-decoration:none;white-space:nowrap}
 .xc-dtabs a[aria-current]{background:var(--xc-accent);color:var(--xc-on-accent)}
 .xc-shell>.xc-tabs{display:none}
 .xc-main{padding:24px max(24px,var(--xc-safe-right)) 24px max(24px,var(--xc-safe-left))}
@@ -215,7 +215,7 @@ select.xc-field{appearance:none;-webkit-appearance:none;padding-right:26px;backg
 .xo-ops{margin-top:4px}.xo-power{height:146px;grid-template:"dec num inc" minmax(0,1fr) "sign sign sign" 48px/48px minmax(0,1fr) 48px}.xo-power>div:first-child{display:contents}.xo-power>div:first-child>:first-child{grid-area:dec}.xo-power>div:first-child>:last-child{grid-area:inc}.xo-power>input{grid-area:num}.xo-power>div:last-child{grid-area:sign}
 .xc-scrim{place-items:center}.xc-sheet,.xc-sheet.full{width:440px;max-height:min(720px,calc(100% - 48px));height:auto;border-radius:var(--xc-r-sheet);padding:8px 16px 16px}
 .xc-only-m{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-.xc-only-d{display:none}@container app (min-width:960px){.xc-only-d{display:revert}}
+.xc-only-d{display:none}@container app (min-width:1000px){.xc-only-d{display:revert}}
 /* Low: a phone on its side */
 @container app (max-height:439px){.xc-bar{min-height:48px;padding-block:calc(var(--xc-safe-top) + 2px) 2px}.xc-main{padding-block:8px}.xh{padding-top:8px}.xc-sheet,.xc-sheet.full{max-height:calc(100% - 16px)}}
 @container app (max-height:299px){

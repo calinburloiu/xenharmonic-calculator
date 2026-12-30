@@ -85,6 +85,8 @@ export interface Area {
   readonly hash?: string;
   /** The button that opens it, if it is a sheet. */
   readonly opener?: string;
+  /** The row to press then, if the sheet is opened from the menu. */
+  readonly item?: string;
   /** Its boxes, which open the on-screen keyboard. Of several with the same name, the first one is used. */
   readonly boxes: readonly string[];
   /** The file in `docs/ux/sketches/`, for the overview. */
@@ -95,14 +97,18 @@ export interface Area {
 export const AREAS: readonly Area[] = [
   { name: 'From Ratio', boxes: ['Numerator', 'Denominator'], sketch: 'from-ratio.html' },
   { name: 'ratio menu', opener: 'Ratio menu', boxes: [], sketch: 'ratio-menu.html' },
-  { name: 'unit sheet', opener: 'Interval size unit: cents', boxes: ['Another EDO'], sketch: 'unit-picker.html' },
+  { name: 'unit sheet', opener: 'Interval size unit: Cents', boxes: ['Another EDO'], sketch: 'unit-picker.html' },
   {
     name: 'search',
     opener: 'Find by name, ratio, number or prime factor',
     boxes: ['Name, ratio, number or prime factor'],
     sketch: 'name-search.html',
   },
-  { name: 'settings', opener: 'Settings', boxes: ['A4 in Hz'], sketch: 'settings.html' },
+  { name: 'menu', opener: 'Menu', boxes: [], sketch: 'menu.html' },
+  { name: 'settings', opener: 'Menu', item: 'Settings', boxes: ['A4 in Hz'], sketch: 'settings.html' },
+  { name: 'help', opener: 'Menu', item: 'Help', boxes: [], sketch: 'help.html' },
+  { name: 'about', opener: 'Menu', item: 'About', boxes: [], sketch: 'about.html' },
+  { name: 'licenses', opener: 'Menu', item: 'Credits and licenses', boxes: [], sketch: 'licenses.html' },
   { name: 'To Ratio', hash: '#/to', boxes: ['Cents'], sketch: 'to-ratio.html' },
   { name: 'Operations', hash: '#/operations', boxes: ['Numerator', 'Denominator'], sketch: 'operations.html' },
   { name: 'Chord', hash: '#/chord', boxes: [], sketch: 'chord.html' },
@@ -138,7 +144,12 @@ async function load(page: Page, { hash }: Area, url: string): Promise<void> {
   await page.goto(url + (hash ?? ''));
 }
 
-/** Opens the app at `url` and shows the area, also in a page that was used before. Returns where its opener is. */
+const buttonIn = (page: Page, name: string): Locator => page.getByRole('button', { name, exact: true }).first();
+
+/**
+ * Opens the app at `url` and shows the area, also in a page that was used before. Returns where the button is that was
+ * pressed last.
+ */
 export async function openArea(
   page: Page,
   area: Area,
@@ -148,14 +159,16 @@ export async function openArea(
 ) {
   await load(page, area, url);
   await page.addStyleTag({ content: `html { font-size: ${textSize} }` });
-  const button = area.opener === undefined ? undefined : page.getByRole('button', { name: area.opener }).first();
-  const box = await button?.boundingBox();
-  if (button !== undefined) {
+  let box: Awaited<ReturnType<Locator['boundingBox']>> = null;
+  for (const name of [area.opener, area.item].filter((name) => name !== undefined)) {
+    const button = buttonIn(page, name);
+    box = await button.boundingBox();
     await press(button);
     await expect(page.getByRole('dialog')).toBeVisible();
+    await settled(page);
   }
   await settled(page);
-  return box ?? null;
+  return box;
 }
 
 /** Whether the app at `url` has the area. A tab that is still empty has none of its boxes. */
@@ -167,7 +180,7 @@ export async function hasArea(page: Page, area: Area, url: string): Promise<bool
   await load(page, area, url);
   await page.locator('xc-app').waitFor({ state: 'attached' });
   await settled(page);
-  const control = area.opener === undefined ? boxIn(page, box!) : page.getByRole('button', { name: area.opener });
+  const control = area.opener === undefined ? boxIn(page, box!) : buttonIn(page, area.opener);
   return (await control.count()) > 0;
 }
 

@@ -9,5 +9,4 @@ the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International lice
 (https://creativecommons.org/licenses/by-nc-sa/4.0/), and were changed as described in data/xen-wiki/README.md.
 
 The built apps also contain libraries and a font of others, under their own licenses. Their names, copyright notices and
-license texts are in the file licenses.html of each build, which is also at
-https://calinburloiu.github.io/xenharmonic-calculator/licenses.html.
+license texts are in each app, in its menu under "Credits and licenses".

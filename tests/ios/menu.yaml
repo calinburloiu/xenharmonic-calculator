@@ -1,0 +1,43 @@
+# The menu opens its four sheets, also when the on-screen keyboard was open and with the phone on its side. The license
+# texts are those of the iPhone app (NAME-5, PLT-5)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Numerator"
+- assertVisible: "Done" # the keyboard is open
+- tapOn: "Menu"
+- assertNotVisible: "Done"
+- waitForAnimationToEnd
+- takeScreenshot: menu
+- tapOn: "Help"
+- assertVisible: "User guide"
+- waitForAnimationToEnd
+- takeScreenshot: menu-help
+- tapOn: "Close"
+- assertNotVisible: "User guide"
+- tapOn: "Menu"
+- tapOn: "About"
+- assertVisible: "Version .*"
+- waitForAnimationToEnd
+- takeScreenshot: menu-about
+- tapOn: "Close"
+- assertNotVisible: "Version .*"
+- setOrientation: LANDSCAPE_LEFT
+- tapOn: "Menu"
+- waitForAnimationToEnd
+- takeScreenshot: menu-on-its-side
+- tapOn: "Credits and licenses"
+- assertVisible: "Interval names"
+- waitForAnimationToEnd
+- takeScreenshot: menu-licenses-on-its-side
+- setOrientation: PORTRAIT
+- scrollUntilVisible:
+    element: ".*@capacitor/ios.*"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: menu-licenses
+- assertNotVisible: ".*workbox.*" # it is only in the web app
+- tapOn: "Close"
+- assertVisible: "Numerator"

@@ -18,7 +18,7 @@ How the app looks and behaves. What it must do is in [`../requirements.md`](../r
 | [To Ratio](to-ratio.md) | Tab, search settings, candidates | [`to-ratio`](sketches/to-ratio.html), [`-typing`](sketches/to-ratio-typing.html), [`-settings`](sketches/to-ratio-settings.html), [`-from-ratio`](sketches/to-ratio-from-ratio.html), [`-no-simpler`](sketches/to-ratio-no-simpler.html), [`-none`](sketches/to-ratio-none.html) |
 | [Operations](ratio-operations.md) | Tab, operation picker, exponent | [`operations`](sketches/operations.html), [`-typing`](sketches/operations-typing.html), [`-power`](sketches/operations-power.html), [`-large`](sketches/operations-large.html), [`-error`](sketches/operations-error.html) |
 | [Chord](chord.md) | Tab, chord ratio pane | [`chord`](sketches/chord.html), [`-edit`](sketches/chord-edit.html), [`-long`](sketches/chord-long.html), [`-below`](sketches/chord-below.html), [`-error`](sketches/chord-error.html), [`-empty`](sketches/chord-empty.html) |
-| [Toolbar](toolbar.md) | Interval size unit, settings, about | [`unit-picker`](sketches/unit-picker.html), [`settings`](sketches/settings.html) |
+| [Toolbar](toolbar.md) | Interval size unit, menu, settings, help, about, credits and licenses | [`unit-picker`](sketches/unit-picker.html), [`menu`](sketches/menu.html), [`settings`](sketches/settings.html), [`help`](sketches/help.html), [`about`](sketches/about.html), [`licenses`](sketches/licenses.html) |
 | [App icon](app-icon.md) | Icon, names, web app manifest, iOS launch screen | [`app-icon.svg`](app-icon.svg), [`favicon.svg`](favicon.svg) |
 
 ## Principles
@@ -38,10 +38,11 @@ How the app looks and behaves. What it must do is in [`../requirements.md`](../r
 
 - Four tabs: **From Ratio**, **To Ratio**, **Operations**, **Chord**. On a phone they are a bar at the bottom, with an
   icon above each label.
-- The toolbar at the top has the tab's name, the interval size unit and the settings. It is the same in every tab.
-- Secondary views (menu, unit, settings, search) are **sheets**: they slide up from the bottom on a phone and are
+- The toolbar at the top has the tab's name, the interval size unit and the menu of the app. It is the same in every tab.
+- Secondary views (menus, unit, settings, search) are **sheets**: they slide up from the bottom on a phone and are
   centred dialogs on desktop. Close, Escape, the browser's Back and a tap outside dismiss them. Focus moves into the
-  sheet, stays in it, and returns to the control that opened it.
+  sheet, stays in it, and returns to the control that opened it. After a sheet that the menu opened, that is the menu
+  button.
 - When the tab changes without a tap on a tab (**Send to**, the browser's Back), the focus goes to the heading in the
   toolbar (`tabindex="-1"`). A screen reader then reads the tab's name, and the keyboard stays closed.
 - Only the active tab exists. Leaving it stops the sound and forgets the scroll position, the open row, Undo and whether
@@ -54,7 +55,7 @@ How the app looks and behaves. What it must do is in [`../requirements.md`](../r
 | --------------- | ------ |
 | Default | One column, 16 px side margins, tabs at the bottom |
 | 840 px wide, or 640 px wide and under 440 px high (a phone on its side) | Tabs in the top bar, two columns, at most 1040 px in all |
-| 960 px wide | Also the app's name in the top bar |
+| 1000 px wide | Also the app's name in the top bar |
 | Under 440 px high | Top bar 48 px, 8 px above and below the content. In From Ratio, the search bar isn't above the ratio while the keyboard is closed |
 | Under 300 px high with the keyboard open (a phone on its side) | See [On-screen keyboard](#on-screen-keyboard) |
 
@@ -143,9 +144,9 @@ All text pairs reach 4.5:1 and all borders and marks 3:1 (computed).
 iOS or in the browser, up to 1.35 px, and never gets smaller than 1 px. So `--xc-text-m` is `calc(15 * var(--xc-u))`.
 How it is computed is in [Styles](../architecture/ui.md#styles). In these documents, text sizes in px are units. Numbers
 in ratio boxes have their own rule, which fills the width. The heading and the tab labels stop growing at 6.1% and 3.9%
-of the app's width, so that they fit at 320 px. Spacing, radii and `--xc-touch` don't grow. Controls have a
-`min-height`, and their labels wrap. For larger text there is pinch zoom, in the app too (`GEN-1`: WCAG 1.4.4 asks for
-200%).
+of the app's width, so that they fit at 320 px. With the tabs in the toolbar, their labels stop at 2.4%, so that the menu
+button stays visible. Spacing, radii and `--xc-touch` don't grow. Controls have a `min-height`, and their labels wrap. For
+larger text there is pinch zoom, in the app too (`GEN-1`: WCAG 1.4.4 asks for 200%).
 
 **Type.** One family, [Archivo](https://fonts.google.com/specimen/Archivo) (SIL Open Font License), as a variable font
 with weight 400–700 and width 62–100. How it is bundled is in [Styles](../architecture/ui.md#styles). Its width axis
