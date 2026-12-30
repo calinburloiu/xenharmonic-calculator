@@ -146,8 +146,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - A Maestro flow that waits in `evalScript` still counts as running. Start the next one only when its process has ended.
 - Taps sent straight to Maestro's driver use the points of the screen as it is turned, 844×390 on its side. For a double
   tap, send one after the other: of two at once, the second is refused.
-- After Maestro types, the on-screen keyboard is away for a moment, and a swipe is undone when it comes back. Tap the box
-  again and wait before you swipe.
+- After Maestro types, the on-screen keyboard is away for a moment. When it comes back, a swipe is undone and a tap
+  misses. Run `tests/ios/shared/after-typing.yaml` first, which waits 3 s: `waitForAnimationToEnd` ends too early.
 - In a Playwright script, drop the focus with `document.activeElement.blur()`. A click on `body` waits 30 s and fails.
 - To check that a focus ring is whole, sample the screenshot for its colour just inside its outer edge, on pills and round
   buttons only in the middle of each side. Look at links on two lines by eye. Run the same test with a build that has the
@@ -227,6 +227,7 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - To log what live regions announce, patch `Element.prototype.attachShadow` in an init script, and watch each root with a
   `MutationObserver`.
 - To hold a finger on a control: in Chromium, send `Input.dispatchTouchEvent` through CDP, `touchStart`, wait, `touchEnd`.
+  For a swipe, send several `touchMove` between them. Two fingers of which only one moves zoom the page.
   In Maestro, a long swipe on one point selects text, so don't use it only to wait: use a busy `evalScript`.
 - To leave the iPhone app during a long press, run the flow in the background, wait in its log for the step before, then
   run `xcrun simctl launch xc-qa com.apple.mobilesafari`.
@@ -252,3 +253,11 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - Press `getByRole('radio')` in a segmented control, not the text of its label, which the radio button covers.
 - Find a prime's button with `getByRole('button', { name: '37', exact: true })`. `filter({ hasText: /^37$/ })` finds
   nothing.
+- `npm run qa` asks for reduced motion. To test what happens during a transition, call
+  `page.emulateMedia({ reducedMotion: 'no-preference' })` first.
+- To check that a page stays in place on iOS, add a script to `public/index.html` of the installed app that shows
+  `scrollTop` and how far the touched button moved. Do the same with the rule turned off, to see that you would notice.
+- To delete while the iPhone's keyboard is open, tap its `⌫` by point, `83%,89%` upright. `eraseText` hides the keyboard
+  for a moment, and the page then jumps, which looks like a bug.
+- iOS scrolls a box that is partly under the top bar into view when you type in it. Scroll until the box is wholly
+  visible before you measure how far the page moves.
