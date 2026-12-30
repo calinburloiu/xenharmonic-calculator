@@ -538,18 +538,19 @@ describe('swiping an xc-ratio-row to the left (CHD-1)', () => {
 
   it('starts with the only finger that is down, which iOS does not call the first one after a touch that it lost', async () => {
     const { events, main } = await showRemovable();
-    const touch = (type: string, count: number) =>
-      window.dispatchEvent(Object.assign(new Event(type), { touches: { length: count } }));
+    const touch = (type: string, ...ids: readonly number[]) =>
+      window.dispatchEvent(Object.assign(new Event(type), { touches: ids.map((identifier) => ({ identifier })) }));
 
-    touch('touchstart', 1);
-    new Finger(main, { isPrimary: false }).move(-130).lift();
+    touch('touchstart', 7);
+    new Finger(main, { isPrimary: false, pointerId: 8 }).move(-130).lift();
     await vi.advanceTimersByTimeAsync(SLIDE);
     expect(events).toEqual([]);
 
-    touch('touchend', 0);
-    new Finger(main, { isPrimary: false }).move(-130).lift();
+    touch('touchend', 8); // of 7, reported together with the next touch
+    new Finger(main, { isPrimary: false, pointerId: 8 }).move(-130).lift();
     await vi.advanceTimersByTimeAsync(SLIDE);
     expect(events).toEqual(['xc-remove']);
+    touch('touchend');
   });
 
   it('is gone at once where the user wants less motion (GEN-1)', async () => {
