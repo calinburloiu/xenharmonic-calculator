@@ -15,6 +15,7 @@
  */
 
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+import { isOnlyFinger } from './lost-touch.ts';
 
 /** In px. Until then, the touch may be a tap or a scroll. */
 const START = 10;
@@ -86,9 +87,9 @@ export class SwipeToRemove implements ReactiveController {
   /** For what is swiped. */
   readonly onPointerDown = (event: PointerEvent): void => {
     this.#hasMoved = false;
-    const isFirstFinger = event.pointerType !== 'mouse' && event.isPrimary && event.button === 0;
+    const isFinger = event.pointerType !== 'mouse' && event.button === 0 && isOnlyFinger(event); // or a pen
     const isAtEdge = event.clientX > window.innerWidth - EDGE;
-    if (!isFirstFinger || isAtEdge || this.#isZoomed || SwipeToRemove.#isOneLeaving) {
+    if (!isFinger || isAtEdge || this.#isZoomed || SwipeToRemove.#isOneLeaving) {
       return;
     }
     this.#start = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };

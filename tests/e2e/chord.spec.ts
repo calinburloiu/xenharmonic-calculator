@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { closeKeyboard, expect, fontsLoaded, isVisibleAbove, openKeyboard, storeState, test } from './fixtures.ts';
 
 const box = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
@@ -177,6 +177,90 @@ test('a chord is built and changed with the keyboard (CHD-1, GEN-1)', async ({ p
   await page.keyboard.press('Space');
   await expect(opener(page, 1)).toHaveAttribute('aria-expanded', 'true');
   await expect(opener(page, 1)).toBeFocused();
+});
+
+test.describe('with a finger', () => {
+  test.skip(({ hasTouch, browserName }) => !hasTouch || browserName !== 'chromium', 'only Chromium can move a finger');
+
+  /** Moves by so many px in small steps, from the middle of something, and lifts the finger unless told otherwise. */
+  async function drag(page: Page, from: Locator, x: number, y: number, { lift = true } = {}): Promise<void> {
+    const box = (await from.boundingBox())!;
+    const [left, top] = [box.x + box.width / 2, box.y + box.height / 2];
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', part = 0) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: left + x * part, y: top + y * part }],
+      });
+    await touch('touchStart');
+    for (let step = 1; step <= 20; step++) {
+      await touch('touchMove', step / 20);
+    }
+    if (lift) {
+      await touch('touchEnd');
+    }
+  }
+
+  test('a swipe to the left removes a ratio, also from its size, and neither opens nor plays it (CHD-1)', async ({
+    page,
+  }) => {
+    await storeState(page, { chord: chordOf('5/4', '3/2', '7/4') });
+    await page.goto('./#/chord');
+    const size = button(page, 'Play 3/2, 702.0 cents');
+
+    await drag(page, size, -100, 0);
+    await expect(page.locator('xc-ratio-row .area')).toHaveCount(0);
+    await expectRatios(page, '5/4', '3/2', '7/4');
+    await expect(size).toHaveAttribute('aria-pressed', 'false');
+
+    await drag(page, size, -150, 30);
+    await expect(page.getByText('Removed 3/2').first()).toBeVisible();
+    await expect(undo(page)).toBeFocused();
+    await expectRatios(page, '5/4', '7/4');
+    await expect(page.locator('xc-ratio-row[open]')).toHaveCount(0);
+  });
+
+  test('a finger that moves more up or down than sideways scrolls the list (CHD-1)', async ({ page }) => {
+    await storeState(page, { chord: harmonics(20) });
+    await page.goto('./#/chord');
+
+    await drag(page, opener(page, 5), -160, -200);
+
+    const scroller = page.locator('xc-chord-tab .scroller');
+    await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
+    await expect(rows(page)).toHaveCount(20);
+    await expect(page.locator('xc-ratio-row .area')).toHaveCount(0);
+  });
+
+  test('the list does not get wider while a ratio is swiped (CHD-1)', async ({ page }) => {
+    await storeState(page, { chord: chordOf('5/4', '3/2') });
+    await page.goto('./#/chord');
+
+    await drag(page, opener(page, 0), -60, 0, { lift: false });
+
+    await expect(page.locator('xc-ratio-row .area')).toHaveCount(1);
+    const scroller = page.locator('xc-chord-tab .scroller');
+    expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  });
+
+  test('a swipe leaves the focus in the box of another ratio, and the keyboard open (CHD-1, PLT-5)', async ({
+    page,
+  }) => {
+    await storeState(page, { chord: chordOf('5/4', '3/2', '7/4') });
+    await page.goto('./#/chord');
+    await opener(page, 1).tap();
+    await afterDoubleClick(page);
+    await box(page, 'Numerator').tap();
+    await openKeyboard(page, 474);
+
+    await drag(page, opener(page, 0), -150, 0);
+
+    await expectRatios(page, '3/2', '7/4');
+    await expect(page.getByRole('status').filter({ hasText: 'Removed 5/4' })).toHaveCount(1);
+    await expect(box(page, 'Numerator')).toBeFocused();
+    await expect(box(page, 'Numerator')).toHaveValue('3');
+    await expect(opener(page, 0)).toHaveAttribute('aria-expanded', 'true');
+  });
 });
 
 test('a double click on Add ratio adds one, on the bin removes one (CHD-1)', async ({ page, press, hasTouch }) => {

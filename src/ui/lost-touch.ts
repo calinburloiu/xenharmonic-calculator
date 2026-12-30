@@ -51,3 +51,16 @@ export function mayLoseEnd(event: PointerEvent): boolean {
     Math.abs(event.clientY - middle) < (TEXT_HEIGHT * fontSize) / 2 + REACH
   );
 }
+
+let touches = 0;
+for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
+  window.addEventListener(type, (event) => (touches = event.touches.length), { capture: true, passive: true });
+}
+
+/**
+ * For `pointerdown`: whether no other finger is down. After a touch whose end the page hasn't heard of, `isPrimary` is wrong
+ * for the next one: iOS reports the `touchend` of the lost touch only then, and never its `pointerup`.
+ */
+export function isOnlyFinger(event: PointerEvent): boolean {
+  return event.isPrimary || touches === 0;
+}

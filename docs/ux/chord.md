@@ -34,7 +34,36 @@ Sketches: [`chord`](sketches/chord.html), [`chord-edit`](sketches/chord-edit.htm
   label.
 - **Remove** puts a row in the ratio's place: `Removed 7/4` and **Undo**. It stays until another ratio is added or
   removed, or until the user leaves the tab.
+- On a touch screen, a [swipe to the left](#swipe-to-remove) removes a ratio, too.
 - An unfinished ratio shows `?` for what is missing, `3/?`, and no ruler or size in its line.
+
+## Swipe to remove
+
+Swiping the line of a ratio to the left with a finger or a pen removes it. It is a shortcut: the bin button does the
+same.
+
+- The row follows the finger after 10 px, if the finger has moved more sideways than up or down. Otherwise the touch is
+  a scroll. To the right, the row doesn't move.
+- The row moves out over the side margin, to the edge of the scrolling area: on a phone upright, that is the edge of the
+  screen. The other rows and the dividers stay.
+- An area is attached to the right end of the row and moves in with it, cut off at the right end of the list. It is as
+  wide and as high as the row, without rounded corners. At its left, 16 px from the row, are the bin icon and, 8 px
+  further, `Remove` (15 px, weight 600), in the middle of the height of the line. So the bin comes in first, then the
+  word. In an open row, the area is as high as the line and the details together, and icon and word are level with the
+  line.
+- The area has the control colour, with the ink colour for icon and word. Once the row has moved by 120 px, it changes at
+  once to the error colour with `--xc-on-accent`: letting go now removes the ratio. Moved back under 120 px, it changes
+  back.
+- Let go earlier, the row slides back in 150 ms, also after a short, quick flick. Let go later, it slides out in 150 ms,
+  and `Removed 7/4` with **Undo** takes its place. No other swipe starts while a row slides out.
+- Closed, open and unfinished ratios can be swiped, also while the keyboard is open. An open row is swiped by its line,
+  and moves as a whole; its details don't react. Another open row stays open. The row with **Undo** can't be swiped.
+- While a number of the open row is in use, a swipe that starts on its line close above that number may do nothing,
+  because iOS keeps that touch.
+- A swipe that starts on ▶ doesn't play, and none opens or closes the row.
+- Touches that start within 24 px of the right edge of the window are left to the browser, for its own Forward.
+- When the system ends the touch, or a second finger comes down, the row goes back. While the page is zoomed in, rows
+  can't be swiped: a finger then moves the page.
 
 ## Chord ratio pane
 
@@ -72,4 +101,10 @@ button's description may mention it.
 | Buttons | `Copy chord ratio`, `Harmonic`, `Melodic`, `Play chord` (▶ in the line), `Add ratio`, `Remove from chord`, `Undo` |
 
 The chord ratio is a polite live region, updated 500 ms after the last change. A copy that worked or failed is
-announced. After Remove, the focus goes to Undo; after Undo, to the restored row.
+announced.
+
+After Remove, the focus goes to Undo; after Undo, to the restored row. Only when a ratio is swiped away while the focus
+is in a number of another row does the focus stay there, so that the keyboard stays open. A polite status
+(`role="status"`) then says `Removed 7/4`. It has the same words as the row with Undo has for screen readers, and is
+emptied when that row goes away. The area beside a swiped row is hidden from screen readers, which use
+`Remove from chord`.
