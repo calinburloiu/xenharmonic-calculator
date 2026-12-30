@@ -96,7 +96,9 @@ high) there is room for one box and one line:
   one row with `±` at the right, where the ratios are wide.
 - **Chord**: as upright, with one column.
 - **Sheets**: the title is visually hidden, and Close is at the top right beside the content. The search has the field at
-  the left and the list at the right, or the text above the list if nothing is under it.
+  the left and the list at the right, or the text above the list if nothing is under it. In Safari on its side with
+  several browser tabs, the keyboard's bar covers the lower 8 px of the search field: only the top 42 px of the page are
+  visible, and the field ends at 50 px.
 - **Another EDO** in the unit sheet, under 100 px: the label is visually hidden, and the error takes its place, above
   the box. Under 88 px, the error is shown as far as there is room beside the box.
 - **The fields of the settings**, under 100 px: the labels may be scrolled out of view (see

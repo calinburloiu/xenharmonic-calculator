@@ -382,7 +382,7 @@ browser's top layer, so they work inside any component.
 
 - `--xc-visible-height` on `xc-app` is `visualViewport.height × scale`. With the scale, pinch zoom doesn't change it. It
   is at least 50 px, enough for one box: Safari can report 9 px where 52 can be seen. With the keyboard for text, only 42
-  can be seen, 2 px less than the box of the name search needs.
+  can be seen, but the box of the name search ends at 50.
 - The keyboard is open if `document.documentElement.clientHeight` is more than 150 px larger than that. The keyboard
   covers the page without changing its layout height, while a lower browser window changes both. So this needs no
   history, and it holds after turning the phone.
