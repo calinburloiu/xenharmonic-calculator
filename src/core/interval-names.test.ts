@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { findMatch, NameIndex, type SearchResult } from './interval-names.ts';
+import { matchFinder, NameIndex, type SearchResult } from './interval-names.ts';
 import { formatRatio, invert, isSameInterval, multiply, power, ratio, type Ratio } from './ratio.ts';
 
 // The names in these tests are invented: the real ones have another license than the code
@@ -263,13 +263,13 @@ describe('the part of a name that matches (FROM-4)', () => {
     ['𝄞 key', 'key', 'key'],
     ['a (b)*', '(B)*', '(b)*'],
   ])('in "%s", for "%s", is "%s"', (name, query, expected) => {
-    const match = findMatch(name, query);
+    const match = matchFinder(query)(name);
 
     expect(match && name.slice(match.start, match.end)).toBe(expected);
   });
 
   it.each(['blue', '', ' '])('is missing for "%s"', (query) => {
-    expect(findMatch('wide green step', query)).toBeUndefined();
+    expect(matchFinder(query)('wide green step')).toBeUndefined();
   });
 });
 

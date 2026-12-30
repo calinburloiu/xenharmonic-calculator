@@ -113,6 +113,7 @@ A name matches if it contains the text. Both sides are compared in lower case, w
 diacritics removed (`normalize('NFD')`), curly quotes turned into straight ones (`‘’‚‛` into `'`, `“”„‟` into `"`),
 because the keyboard of an iPhone types curly ones, and runs of spaces turned into one. Spaces around the query are
 ignored, because the keyboard of a phone adds one after a word. The UI finds the part to highlight with the same
-function, `findMatch(name, query): { start: number; end: number } | undefined`. A linear scan over 635 names runs on
-every key press: it takes at most 4 ms in WebKit, Chromium and Firefox on an Apple silicon Mac. From a key
-to the drawn list, `2` (339 rows) and an empty field (426) take 45 to 95 ms there, WebKit the longest.
+function: `matchFinder(query)` prepares the query once, and the finder that it returns gives the
+`{ start: number; end: number } | undefined` of each name. A linear scan over 635 names runs on every key press: it
+takes at most 4 ms in WebKit, Chromium and Firefox on an Apple silicon Mac. From a key to the drawn list, `2` (339 rows)
+and an empty field (426) take 45 to 95 ms there, WebKit the longest.

@@ -105,7 +105,8 @@ export class NameIndex {
       return { kind: 'tooLong', typed: 'ratio' };
     }
     const isBlank = query.trim() === '';
-    const intervals = this.#named().filter((interval) => isBlank || hasInName(interval, query));
+    const find = matchFinder(query);
+    const intervals = this.#named().filter((interval) => isBlank || hasInName(interval, find));
     return { kind: 'text', text: query, intervals };
   }
 
@@ -114,6 +115,7 @@ export class NameIndex {
       return { kind: 'tooLong', typed: 'integer' };
     }
     const integer = BigInt(digits);
+    const find = matchFinder(`${integer}`);
     const groups: Record<SearchGroup['reason'], NamedInterval[]> = { number: [], prime: [], name: [] };
     for (const interval of this.#named()) {
       const { numerator, denominator } = interval.ratio;
@@ -121,7 +123,7 @@ export class NameIndex {
         groups.number.push(interval);
       } else if (numberWithPrime(interval.ratio, integer) !== undefined) {
         groups.prime.push(interval);
-      } else if (hasInName(interval, `${integer}`)) {
+      } else if (hasInName(interval, find)) {
         groups.name.push(interval);
       }
     }
@@ -150,8 +152,8 @@ export function numberWithPrime({ numerator, denominator }: Ratio, integer: bigi
   return multiple !== undefined && factorize(integer).factors[0]?.prime === integer ? multiple : undefined;
 }
 
-function hasInName({ names }: NamedInterval, text: string): boolean {
-  return names.some((name) => findMatch(name, text) !== undefined);
+function hasInName({ names }: NamedInterval, find: MatchFinder): boolean {
+  return names.some((name) => find(name) !== undefined);
 }
 
 function parseInterval(json: unknown): NamedInterval {
@@ -168,18 +170,23 @@ function isTextList(json: unknown): json is readonly string[] {
   return Array.isArray(json) && json.every((item) => typeof item === 'string');
 }
 
+/** Gives the first part of a name that matches, for `name.slice(start, end)`. */
+export type MatchFinder = (name: string) => { readonly start: number; readonly end: number } | undefined;
+
 /**
- * The first part of the name that matches the query, for `name.slice(start, end)`. Case, diacritics, the form of
- * quotes and apostrophes, and the number of spaces make no difference.
+ * Case, diacritics, the form of quotes and apostrophes, and the number of spaces make no difference. Make one finder
+ * for all names: it prepares the query only once, which is slow for a long one.
  */
-export function findMatch(name: string, query: string): { readonly start: number; readonly end: number } | undefined {
+export function matchFinder(query: string): MatchFinder {
   const searched = fold(query).text.trim();
-  const { text, positions } = fold(name);
-  const index = text.indexOf(searched);
-  if (searched === '' || index < 0) {
-    return undefined;
-  }
-  return { start: positions[index]!, end: positions[index + searched.length] ?? name.length };
+  return (name) => {
+    const { text, positions } = fold(name);
+    const index = text.indexOf(searched);
+    if (searched === '' || index < 0) {
+      return undefined;
+    }
+    return { start: positions[index]!, end: positions[index + searched.length] ?? name.length };
+  };
 }
 
 /** The text in the form that is compared, and for each of its characters the position in the original. */

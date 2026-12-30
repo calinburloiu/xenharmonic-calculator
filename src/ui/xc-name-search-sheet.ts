@@ -20,8 +20,9 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { formatShortInteger, formatShortRatio, formatSize, speakRatio, speakSize } from '../core/format.ts';
 import {
-  findMatch,
+  matchFinder,
   numberWithPrime,
+  type MatchFinder,
   type NamedInterval,
   type SearchGroup,
   type SearchResult,
@@ -46,8 +47,8 @@ export type XcNameSearchSheetChange = CustomEvent<{ readonly value: string }>;
 /** An interval in the list, and what of it is marked. */
 interface Row {
   readonly interval: NamedInterval;
-  /** In its names. */
-  readonly text?: string;
+  /** Finds the text in its names. */
+  readonly find?: MatchFinder;
   /** Whether the names that have the text come first. Otherwise they keep the order of the wiki. */
   readonly isSorted?: boolean;
   /** The numerator or the denominator. */
@@ -126,6 +127,7 @@ export class XcNameSearchSheet extends LitElement {
       }
 
       .names {
+        display: block; /* in an inline element, WebKit takes much longer to hyphenate */
         hyphens: auto;
         overflow-wrap: anywhere;
       }
@@ -264,7 +266,8 @@ export class XcNameSearchSheet extends LitElement {
         return undefined;
       case 'text': {
         const { text, intervals } = result;
-        const rows = intervals.map((interval) => ({ interval, text, isSorted: true }));
+        const find = matchFinder(text);
+        const rows = intervals.map((interval) => ({ interval, find, isSorted: true }));
         return rows.length === 0 ? undefined : this.#renderRows(rows);
       }
       case 'integer':
@@ -294,9 +297,10 @@ export class XcNameSearchSheet extends LitElement {
   }
 
   #renderGroup({ reason, intervals }: SearchGroup, integer: bigint, isFirst: boolean): TemplateResult {
+    const find = matchFinder(`${integer}`);
     const rows = intervals.map((interval) => ({
       interval,
-      text: `${integer}`,
+      find,
       isSorted: reason === 'name',
       ...(reason === 'number' && { number: integer }),
       ...(reason === 'prime' && { prime: integer }),
@@ -314,10 +318,10 @@ export class XcNameSearchSheet extends LitElement {
     </ul>`;
   }
 
-  #renderRow({ interval: { ratio, names }, text = '', isSorted = false, number, prime }: Row): TemplateResult {
+  #renderRow({ interval: { ratio, names }, find, isSorted = false, number, prime }: Row): TemplateResult {
     const { unit } = this._settings;
     const cents = centsOf(ratio);
-    const results = names.map((name) => ({ name, match: findMatch(name, text) }));
+    const results = names.map((name) => ({ name, match: find?.(name) }));
     const sorted = isSorted
       ? [...results.filter(({ match }) => match !== undefined), ...results.filter(({ match }) => match === undefined)]
       : results;
