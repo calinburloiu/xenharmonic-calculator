@@ -22,7 +22,7 @@ or Firefox, on a phone or a computer. It is free and has no account and no serve
 Good to know:
 
 - **To enter a ratio**, type its two numbers, or change them with `−` and `+`.
-- **To hear a ratio**, tap its size, next to ▶. It sounds together with `1/1`.
+- **To hear a ratio**, tap its size, next to ▶. You hear it against `1/1`.
 - **The button at the top**, such as `Cents`, chooses how sizes are shown: in cents, or in steps of any EDO up to 9999.
   In 31-EDO, `3/2` is `18\31 +5.2¢`: 18 steps, and 5.2 cents more.
 - **The `⋮` menu** of a ratio copies, pastes, normalizes, simplifies or inverts it, or sends it to another tab.
