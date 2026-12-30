@@ -71,7 +71,9 @@ size of `xc-app`, not media queries. The ratio component and the rows have their
 The orientation is never locked (`GEN-1`).
 
 **When the parts under a ratio get shorter, the page doesn't move.** This is for the prime factors and the names in From
-Ratio and Operations. At most, there is empty space at the end of the page. So a stepper stays under the finger.
+Ratio and Operations. At most, there is empty space at the end of the page. So a stepper stays under the finger. Only
+where the results [scroll in a column of their own](#on-screen-keyboard) can that column move: the steppers are in the
+other one.
 
 ### On-screen keyboard
 

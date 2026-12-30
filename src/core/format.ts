@@ -248,7 +248,7 @@ function minusOf(n: number): string {
   return n < 0 ? MINUS : '';
 }
 
-/** The last long numbers, the latest first: a result and the ratio before it was moved. */
+/** The last long numbers, the latest first: the two of a result, and a long factor of each. */
 let written: readonly { readonly n: bigint; readonly digits: string }[] = [];
 const MAX_WRITTEN = 4;
 
