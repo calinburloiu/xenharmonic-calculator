@@ -24,7 +24,7 @@ export function showBox(box: HTMLInputElement): void {
 
 /** For a box that has got an error. If another one has the focus, that one is shown: the error may have moved it. */
 export function showNewError(box: HTMLInputElement): void {
-  scrollTo(isLastFocused() ? last! : box);
+  scrollTo(isBoxFocused() ? last! : box);
 }
 
 /**
@@ -41,12 +41,13 @@ export function showLastBox(): void {
 
 /** For the box that has the focus, when something else has changed what is visible. */
 export function showFocusedBox(): void {
-  if (isLastFocused()) {
+  if (isBoxFocused()) {
     showLastBox();
   }
 }
 
-function isLastFocused(): boolean {
+/** Whether the focus is in a box, so that the on-screen keyboard is open or opens. */
+export function isBoxFocused(): boolean {
   return last !== undefined && rootOf(last).activeElement === last;
 }
 

@@ -21,7 +21,7 @@ import { baseFrequencyOf } from '../core/notes.ts';
 import type { Settings, TabId } from '../core/state/app-state.ts';
 import { MAX_CHORD_RATIOS } from '../core/limits.ts';
 import { chordFullContext, keyboardContext, servicesContext, settingsContext, type Services } from '../ui/contexts.ts';
-import { showFocusedBox, showLastBox } from '../ui/show-box.ts';
+import { isBoxFocused, showFocusedBox, showLastBox } from '../ui/show-box.ts';
 import { baseStyles, VERY_LOW, WIDE } from '../ui/styles.ts';
 import { TABS, tabById } from '../ui/tabs.ts';
 import '../ui/xc-chord-tab.ts';
@@ -49,7 +49,7 @@ import type { XcUnitSheet, XcUnitSheetChange } from '../ui/xc-unit-sheet.ts';
 import { Navigation } from './navigation.ts';
 import { showFocusOnTab } from './show-focus.ts';
 import type { Store } from './store.ts';
-import { watchVisibleArea, type VisibleArea } from './visible-area.ts';
+import { VisibleAreaWatch, type VisibleArea } from './visible-area.ts';
 
 /** What each item of the menu opens. */
 const SHEET_OF = {
@@ -156,15 +156,17 @@ export class XcApp extends LitElement {
 
   #navigation!: Navigation;
   #menuButton!: HTMLElement;
+  #visibleArea!: VisibleAreaWatch;
   #disconnect: (() => void)[] = [];
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.#navigation = new Navigation(this.store);
+    this.#visibleArea = new VisibleAreaWatch(this.#onVisibleAreaChange);
     this.#disconnect = [
       this.store.subscribe(() => this.requestUpdate()),
       this.#navigation.start(() => void this.#focusHeading()),
-      watchVisibleArea(this.#onVisibleAreaChange),
+      () => this.#visibleArea.stop(),
       showFocusOnTab(),
     ];
   }
@@ -203,6 +205,13 @@ export class XcApp extends LitElement {
 
   readonly #onSheetOpen = (event: Event): void => {
     this.#navigation.sheetOpened(event.composedPath()[0] as XcSheet);
+    // Otherwise the sheet would stand above the keyboard until that has closed, and then drop under the finger. The sheet
+    // moves the focus to its box, if at all, in the same step
+    queueMicrotask(() => {
+      if (!isBoxFocused()) {
+        this.#visibleArea.keyboardCloses();
+      }
+    });
   };
 
   readonly #onSheetClose = (): void => this.#navigation.sheetClosed();

@@ -301,7 +301,8 @@ function tabStop(
     const { outlineStyle, outlineWidth } = getComputedStyle(element);
     const { left, right, top, bottom } = element.getBoundingClientRect();
     // At least one side of the ring is in the window. A control can be larger, such as the texts of the licenses
-    const isInWindow = left > 0 || top > 0 || right < innerWidth || bottom < innerHeight;
+    const isOutside = right <= 0 || bottom <= 0 || left >= innerWidth || top >= innerHeight;
+    const isInWindow = !isOutside && (left > 0 || top > 0 || right < innerWidth || bottom < innerHeight);
     return {
       stop: `${element.tagName} ${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 30)}`,
       isInSheet: outer !== null,
