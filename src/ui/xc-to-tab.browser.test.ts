@@ -553,7 +553,7 @@ describe('the search settings of xc-to-tab (TO-4)', () => {
   /** With the settings open, in a tab of this size. */
   async function showSettings(changed: Partial<To> = {}, width = 390, height = 700) {
     const shown = await show(changed);
-    shown.tab.style.cssText = `width: ${width}px; height: ${height}px; font: 15px sans-serif`;
+    shown.tab.style.cssText = `width: ${width}px; height: ${height}px; font: 15px sans-serif; --xc-touch: 44px`;
     press(settings());
     await expect.element(panel()).toBeVisible();
     return { ...shown, scroller: shown.tab.shadowRoot!.querySelector<HTMLElement>('.scroller')! };
@@ -749,7 +749,7 @@ describe('the search settings of xc-to-tab (TO-4)', () => {
   });
 
   it.each([
-    [420, true],
+    [540, true],
     [250, false],
   ])('are scrolled to as far as there is room, their button first: %i px', async (height, isWhole) => {
     const { tab, scroller } = await showSettings({}, 390, height);
