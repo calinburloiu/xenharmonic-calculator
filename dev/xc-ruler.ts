@@ -24,7 +24,7 @@ const octave = (cents: number | undefined, style = 'margin: 0 14px') =>
   html`<xc-ruler style=${style} .cents=${cents}></xc-ruler>`;
 
 const ROW = 'height: 14px; margin: 0 9px';
-const candidate = (error: number) => html`<xc-ruler style=${ROW} .error=${error} .tolerance=${15}></xc-ruler>`;
+const candidate = (error: number) => html`<xc-ruler style=${ROW} .error=${error} .tolerance=${16}></xc-ruler>`;
 
 const majorThird = centsOf(ratio(5, 4));
 const fifth = centsOf(ratio(3, 2));
@@ -48,7 +48,7 @@ export const rulerStates: readonly ComponentState[] = [
   },
   { title: 'In a row', width: 172, template: octave(majorThird, ROW) },
   { title: 'In a short row', width: 66, template: octave(majorThird, ROW) },
-  { title: 'Error −13.7¢ of ±15¢', width: 172, template: candidate(-13.7) },
+  { title: 'Error −13.7¢ of ±16¢', width: 172, template: candidate(-13.7) },
   { title: 'Error 0¢', width: 172, template: candidate(0) },
   { title: 'Error +12.7¢', width: 172, template: candidate(12.7) },
 ];

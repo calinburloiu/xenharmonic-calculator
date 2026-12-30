@@ -43,7 +43,7 @@ import {
   isShort,
   speakMove,
 } from './format.ts';
-import { DEFAULT_SEARCH } from './approximation.ts';
+import { DEFAULT_SEARCH, SEARCH_PRIMES } from './approximation.ts';
 import { chordRatioOf } from './chord.ts';
 import { centsOf, centsOfSteps } from './interval-size.ts';
 import { power, ratio } from './ratio.ts';
@@ -236,13 +236,14 @@ describe('steps of an EDO', () => {
 
 describe('the settings of a search (TO-4)', () => {
   it.each([
-    [{}, '±15¢, primes 2–13, up to 128', 'tolerance 15 cents, primes 2 to 13, up to 128'],
+    [{}, '±16¢, primes 2–13, up to 128', 'tolerance 16 cents, primes 2 to 13, up to 128'],
     [{ tolerance: 0.5 }, '±0.5¢, primes 2–13, up to 128', 'tolerance 0.5 cents, primes 2 to 13, up to 128'],
-    [{ maximum: 10000 }, '±15¢, primes 2–13, up to 10000', 'tolerance 15 cents, primes 2 to 13, up to 10000'],
-    [{ primes: [2, 3] }, '±15¢, primes 2–3, up to 128', 'tolerance 15 cents, primes 2 to 3, up to 128'],
-    [{ primes: [3, 5, 7] }, '±15¢, primes 3, 5, 7, up to 128', 'tolerance 15 cents, primes 3, 5, 7, up to 128'],
-    [{ primes: [2, 5] }, '±15¢, primes 2, 5, up to 128', 'tolerance 15 cents, primes 2, 5, up to 128'],
-    [{ primes: [2] }, '±15¢, prime 2, up to 128', 'tolerance 15 cents, prime 2, up to 128'],
+    [{ maximum: 10000 }, '±16¢, primes 2–13, up to 10000', 'tolerance 16 cents, primes 2 to 13, up to 10000'],
+    [{ primes: [2, 3] }, '±16¢, primes 2–3, up to 128', 'tolerance 16 cents, primes 2 to 3, up to 128'],
+    [{ primes: [3, 5, 7] }, '±16¢, primes 3, 5, 7, up to 128', 'tolerance 16 cents, primes 3, 5, 7, up to 128'],
+    [{ primes: SEARCH_PRIMES }, '±16¢, primes 2–37, up to 128', 'tolerance 16 cents, primes 2 to 37, up to 128'],
+    [{ primes: [2, 5] }, '±16¢, primes 2, 5, up to 128', 'tolerance 16 cents, primes 2, 5, up to 128'],
+    [{ primes: [2] }, '±16¢, prime 2, up to 128', 'tolerance 16 cents, prime 2, up to 128'],
   ])('are short, and list primes that are not a full run from 2: %o', (changed, text, spoken) => {
     const settings = { ...DEFAULT_SEARCH, ...changed };
     expect(formatSearch(settings)).toBe(text);

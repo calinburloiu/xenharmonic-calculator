@@ -51,14 +51,14 @@ const errors = () =>
 
 describe('xc-search-settings (TO-4)', () => {
   it('shows the settings', async () => {
-    await show({ tolerance: 12.5, primes: [3, 5, 31], maximum: 1000, sort: 'closest' });
+    await show({ tolerance: 12.5, primes: [3, 5, 37], maximum: 1000, sort: 'closest' });
 
     await expect.element(tolerance()).toHaveValue('12.5');
     await expect.element(tolerance()).toHaveAttribute('inputmode', 'decimal');
     await expect.element(maximum()).toHaveValue('1000');
     await expect.element(maximum()).toHaveAttribute('inputmode', 'numeric');
     expect(primes().map((prime) => Number(prime.textContent))).toEqual(SEARCH_PRIMES);
-    expect(allowed()).toEqual([3, 5, 31]);
+    expect(allowed()).toEqual([3, 5, 37]);
     await expect.element(page.getByRole('radiogroup', { name: 'Sort' })).toBeVisible();
     await expect.element(radio('Closest first')).toBeChecked();
     expect(errors()).toEqual([]);
@@ -68,9 +68,9 @@ describe('xc-search-settings (TO-4)', () => {
     const { panel } = await show();
 
     for (const [text, value] of [
-      ['15.', 15],
-      ['15.0', 15],
-      ['15.05', 15.05],
+      ['16.', 16],
+      ['16.0', 16],
+      ['16.05', 16.05],
       ['7,5', 7.5],
     ] as const) {
       await tolerance().fill(text);
@@ -87,7 +87,7 @@ describe('xc-search-settings (TO-4)', () => {
   it('asks for no change if the number is the same, because that would be a new search', async () => {
     const { onChange } = await show();
 
-    await tolerance().fill('15.0');
+    await tolerance().fill('16.0');
     await maximum().fill('0128');
 
     expect(onChange).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe('xc-search-settings (TO-4)', () => {
 
     await expect.element(tolerance()).toHaveValue('500');
     expect(errors()).toEqual(['Enter 0.1 to 100 cents.']);
-    expect(panel.value.tolerance).toBe(15);
+    expect(panel.value.tolerance).toBe(16);
   });
 
   it('replaces a text only if its number changes from outside to another one', async () => {
@@ -170,13 +170,13 @@ describe('xc-search-settings (TO-4)', () => {
   it('turns primes on and off, and keeps them ascending', async () => {
     const { panel } = await show({ primes: [2, 5] });
 
-    press(button('31'));
+    press(button('37'));
     press(button('3'));
-    expect(panel.value.primes).toEqual([2, 3, 5, 31]);
+    expect(panel.value.primes).toEqual([2, 3, 5, 37]);
     press(button('2'));
-    expect(panel.value.primes).toEqual([3, 5, 31]);
+    expect(panel.value.primes).toEqual([3, 5, 37]);
 
-    await expect.poll(allowed).toEqual([3, 5, 31]);
+    await expect.poll(allowed).toEqual([3, 5, 37]);
   });
 
   it('does not turn off the last prime, which stays available to the focus (GEN-1)', async () => {
@@ -211,7 +211,7 @@ describe('xc-search-settings (TO-4)', () => {
     press(button('Restore defaults'));
 
     expect(panel.value).toEqual(DEFAULT_SEARCH);
-    await expect.element(tolerance()).toHaveValue('15');
+    await expect.element(tolerance()).toHaveValue('16');
     await expect.element(maximum()).toHaveValue('128');
     await expect.poll(errors).toEqual([]);
     expect(allowed()).toEqual(DEFAULT_SEARCH.primes);
@@ -225,7 +225,7 @@ describe('xc-search-settings (TO-4)', () => {
 
     press(button('Restore defaults'));
 
-    await expect.element(tolerance()).toHaveValue('15');
+    await expect.element(tolerance()).toHaveValue('16');
     await expect.element(maximum()).toHaveValue('128');
     await expect.poll(errors).toEqual([]);
     expect(onChange).not.toHaveBeenCalled();
@@ -293,6 +293,32 @@ describe('xc-search-settings (TO-4)', () => {
 
     expect(Math.abs(first!.top - second!.top)).toBeLessThanOrEqual(1);
     expect(first!.right).toBeLessThan(second!.left);
+  });
+
+  it.each([
+    [900, 6],
+    [548, 6],
+    [318, 6],
+    [317, 4],
+    [264, 4],
+    [218, 4],
+    [217, 3],
+    [168, 3],
+    [167, 2],
+  ])('has the primes in even rows: %i px wide, %i in each', async (width, count) => {
+    const { panel } = await show();
+    panel.style.cssText = `box-sizing: border-box; width: ${width}px; --xc-touch: 44px`;
+
+    const boxes = primes().map((prime) => prime.getBoundingClientRect());
+    const rows = [...Map.groupBy(boxes, ({ top }) => top).values()];
+
+    expect(rows.map((row) => row.length)).toEqual(Array(12 / count).fill(count));
+    const left = panel.getBoundingClientRect().left + 12;
+    for (const row of rows) {
+      expect(row.map((box) => box.left - left)).toEqual(row.map((_, index) => index * 50));
+      expect(row.map((box) => [box.width, box.height])).toEqual(row.map(() => [44, 44]));
+    }
+    expect(rows[1]!.at(0)!.top - rows[0]!.at(0)!.top).toBe(50);
   });
 
   it('can be hidden', async () => {

@@ -118,7 +118,7 @@ export const FULL_STATE = {
   to: {
     kind: 'cents',
     cents: '400',
-    search: { tolerance: 15, primes: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31], maximum: 1000, sort: 'simplest' },
+    search: { tolerance: 16, primes: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37], maximum: 1000, sort: 'simplest' },
   },
   operations: {
     operation: 'multiply',

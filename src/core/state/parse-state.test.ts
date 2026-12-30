@@ -36,7 +36,7 @@ const STORED: AppState = {
     steps: '7',
     edo: 'x',
     ratio: { numerator: '45', denominator: '32' },
-    search: { tolerance: 0.1, primes: [3, 31], maximum: 10000, sort: 'closest' },
+    search: { tolerance: 0.1, primes: [3, 37], maximum: 10000, sort: 'closest' },
   },
   operations: {
     first: { numerator: '6', denominator: '5' },
@@ -59,7 +59,7 @@ const VERSION_1 =
   '"baseNote":{"kind":"note","note":"C","octave":4,"a4":440,"frequency":261.63},"playMode":"together"},' +
   '"from":{"ratio":{"numerator":"","denominator":"0"},"nameSearch":"third"},' +
   '"to":{"kind":"edo","cents":"15.","steps":"7","edo":"x","ratio":{"numerator":"45","denominator":"32"},' +
-  '"search":{"tolerance":0.1,"primes":[3,31],"maximum":10000,"sort":"closest"}},' +
+  '"search":{"tolerance":0.1,"primes":[3,37],"maximum":10000,"sort":"closest"}},' +
   '"operations":{"first":{"numerator":"6","denominator":"5"},"operation":"power",' +
   '"second":{"numerator":"7","denominator":"6"},"exponent":"−"},' +
   '"chord":{"ratios":[{"numerator":"5","denominator":"4"},{"numerator":"3","denominator":""}]}}';
@@ -127,7 +127,7 @@ describe('parseState (SET-1)', () => {
     ['to.search.tolerance', 0],
     ['to.search.tolerance', 100.1],
     ['to.search.primes', []],
-    ['to.search.primes', [4, 37, '2']],
+    ['to.search.primes', [4, 41, '2']],
     ['to.search.primes', 5],
     ['to.search.maximum', 1],
     ['to.search.maximum', 10001],
@@ -181,6 +181,12 @@ describe('parseState (SET-1)', () => {
     const state = parseState(JSON.stringify(withValue(STORED, 'to.search.primes', [7, 2, 4, 7])));
 
     expect(state.to.search.primes).toEqual([2, 7]);
+  });
+
+  it('keeps the tolerance and the primes saved when ±15¢ was the default and 31 the last prime (TO-4)', () => {
+    const search = { tolerance: 15, primes: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31], maximum: 128, sort: 'simplest' };
+
+    expect(parseState(JSON.stringify(withValue(STORED, 'to.search', search))).to.search).toEqual(search);
   });
 
   it('leaves out damaged ratios of the chord, and those over 32 (CHD-1)', () => {

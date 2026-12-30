@@ -18,7 +18,7 @@ import { html } from 'lit';
 import '../src/ui/xc-ratio-row.ts';
 import type { ComponentState } from './component-state.ts';
 
-const candidate = (numerator: string, denominator: string, error: number, tolerance = 15) => html`
+const candidate = (numerator: string, denominator: string, error: number, tolerance = 16) => html`
   <xc-ratio-row .value=${{ numerator, denominator }} .error=${error} .tolerance=${tolerance}></xc-ratio-row>
 `;
 

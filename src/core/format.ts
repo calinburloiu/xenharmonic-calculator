@@ -96,7 +96,7 @@ export function formatFrequency(frequency: number): string {
   return `${frequency.toFixed(2)} Hz`;
 }
 
-/** What a search looks for: "±15¢, primes 2–13, up to 128". */
+/** What a search looks for: "±16¢, primes 2–13, up to 128". */
 export function formatSearch({ tolerance, primes, maximum }: SearchSettings): string {
   return `±${tolerance}¢, ${primesText(primes, '–')}, up to ${maximum}`;
 }
