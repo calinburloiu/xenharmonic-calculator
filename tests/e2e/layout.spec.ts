@@ -186,6 +186,18 @@ for (const [width, height] of [
   }
 }
 
+test('in a low window, only the content of a tab scrolls, and not the app with its toolbar', async ({ page }) => {
+  await open(page, 640, 220, '100%');
+
+  for (const name of TABS) {
+    await page.getByRole('link', { name }).evaluate((link: HTMLElement) => link.click());
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeAttached();
+    const hidden = await page.locator('xc-app').evaluate((app) => app.scrollHeight - app.clientHeight);
+
+    expect(hidden, name).toBe(0);
+  }
+});
+
 test('the page has the colour of the app around it, in both themes (GEN-2)', async ({ page }) => {
   const backgroundOf = (selector: string) =>
     page.locator(selector).evaluate((element) => getComputedStyle(element).backgroundColor);

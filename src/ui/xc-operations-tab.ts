@@ -87,6 +87,10 @@ export class XcOperationsTab extends LitElement {
     tabStyles,
     errorStyles,
     css`
+      .input {
+        position: relative; /* for what is visually hidden in it */
+      }
+
       .container {
         max-width: 760px;
         margin-inline: auto;
@@ -219,10 +223,6 @@ export class XcOperationsTab extends LitElement {
       }
 
       @container app ${ONLY_BOX} {
-        .keyboard .input {
-          position: relative;
-        }
-
         .keyboard .line {
           ${VISUALLY_HIDDEN}
           min-height: 0;
