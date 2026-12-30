@@ -266,11 +266,20 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   visible before you measure how far the page moves.
 - To see what moves in the simulator, and for how long, record it with `xcrun simctl io <ID> recordVideo`, stop that with
   SIGINT, and put the frames into one image: `ffmpeg -i <video> -vf "fps=10,scale=110:-1,tile=15x13" -frames:v 1 <png>`.
-- For two taps in the simulator within half a second, keep a Maestro flow waiting and post them to the driver's `/touch`.
+- For two taps in the simulator within half a second, keep a Maestro flow waiting and post them to its driver: `/touch`
+  with `{"x", "y"}`, which takes about 0.4 s, or `/setOrientation` with `{"orientation": "landscapeLeft"}`. Each flow has
+  another port. Try a test of fast taps on `main`, too, to see that it can fail.
+- When something races with the closing keyboard, try many delays between the two taps, 0.02 s apart, and let the page log
+  `visualViewport` and the focus. "At once" and "a bit later" can both miss the bad moment.
 - `simctl openurl` often uses Safari's current tab again. For a second tab, press long on "Tabs", tap "New Tab", then open
-  the address. The menu of the long press shows how many there are.
+  the address. The menu of the long press shows how many there are. To stay at one tab, open the address once, close the
+  others, then only reload.
 - Turning the phone while typing, and tapping a box when it is already on its side, give different layouts: test both.
 - `BASE=<commit> npm run qa -- local` runs your own tests also on an earlier commit of the PR. `MAIN_URL` in
   `tests/qa/playwright.config.ts` is its address.
 - To look at all overviews, put them on a few contact sheets with a small Playwright script.
 - `getByRole('button', { name: 'Menu' })` also finds "Ratio menu": add `exact: true`.
+- To compare the simulator with `main`, run the same Maestro flow on both builds and compare the screenshots pixel by
+  pixel below the status bar. Only the caret, the end of a swipe and Safari's back button may differ.
+- In the name search, the box has the focus as soon as the sheet opens. Don't tap it again: the tap can hit a result.
+- Run your scripts with `bash`: with `zsh`, `grep`, `find` and `perl` weren't found.
