@@ -14,6 +14,8 @@
  *    limitations under the License.
  */
 
+import { focusedElement } from '../ui/focused-element.ts';
+
 const EVENTS = ['keydown', 'keyup'] as const;
 
 /**
@@ -35,10 +37,7 @@ export function showFocusOnTab(): () => void {
 }
 
 function showFocus(): void {
-  let element = document.activeElement;
-  while (element?.shadowRoot?.activeElement) {
-    element = element.shadowRoot.activeElement;
-  }
+  const element = focusedElement();
   if (element?.matches(':focus-visible')) {
     element.scrollIntoView({ block: 'nearest' });
   }

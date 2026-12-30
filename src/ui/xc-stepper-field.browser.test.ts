@@ -502,10 +502,10 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
         parent.style.height = '194px'; // 106 px for the box
         input('Exponent').focus();
         const stepper = button('Increase exponent');
-        const bottom = stepper.getBoundingClientRect().bottom;
+        const { top, bottom } = stepper.getBoundingClientRect();
         expect(input('Exponent').getBoundingClientRect().height).toBe(106);
 
-        touch('pointerdown', stepper);
+        touch('pointerdown', stepper, { clientY: top + 5 });
         await vi.advanceTimersByTimeAsync(500);
         touch('pointerup', stepper);
         expect(values).toEqual(['3', '4']);

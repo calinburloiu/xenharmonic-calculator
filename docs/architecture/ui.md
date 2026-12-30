@@ -110,9 +110,9 @@ Rules:
   at each end of it. It takes the touches up to 45 px from the number for itself, until the box loses the focus, also
   after typing or a step. The page gets `pointerdown`, then at most the `click` of a short touch, and nothing at all of a
   longer one: no `pointerup`, `pointercancel` or `touchend`. Nothing tells such a touch from another one. These don't
-  help: `preventDefault`, `touch-action`, changing the selection, and moving the focus away and back. So a finger held on
-  a stepper steps only once where `mayLoseEnd()`, from `src/ui/lost-touch.ts`, says so. It calculates where the number is
-  drawn from the styles of its box: change it with them.
+  help: `preventDefault`, `touch-action`, changing the selection, and moving the focus away and back. So a finger or a
+  pen held on a stepper steps only once where `mayLoseEnd()`, from `src/ui/lost-touch.ts`, says so. It calculates where
+  the number is drawn from the styles of its box: change it with them.
 - Whatever repeats or waits while something is pressed must also end without `pointerup`. A held stepper stops on its
   `click`, on a press anywhere, when the window loses the focus or is hidden, and when the on-screen keyboard opens or
   closes. `pressEnd()` takes a `click` as the end, too.

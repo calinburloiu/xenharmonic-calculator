@@ -14,8 +14,13 @@
  *    limitations under the License.
  */
 
-/** In px. Safari 27.3 loses the touches up to 45 px from the number. Its place is only calculated here, so a bit more. */
-const REACH = 50;
+import { focusedElement } from './focused-element.ts';
+
+/**
+ * In px. Safari 27.3 loses the touches up to 45 px from the number. If that is fixed on the screen, it is 60 px of a page
+ * shown at 75%. A hold that steps only once does less harm than one that doesn't stop, so rather too much than too little.
+ */
+const REACH = 60;
 
 /** In em, as high as the handles are apart. */
 const TEXT_HEIGHT = 1.1;
@@ -26,11 +31,13 @@ const digitWidth = (fontStretch: string): number => 0.19 + 0.4 * (parseFloat(fon
 /**
  * Whether the page may never hear of the end of this touch. iOS shows a handle at each end of a selected number, and takes
  * the touches near them for itself: after `pointerdown`, the page gets at most the click of a short one, and nothing at all
- * of a longer one. That goes on until the box loses the focus, also when nothing is selected in it any more.
+ * of a longer one. That goes on until the box loses the focus, also when nothing is selected in it any more. Whether it
+ * does so with a pen, too, isn't known, so a pen counts as a finger.
  */
 export function mayLoseEnd(event: PointerEvent): boolean {
   const box = focusedElement();
-  if (event.pointerType !== 'touch' || !(box instanceof HTMLInputElement)) {
+  const hasText = box instanceof HTMLInputElement && box.selectionStart !== null; // not a radio button, for example
+  if (event.pointerType === 'mouse' || !hasText) {
     return false;
   }
   const { left, top, width, height } = box.getBoundingClientRect();
@@ -43,13 +50,4 @@ export function mayLoseEnd(event: PointerEvent): boolean {
     Math.abs(event.clientX - (left + width / 2)) < textWidth / 2 + REACH &&
     Math.abs(event.clientY - middle) < (TEXT_HEIGHT * fontSize) / 2 + REACH
   );
-}
-
-/** Also in shadow roots. */
-function focusedElement(): Element | null {
-  let element = document.activeElement;
-  while (element?.shadowRoot?.activeElement) {
-    element = element.shadowRoot.activeElement;
-  }
-  return element;
 }
