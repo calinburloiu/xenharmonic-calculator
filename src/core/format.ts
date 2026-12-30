@@ -39,6 +39,7 @@ const MAX_WHOLE_DIGITS = 60;
 const MAX_SPOKEN_DIGITS = 12;
 const MAX_QUOTED_CHARACTERS = 20;
 const MAX_SHORT_CHARACTERS = 24;
+const TOO_LONG = 10n ** BigInt(MAX_SHORT_CHARACTERS);
 
 /** A size: "386.3¢". It has a plus sign only if it isn't zero but rounds to it: "+0.0¢". */
 export function formatCents(cents: number): string {
@@ -152,7 +153,9 @@ export function speakRatioText(t: RatioText): string {
 
 /** Whether the ratio has at most 24 characters, not counting spaces. A longer one doesn't fit in a line of text. */
 export function isShort(r: Ratio): boolean {
-  return formatRatio(r).length <= MAX_SHORT_CHARACTERS;
+  // First by value, because writing the digits of the largest results takes many milliseconds
+  const isLong = [r.numerator, r.denominator].some((n) => n >= TOO_LONG);
+  return !isLong && formatRatio(r).length <= MAX_SHORT_CHARACTERS;
 }
 
 /** "9/4 moved down 1 octave.", or without the ratio if it is long: "Moved down 584 octaves." */
