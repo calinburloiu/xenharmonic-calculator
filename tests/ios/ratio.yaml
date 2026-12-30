@@ -8,8 +8,10 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Play 3/2, 702\\.0 cents"
 - tapOn: "Numerator"
 - inputText: "5"
+- runFlow: shared/after-typing.yaml
 - tapOn: "Denominator"
 - inputText: "4"
+- runFlow: shared/after-typing.yaml
 - assertVisible: "Play 5/4, 386\\.3 cents"
 - tapOn: "Increase denominator"
 - assertVisible: "Play 5/5, 0\\.0 cents"
@@ -24,11 +26,13 @@ appId: org.calinburloiu.xenharmoniccalculator
 - waitForAnimationToEnd
 - takeScreenshot: ratio-empty
 - inputText: "4"
+- runFlow: shared/after-typing.yaml
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd
 - takeScreenshot: ratio-on-its-side-turned
 - tapOn: "Numerator"
 - inputText: "7"
+- runFlow: shared/after-typing.yaml
 - tapOn: "Play 7/4, 968\\.8 cents"
 - takeScreenshot: ratio-on-its-side-playing
 - tapOn: "Increase numerator"

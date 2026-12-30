@@ -109,7 +109,8 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
 
 ## Chord tab (`CHD`)
 
-- **CHD-1** The user edits a scrollable list of up to 32 ratios: add, change and remove.
+- **CHD-1** The user edits a scrollable list of up to 32 ratios: add, change and remove. On a touch screen, swiping a
+  ratio to the left also removes it.
 - **CHD-2** Every ratio is measured from `1/1`, which is implicit: it always belongs to the chord and is not in the list.
 - **CHD-3** A pane that stays visible shows the chord ratio. `5/4` and `3/2` give `4:5:6`.
 - **CHD-4** The chord ratio is reduced, in ascending order, and lists equal ratios once.

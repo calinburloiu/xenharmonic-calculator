@@ -19,7 +19,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]`, `quiet` | `xc-change` `{ value: RatioText }` |
 | `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open. A slot `lead` for a button at the left of the size, hidden in that line | `ratio?: Ratio`, `moved?: Move`: how it was brought inside the octave, `missing`: the text without one, `label`, `targets: TabId[]`, `quiet` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
-| `xc-ratio-row` | One line of a list, with a slot for its details: a candidate, or without `error` a ratio of a chord, which may be unfinished. Methods `play(mode)`, `show()`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
+| `xc-ratio-row` | One line of a list, with a slot for its details: a candidate, or without `error` a ratio of a chord, which may be unfinished. Methods `play(mode)`, `show()`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open`, `removable`: its line can be swiped | `xc-toggle`, and `xc-remove` once it was swiped out |
 | `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, More… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
 | `xc-fraction` | Small static fraction | `value: RatioText`, `stressed?: bigint`: this number is bolder, and another one lighter | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
@@ -103,6 +103,13 @@ Rules:
   queries. A page scrolled to its end is then too short for a moment, and moves up by what was missing. The same element
   with new children isn't enough. So the line above the result in `xc-operations-tab` keeps all its nodes, and only
   their texts change. Neither Playwright's WebKit nor a component test shows the scrolling, only a simulator or a phone.
+- **The rows of `xc-chord-tab` have stable keys**, which the tab keeps itself, one for each ratio. By position, a box
+  would lose the focus when a ratio above it is removed, and a swipe could go on with another ratio. The ratios can't be
+  the keys: they can be equal, and typing replaces them. While a row slides out, taps still change the list, so the tab
+  finds the ratio of `xc-remove` by its key. That event also comes when the user has left the tab in the meantime.
+- **The swipe of a row** is in `SwipeToRemove`, from `src/ui/swipe.ts`. The line has `touch-action: pan-y pinch-zoom`,
+  but not while the page is zoomed in. The swipe ends without removing on whatever could mean that the end of the touch
+  gets lost, including a new touch and a change of the visible area.
 - `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
 - A click that puts something else under the pointer needs a `DoubleClickGuard`, from `src/ui/double-click.ts`: for
   500 ms, it ignores clicks in the place where the button was, and only there. The second click of a double click would
@@ -119,6 +126,7 @@ Rules:
   help: `preventDefault`, `touch-action`, changing the selection, and moving the focus away and back. So a finger or a
   pen held on a stepper steps only once where `mayLoseEnd()`, from `src/ui/lost-touch.ts`, says so. It calculates where
   the number is drawn from the styles of its box: change it with them.
+  The next touch, wherever it is, then has a wrong `isPrimary: false`, so ask `isOnlyFinger()` from there.
 - Whatever repeats or waits while something is pressed must also end without `pointerup`. A held stepper stops on its
   `click`, on a press anywhere, when the window loses the focus or is hidden, and when the on-screen keyboard opens or
   closes. `pressEnd()` takes a `click` as the end, too.

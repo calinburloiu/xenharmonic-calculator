@@ -113,14 +113,14 @@ CSS custom properties on `xc-app`. Both themes follow the system; there is no se
 | ----- | ----- | ---- | --- |
 | `--xc-ground` | `#DDE9E3` | `#0F2520` | Page and sheets |
 | `--xc-surface` | `#F6FAF8` | `#1A362F` | What can be edited, tab bar, open rows |
-| `--xc-control` | `#C9DAD2` | `#2A4C43` | Buttons, unselected segments, row dividers |
+| `--xc-control` | `#C9DAD2` | `#2A4C43` | Buttons, unselected segments, row dividers, the area beside a swiped row |
 | `--xc-line` | `#668277` | `#6E9185` | Borders of fields, chips and read-only ratios |
 | `--xc-ink` | `#10302A` | `#E6F2ED` | Text, ruler |
 | `--xc-ink-2` | `#3F5C53` | `#A9C4BA` | Secondary text |
 | `--xc-accent` | `#0A5B49` | `#86D9BC` | Selected state, focus ring, links, `−` `+` and play icons |
-| `--xc-on-accent` | `#FFFFFF` | `#0B241E` | Text on the accent |
+| `--xc-on-accent` | `#FFFFFF` | `#0B241E` | Text on the accent, and on the error colour beside a swiped row |
 | `--xc-needle` | `#B9350C` | `#FF9B5E` | The needle and the `1/1` mark, and the bar in the [app icon](app-icon.md). Nothing else |
-| `--xc-error` | `#A30F45` | `#FFA3BB` | Errors, always with a text |
+| `--xc-error` | `#A30F45` | `#FFA3BB` | Errors, always with a text. Also beside a swiped row, once letting go removes it |
 | `--xc-scrim` | `rgb(10 32 27 / .45)` | `rgb(0 0 0 / .6)` | Behind sheets |
 
 All text pairs reach 4.5:1 and all borders and marks 3:1 (computed).
@@ -152,7 +152,8 @@ the buttons of the toolbar. On the selected tab at the top it is `--xc-on-accent
 while it has the focus gets `aria-disabled="true"` and ignores presses, because `disabled` drops the focus to the page:
 steppers, Add ratio, the last selected prime.
 
-**Motion.** Sheets slide in 200 ms, chevrons turn in 150 ms. With `prefers-reduced-motion: reduce`, both change at once.
+**Motion.** Sheets slide in 200 ms, chevrons turn in 150 ms, a swiped row slides back or out in 150 ms. With
+`prefers-reduced-motion: reduce`, all change at once; a swiped row still follows the finger.
 
 **Icons.** Inline SVG, 24 px grid, 2 px stroke, `aria-hidden`. Take the paths from the sketches.
 

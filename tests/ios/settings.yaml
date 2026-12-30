@@ -16,6 +16,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - inputText: "432"
 - assertVisible: "C4 is 256\\.87 Hz\\."
 - eraseText: 2
+- runFlow: shared/after-typing.yaml
 - assertVisible: "Enter 200 to 1000 Hz\\."
 - waitForAnimationToEnd
 - takeScreenshot: settings-error

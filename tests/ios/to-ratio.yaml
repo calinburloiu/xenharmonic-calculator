@@ -47,6 +47,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - tapOn: "EDO steps"
 - tapOn: "Steps"
 - inputText: "1"
+- runFlow: shared/after-typing.yaml
 - waitForAnimationToEnd
 - assertVisible: "Play 38\\.7 cents"
 - takeScreenshot: to-ratio-steps

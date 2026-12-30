@@ -51,3 +51,21 @@ export function mayLoseEnd(event: PointerEvent): boolean {
     Math.abs(event.clientY - middle) < (TEXT_HEIGHT * fontSize) / 2 + REACH
   );
 }
+
+/** The fingers that are down, by their identifiers. */
+let touches: readonly number[] = [];
+for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
+  const onTouch = (event: TouchEvent): void => {
+    touches = Array.from(event.touches, ({ identifier }) => identifier);
+  };
+  window.addEventListener(type, onTouch, { capture: true, passive: true });
+}
+
+/**
+ * For `pointerdown`: whether no other finger is down. After a touch whose end the page hasn't heard of, `isPrimary` is
+ * wrong for the next one: iOS reports the `touchend` of the lost touch only then, right before this `pointerdown`, and
+ * never its `pointerup`. That `touchend` already has the new finger, whose identifier on iOS is the `pointerId`.
+ */
+export function isOnlyFinger(event: PointerEvent): boolean {
+  return event.isPrimary || touches.every((identifier) => identifier === event.pointerId);
+}

@@ -8,8 +8,10 @@ appId: org.calinburloiu.xenharmoniccalculator
 - setOrientation: PORTRAIT # in case another flow has failed on its side
 - tapOn: "Numerator"
 - inputText: "6"
+- runFlow: shared/after-typing.yaml
 - tapOn: "Denominator"
 - inputText: "4"
+- runFlow: shared/after-typing.yaml
 - tapOn: "Ratio menu" # the keyboard is still open
 - assertVisible: "Ratio 6/4"
 - waitForAnimationToEnd
@@ -28,6 +30,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - takeScreenshot: menu-playing
 - tapOn: "Numerator"
 - inputText: "7"
+- runFlow: shared/after-typing.yaml
 - longPressOn: "Numerator"
 - tapOn: "Paste"
 - assertVisible: "Play 6/4, 702\\.0 cents"

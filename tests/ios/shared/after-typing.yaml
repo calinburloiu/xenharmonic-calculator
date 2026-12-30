@@ -1,0 +1,6 @@
+# For after `inputText` or `eraseText`, when a tap follows. Maestro's typing hides the on-screen keyboard for a moment,
+# and the tap would be aimed at the layout without it. To wait for a key of the keyboard doesn't help: that passes before
+# the keyboard goes away.
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- evalScript: ${var end = Date.now() + 3000; while (Date.now() < end) {}}

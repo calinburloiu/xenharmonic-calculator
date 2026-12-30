@@ -348,6 +348,8 @@ What to know:
 - The minus sign in the app is `−` (U+2212).
 - The heading and the link to a tab have the same name. To tell them apart, use `childOf: { text: "banner" }` or
   `childOf: { text: "Tabs, navigation" }`. On a phone on its side, the tabs are in the banner, too.
+- Maestro's typing hides the on-screen keyboard for a moment, so a tap right after it can miss. In the flows in
+  `tests/ios/`, put `- runFlow: shared/after-typing.yaml` between them, which waits.
 - `setOrientation` turns the phone, and it stays so for the next flow: turn it back at the end. For the text size and
   the theme: `xcrun simctl ui xc-qa content_size <size>` and `appearance dark`.
 - **The Paste bubble hangs Maestro**, coordinates included. It appears when the menu's Paste reads text from outside the
