@@ -108,8 +108,8 @@ owner if the PR affects them; they don't affect the verdict.
 
 What cost earlier QA agents time, in a line or two each. The Manager keeps this list and removes what is no longer true.
 
-- WebKit on the owner's Mac gets mouse clicks in a wrong place: use `press`. In its keyboard tests, reach links with
-  Alt+Tab.
+- WebKit on the owner's Mac gets mouse clicks and drags in a wrong place: use `press`, or `page.touchscreen.tap` for a
+  tap outside a sheet. In its keyboard tests, reach links with Alt+Tab.
 - To test a larger text size of the browser, use the CDP call `Page.setFontSizes` in Chromium. In mobile Safari, run
   `xcrun simctl ui xc-qa content_size accessibility-medium`, and set it back to `large` afterwards.
 - In a Maestro flow, press Home before `killApp` or `stopApp`. The app saves 300 ms after a change and at once when it is
@@ -206,7 +206,9 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   tabs before every measurement.
 - To test an update of the iPhone app over `main`: run `npm run ios:run` in `dist/qa-main`, which `npm run qa -- compare`
   leaves behind, and then in the repository. A copy in the scratchpad doesn't build ("Conflicting identity"). Write
-  `main`'s state with `defaults write`, let its app save once, and compare `defaults read` before and after.
+  `main`'s state with `defaults write`, let its app save once, and compare `defaults read` before and after. The file
+  itself can lag behind. Wait a few seconds after leaving the app: an installation within a second loses the last edits
+  in the simulator, probably because iOS hasn't written them yet.
 - Check the low window, Safari on its side with the keyboard, with text at 120% and 135% too.
 - To see which version of the web app is there after an update, serve a second build whose script adds a visible badge,
   and correct the script's hash in its `sw.js`.
@@ -215,7 +217,7 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   left open by iOS covers every app, until `xc-qa` restarts.
 - To remove the installed web app: press long on an empty spot of the home screen, then tap the icon's minus, `Delete` by
   text, and the check mark at the top right (`84%,4%`). Wait 20 s, restart `xc-qa`, and check that no folder with an
-  `Info.plist` is left in its `data/Library/WebClips`: otherwise the web app comes back. The home page shown first and the
+  `Info.plist` is left in its `data/Library/WebClips`: otherwise do it again. The home page shown first and the
   place of the icon change, so take a screenshot before each tap.
 - If Maestro sees nothing inside the web view after many installations, restart `xc-qa`.
 - Playwright's WebKit doesn't scroll as iOS does. In the simulator, scroll a tab to its bottom, tap each new control, and
@@ -238,7 +240,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   every new link of that kind there.
 - To test an update from `main` in the browsers: after `npm run qa -- compare`, run `npx vite build` in `dist/qa-main`,
   where no web build is left, and serve its `dist/web` with `Site` from `tests/support/site.ts` and
-  `deploy(builtVersion())`. `Site` crashes on a build with a type of file that it doesn't know.
+  `deploy(builtVersion())`. `Site` crashes on a build with a type of file that it doesn't know. The next `npm run qa`
+  deletes `dist/qa-main`, so copy the build first.
 - To update the installed web app from an old build, serve both builds from one port with a small server of your own that
   switches on a signal, with `Cache-Control: no-store`.
 - Safari may show an old `index.html` after you change a served copy. Serve it on a new port.
@@ -261,3 +264,13 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   for a moment, and the page then jumps, which looks like a bug.
 - iOS scrolls a box that is partly under the top bar into view when you type in it. Scroll until the box is wholly
   visible before you measure how far the page moves.
+- To see what moves in the simulator, and for how long, record it with `xcrun simctl io <ID> recordVideo`, stop that with
+  SIGINT, and put the frames into one image: `ffmpeg -i <video> -vf "fps=10,scale=110:-1,tile=15x13" -frames:v 1 <png>`.
+- For two taps in the simulator within half a second, keep a Maestro flow waiting and post them to the driver's `/touch`.
+- `simctl openurl` often uses Safari's current tab again. For a second tab, press long on "Tabs", tap "New Tab", then open
+  the address. The menu of the long press shows how many there are.
+- Turning the phone while typing, and tapping a box when it is already on its side, give different layouts: test both.
+- `BASE=<commit> npm run qa -- local` runs your own tests also on an earlier commit of the PR. `MAIN_URL` in
+  `tests/qa/playwright.config.ts` is its address.
+- To look at all overviews, put them on a few contact sheets with a small Playwright script.
+- `getByRole('button', { name: 'Menu' })` also finds "Ratio menu": add `exact: true`.
