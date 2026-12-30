@@ -114,6 +114,7 @@ diacritics removed (`normalize('NFD')`), curly quotes turned into straight ones 
 because the keyboard of an iPhone types curly ones, and runs of spaces turned into one. Spaces around the query are
 ignored, because the keyboard of a phone adds one after a word. The UI finds the part to highlight with the same
 function: `matchFinder(query)` prepares the query once, and the finder that it returns gives the
-`{ start: number; end: number } | undefined` of each name. A linear scan over 635 names runs on every key press: it
-takes at most 4 ms in WebKit, Chromium and Firefox on an Apple silicon Mac. From a key to the drawn list, `2` (339 rows)
-and an empty field (426) take 45 to 95 ms there, WebKit the longest.
+`{ start: number; end: number } | undefined` of each name. A linear scan over 635 names runs on every key press. On
+an Apple silicon Mac, in WebKit, Chromium and Firefox, one search takes up to 13 ms, and 1 to 3 ms on average if it is
+repeated without a pause, also for an integer of 60 digits. From a key to the drawn list, `2` (339 rows) and an empty
+field (426) take 30 to 50 ms there (medians), WebKit the longest.
