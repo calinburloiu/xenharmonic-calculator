@@ -175,6 +175,16 @@ describe('playback with xc-size-button (RAT-9, SND-1)', () => {
     expect(mouseDown.defaultPrevented).toBe(true);
   });
 
+  it('is touched itself, and not its icon, which changes when the sound ends', async () => {
+    const { size } = await show();
+    const { x, y, width, height } = size.shadowRoot!.querySelector('xc-icon')!.getBoundingClientRect();
+    expect(width).toBeGreaterThan(0);
+
+    const touched = size.shadowRoot!.elementFromPoint(x + width / 2, y + height / 2);
+
+    expect(touched).toBe(button().element());
+  });
+
   it('passes the focus on to its button', async () => {
     const { size } = await show();
 

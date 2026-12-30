@@ -407,6 +407,17 @@ describe('swiping an xc-ratio-row to the left (CHD-1)', () => {
     expect(shift()).toBe(0);
   });
 
+  it('removes nothing when the row leaves the page before the finger is lifted', async () => {
+    const { row, events, main } = await showRemovable();
+    new Finger(main).move(-200);
+
+    row.remove();
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 })); // no longer passes through the row
+    await vi.advanceTimersByTimeAsync(SLIDE);
+
+    expect(events).toEqual([]);
+  });
+
   it.each([
     ['up or down', (finger: Finger) => finger.move(-9, 11).move(-200)],
     ['to the right', (finger: Finger) => finger.move(10).move(-300)],
