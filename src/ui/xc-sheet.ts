@@ -253,8 +253,10 @@ export class XcSheet extends LitElement {
   };
 
   override render() {
+    // Without tabindex="-1", the Tab key stops at the dialog itself in WebKit and Firefox, where no ring can be seen
     return html`
       <dialog
+        tabindex="-1"
         aria-labelledby="heading"
         @close=${this.#onClose}
         @keydown=${ignoreHeldEnter}

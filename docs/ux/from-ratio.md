@@ -10,8 +10,7 @@ Sketches: [`from-ratio`](sketches/from-ratio.html) (working prototype),
 [`from-ratio-octave`](sketches/from-ratio-octave.html), [`name-search`](sketches/name-search.html),
 [`name-search-none`](sketches/name-search-none.html).
 
-The sketches show the bar and the search by name. The groups of an integer, **Use** and the place of the bar on a phone
-on its side are only described here.
+The sketches show the bar and the search by name. The groups of an integer and **Use** are only described here.
 
 ## Layout
 

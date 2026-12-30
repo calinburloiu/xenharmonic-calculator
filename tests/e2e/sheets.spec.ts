@@ -279,6 +279,87 @@ test('every unit can be reached and chosen with the keyboard (UNIT-1, GEN-1)', a
   }
 });
 
+/** What a press of Tab has led to: `left` means that the page has no focus, and the browser's own controls are next. */
+function tabStop(
+  page: Page,
+): Promise<{ readonly stop: string; readonly isInSheet: boolean; readonly isMarked: boolean }> {
+  return page.evaluate(async () => {
+    for (let i = 0; i < 2; i++) {
+      await new Promise(requestAnimationFrame); // the app scrolls in the next frame
+    }
+    let element = document.activeElement!;
+    while (element.shadowRoot?.activeElement) {
+      element = element.shadowRoot.activeElement;
+    }
+    if (element === document.body) {
+      return { stop: 'left', isInSheet: true, isMarked: true };
+    }
+    let outer: Element | null = element;
+    while (outer !== null && outer.tagName !== 'DIALOG') {
+      outer = outer.assignedSlot ?? outer.parentElement ?? (outer.getRootNode() as ShadowRoot).host ?? null;
+    }
+    const { outlineStyle, outlineWidth } = getComputedStyle(element);
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    // At least one side of the ring is in the window. A control can be larger, such as the texts of the licenses
+    const isInWindow = left > 0 || top > 0 || right < innerWidth || bottom < innerHeight;
+    return {
+      stop: `${element.tagName} ${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 30)}`,
+      isInSheet: outer !== null,
+      isMarked: outlineStyle !== 'none' && parseFloat(outlineWidth) > 0 && isInWindow,
+    };
+  });
+}
+
+for (const [name, openers, isEmpty = false] of [
+  ['Ratio', ['Ratio menu']],
+  ['Show interval sizes in', ['Interval size unit: Cents']],
+  ['Find an interval', ['Find by name, ratio, number or prime factor']],
+  ['Menu', ['Menu']],
+  ['Settings', ['Menu', 'Settings']],
+  ['Help', ['Menu', 'Help']],
+  ['About', ['Menu', 'About']],
+  ['Credits and licenses', ['Menu', 'Credits and licenses']],
+  ['Help', ['Menu', 'Help'], true],
+] as const) {
+  test(`${name}${isEmpty ? ' with only Close' : ''}: every press of Tab marks a control in the sheet (GEN-1)`, async ({
+    page,
+    browserName,
+  }) => {
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
+    await page.goto('./');
+    for (const opener of openers) {
+      await page.getByRole('button', { name: opener, exact: true }).focus();
+      await page.keyboard.press('Enter');
+    }
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toBeVisible();
+    if (isEmpty) {
+      await page.locator('xc-help-sheet xc-sheet').evaluate((element) => element.replaceChildren());
+    }
+    await page.getByRole('button', { name: 'Close', exact: true }).focus();
+
+    const stops: string[] = [];
+    const wrong: unknown[] = [];
+    // Backwards out of the sheet and into it again at its end, then forwards out of it and in at the start
+    for (const key of [...Array<string>(4).fill(`Shift+${tab}`), ...Array<string>(8).fill(tab)]) {
+      await page.keyboard.press(key);
+      const stop = await tabStop(page);
+      stops.push(stop.stop);
+      if (!stop.isInSheet || !stop.isMarked) {
+        wrong.push([key, stop]);
+      }
+    }
+
+    expect(wrong).toEqual([]);
+    expect(stops).toContain('left');
+    expect(new Set(stops).size).toBeGreaterThan(isEmpty ? 1 : 2);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    const opener = page.getByRole('button', { name: openers[0], exact: true });
+    await expect(opener).toBeFocused();
+  });
+}
+
 test('an eleventh EDO replaces the least recently used one, also after a reload (UNIT-3, SET-1)', async ({
   page,
   press,
