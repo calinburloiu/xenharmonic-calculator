@@ -279,6 +279,9 @@ browser's top layer, so they work inside any component.
   `::backdrop` can't read our tokens in the older browsers of the build target.
 - So a tap outside has the dialog itself as its target. Check `pointerdown` as well as `click`: when text is selected
   with the mouse and the button is released outside, the target of the `click` is also the dialog.
+- The `<dialog>` has `tabindex="-1"`. Without it, the Tab key also stops at the dialog itself in WebKit and Firefox, and
+  its focus ring is outside the window. The HTML standard doesn't allow `tabindex` on a dialog, but all three
+  engines follow it, and a listener that moves the focus on would have to guess the direction.
 - The second click of a double click on `opener` lands where the sheet is now, so `xc-sheet` has a `DoubleClickGuard`
   (see [Components](#components)). A tap outside works at once. A sheet that the menu opens gets the menu button as its
   `opener`, for the focus, and the place of the pressed row as `place`, for the guard.
