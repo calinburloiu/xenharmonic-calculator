@@ -24,6 +24,7 @@ import type { PlayRequest } from '../platform/ports.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
 import { baseStyles } from './styles.ts';
+import { SwipeToRemove } from './swipe.ts';
 import './xc-fraction.ts';
 import './xc-icon.ts';
 import './xc-ruler.ts';
@@ -45,10 +46,48 @@ export class XcRatioRow extends LitElement {
     css`
       :host {
         display: block;
+        position: relative; /* for .area */
       }
 
-      :host([open]) {
+      :host([open]) .row {
         background: var(--xc-surface);
+      }
+
+      /* Up and down is a scroll, sideways a swipe */
+      .swipeable {
+        touch-action: pan-y pinch-zoom;
+      }
+
+      /* Beside a swiped row, and cut off where the list ends. Around .remove, because the list would otherwise scroll
+         sideways */
+      .area {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .remove {
+        height: 100%;
+        background: var(--xc-control);
+      }
+
+      .far {
+        background: var(--xc-error);
+        color: var(--xc-on-accent);
+      }
+
+      .label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-left: 16px;
+        font-size: var(--xc-text-m);
+        font-weight: 600;
+      }
+
+      .sliding {
+        transition: transform 150ms;
       }
 
       /* xc-size-button follows its width, too */
@@ -87,16 +126,16 @@ export class XcRatioRow extends LitElement {
         }
       }
 
-      xc-icon {
+      .main xc-icon {
         color: var(--xc-ink-2);
       }
 
-      :host([open]) xc-icon {
+      :host([open]) .main xc-icon {
         transform: rotate(180deg);
       }
 
       @media (prefers-reduced-motion: no-preference) {
-        xc-icon {
+        .main xc-icon {
           transition: transform 150ms;
         }
       }
@@ -155,9 +194,14 @@ export class XcRatioRow extends LitElement {
   @property({ type: Number }) error: number | undefined;
   @property({ type: Number }) tolerance: number | undefined;
   @property({ type: Boolean, reflect: true }) open = false;
+  /** Swiping its line to the left asks to remove it, with `xc-remove`. */
+  @property({ type: Boolean }) removable = false;
 
+  @query('.line') private readonly _line!: HTMLElement;
   @query('.main') private readonly _opener!: HTMLButtonElement;
   @query('xc-size-button') private readonly _sizeButton!: XcSizeButton | null;
+
+  readonly #swipe = new SwipeToRemove(this, () => emit(this, 'xc-remove'));
 
   /** The focus goes to the first control. */
   override focus(options?: FocusOptions): void {
@@ -198,32 +242,62 @@ export class XcRatioRow extends LitElement {
     `;
   }
 
+  /** What comes in at the right of a swiped row. */
+  #renderArea(shift: number): TemplateResult {
+    const { isFar, isSliding } = this.#swipe;
+    return html`
+      <div class="area" aria-hidden="true">
+        <div
+          class=${classMap({ remove: true, far: isFar, sliding: isSliding })}
+          style="transform: translateX(calc(100% - ${shift}px))"
+        >
+          <div class="label" style="height: ${this._line.offsetHeight}px"><xc-icon name="bin"></xc-icon>Remove</div>
+        </div>
+      </div>
+    `;
+  }
+
   override render() {
+    const { shift, isSliding, isZoomed } = this.#swipe;
     const ratio = parseRatioText(this.value);
     const cents = ratio.ok ? centsOf(ratio.value) : undefined;
     const isLong = Object.values(this.value).some((text: string) => text.trim().length >= MIN_LONG_DIGITS);
     return html`
-      <div class="container">
-        <div class="line">
-          <button
-            type="button"
-            class="main"
-            aria-label=${this.#nameOf(ratio.ok)}
-            aria-expanded=${this.open}
-            @mousedown=${this.#keepFocus}
-            @keydown=${ignoreHeldEnter}
-            @click=${this.#toggle}
+      <div
+        class=${classMap({ row: true, sliding: isSliding })}
+        style=${shift === undefined ? nothing : `transform: translateX(${-shift}px)`}
+      >
+        <div class="container">
+          <div
+            class=${classMap({ line: true, swipeable: this.removable && !isZoomed })}
+            @pointerdown=${this.removable ? this.#swipe.onPointerDown : nothing}
+            @click=${this.#swipe.clicks}
           >
-            <xc-icon name="chevron"></xc-icon>
-            <span class="fraction"
-              ><xc-fraction class=${classMap({ long: isLong })} .value=${this.value}></xc-fraction
-            ></span>
-            ${cents === undefined ? nothing : this.#renderMeter(cents)}
-          </button>
-          ${ratio.ok ? html`<xc-size-button .cents=${cents!} name=${speakRatio(ratio.value)}></xc-size-button>` : nothing}
+            <button
+              type="button"
+              class="main"
+              aria-label=${this.#nameOf(ratio.ok)}
+              aria-expanded=${this.open}
+              @mousedown=${this.#keepFocus}
+              @keydown=${ignoreHeldEnter}
+              @click=${this.#toggle}
+            >
+              <xc-icon name="chevron"></xc-icon>
+              <span class="fraction"
+                ><xc-fraction class=${classMap({ long: isLong })} .value=${this.value}></xc-fraction
+              ></span>
+              ${cents === undefined ? nothing : this.#renderMeter(cents)}
+            </button>
+            ${
+              ratio.ok
+                ? html`<xc-size-button .cents=${cents!} name=${speakRatio(ratio.value)}></xc-size-button>`
+                : nothing
+            }
+          </div>
         </div>
+        ${this.open ? html`<slot></slot>` : nothing}
       </div>
-      ${this.open ? html`<slot></slot>` : nothing}
+      ${shift === undefined ? nothing : this.#renderArea(shift)}
     `;
   }
 }

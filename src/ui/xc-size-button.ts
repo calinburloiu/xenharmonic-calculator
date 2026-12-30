@@ -64,6 +64,11 @@ export class XcSizeButton extends LitElement {
         cursor: default;
       }
 
+      /* It changes when the sound ends: a finger that swipes the row from here must not lose what it has touched */
+      xc-icon {
+        pointer-events: none;
+      }
+
       button[aria-pressed='false'] xc-icon {
         color: var(--xc-accent);
       }

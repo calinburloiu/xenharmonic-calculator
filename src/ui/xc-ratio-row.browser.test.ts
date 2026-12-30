@@ -15,10 +15,11 @@
  */
 
 import '@fontsource-variable/archivo/standard.css';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
+import { Finger } from '../../tests/support/finger.ts';
 import { alsoWithWiderText } from '../../tests/support/wider-text.ts';
 import type { RatioText } from '../core/input.ts';
 import type { SizeUnit } from '../core/state/app-state.ts';
@@ -285,3 +286,267 @@ function problemsIn(row: Element): string[] {
   }
   return problems;
 }
+
+describe('swiping an xc-ratio-row to the left (CHD-1)', () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  async function showRemovable({ open = false, removable = true, text = '5/4' } = {}) {
+    const { row, player } = await showNote(text);
+    Object.assign(row, { open, removable });
+    row.append(document.createElement('input'));
+    await row.updateComplete;
+    const events: string[] = [];
+    for (const type of ['xc-remove', 'xc-toggle']) {
+      row.addEventListener(type, () => events.push(type));
+    }
+    const root = row.shadowRoot!;
+    return {
+      row,
+      player,
+      events,
+      main: root.querySelector<HTMLElement>('.main')!,
+      line: root.querySelector<HTMLElement>('.line')!,
+      area: () => root.querySelector<HTMLElement>('.area'),
+      /** By how much the line is at the left of its place. */
+      shift: () => row.getBoundingClientRect().left - root.querySelector('.line')!.getBoundingClientRect().left,
+    };
+  }
+
+  const SLIDE = 150;
+
+  it.each(['touch', 'pen'])('asks to remove it once it has slid out, with %s', async (pointerType) => {
+    const { row, events, main } = await showRemovable();
+
+    new Finger(main, { pointerType }).move(-60).move(-60).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE - 1);
+    expect(events).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(events).toEqual(['xc-remove']);
+
+    await row.updateComplete;
+  });
+
+  it('follows the finger from 10 px on, and shows what letting go does', async () => {
+    const { row, line, main, area, shift } = await showRemovable();
+    const finger = new Finger(main).move(-9);
+    await row.updateComplete;
+    expect(area()).toBeNull();
+    expect(shift()).toBe(0);
+
+    finger.move(-41);
+    await row.updateComplete;
+    expect(shift()).toBeCloseTo(50, 0);
+    const label = area()!.firstElementChild!;
+    expect(area()!).toHaveAttribute('aria-hidden', 'true');
+    expect(label.textContent.trim()).toBe('Remove');
+    expect(label.getBoundingClientRect().left).toBeCloseTo(line.getBoundingClientRect().right, 0);
+    const before = getComputedStyle(label).backgroundColor;
+
+    finger.move(-69);
+    await row.updateComplete;
+    expect(getComputedStyle(label).backgroundColor).toBe(before);
+    finger.move(-1);
+    await row.updateComplete;
+    expect(getComputedStyle(label).backgroundColor).not.toBe(before);
+    finger.move(1);
+    await row.updateComplete;
+    expect(getComputedStyle(label).backgroundColor).toBe(before);
+    finger.move(200);
+    await row.updateComplete;
+    expect(shift()).toBe(0); // never to the right
+  });
+
+  it('moves an open row as a whole, with the word level with its line', async () => {
+    const { row, line, main, area, shift } = await showRemovable({ open: true });
+    const details = row.querySelector('input')!;
+    const { left } = details.getBoundingClientRect();
+
+    new Finger(main).move(-100);
+    await row.updateComplete;
+
+    expect(shift()).toBeCloseTo(100, 0);
+    expect(left - details.getBoundingClientRect().left).toBeCloseTo(100, 0);
+    expect(area()!.getBoundingClientRect().height).toBeCloseTo(row.getBoundingClientRect().height, 0);
+    const middle = (element: Element) => {
+      const { y, height } = element.getBoundingClientRect();
+      return y + height / 2;
+    };
+    expect(middle(area()!.querySelector('xc-icon')!)).toBeCloseTo(middle(line), 0);
+  });
+
+  it.each([
+    ['let go too early', (finger: Finger) => finger.move(-119).lift()],
+    ['moved back', (finger: Finger) => finger.move(-200).move(81).lift()],
+    ['taken away by the system', (finger: Finger) => finger.move(-200).fire('pointercancel')],
+    ['the window loses the focus', (finger: Finger) => (finger.move(-200), window.dispatchEvent(new Event('blur')))],
+    [
+      'the page is hidden',
+      (finger: Finger) => (finger.move(-200), document.dispatchEvent(new Event('visibilitychange'))),
+    ],
+    [
+      'the on-screen keyboard opens or closes',
+      (finger: Finger) => (finger.move(-200), visualViewport!.dispatchEvent(new Event('resize'))),
+    ],
+    ['a second finger comes', (finger: Finger) => (finger.move(-200), new Finger(document.body, { isPrimary: false }))],
+  ])('goes back when %s', async (_, end) => {
+    const { row, events, main, area, shift } = await showRemovable();
+    const finger = new Finger(main);
+
+    end(finger);
+    finger.move(-200).lift(); // no longer counts
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    await row.updateComplete;
+
+    expect(events).toEqual([]);
+    expect(area()).toBeNull();
+    expect(shift()).toBe(0);
+  });
+
+  it.each([
+    ['up or down', (finger: Finger) => finger.move(-9, 11).move(-200)],
+    ['to the right', (finger: Finger) => finger.move(10).move(-300)],
+  ])('leaves a touch alone that starts %s', async (_, move) => {
+    const { row, events, main, area } = await showRemovable();
+
+    move(new Finger(main)).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    await row.updateComplete;
+
+    expect(area()).toBeNull();
+    expect(events).toEqual([]);
+  });
+
+  it('starts at any part of the line, also of an unfinished ratio, but not in the details', async () => {
+    const { row, events } = await showRemovable({ open: true });
+    new Finger(row.querySelector('input')!).move(-200).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect(events).toEqual([]);
+
+    new Finger(row.shadowRoot!.querySelector('xc-size-button')!.shadowRoot!.querySelector('button')!).move(-200).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect(events).toEqual(['xc-remove']);
+
+    const unfinished = await showRemovable({ text: '3/' });
+    new Finger(unfinished.main).move(-200).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect(unfinished.events).toEqual(['xc-remove']);
+  });
+
+  it('is not for the mouse, nor for a row that can not be removed', async () => {
+    const removable = await showRemovable();
+    new Finger(removable.main, { pointerType: 'mouse' }).move(-200).lift();
+    const other = await showRemovable({ removable: false });
+    new Finger(other.main).move(-200).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+
+    expect([...removable.events, ...other.events]).toEqual([]);
+    expect(getComputedStyle(other.line).touchAction).toBe('auto');
+  });
+
+  it.each([
+    [23, []],
+    [24, ['xc-remove']],
+  ])('leaves the right edge of the window to the browser: %i px from it', async (distance, expected) => {
+    const { events, main } = await showRemovable();
+    vi.stubGlobal('innerWidth', 300);
+
+    new Finger(main, { at: [300 - distance, main.getBoundingClientRect().top + 20] }).move(-200).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+
+    expect(events).toEqual(expected);
+  });
+
+  it('leaves up, down and zooming to the browser, and everything while the page is zoomed in (GEN-1)', async () => {
+    const { row, events, line, main } = await showRemovable();
+    expect(getComputedStyle(line).touchAction).toBe('pan-y pinch-zoom');
+
+    const scale = vi.spyOn(visualViewport!, 'scale', 'get').mockReturnValue(1.5);
+    visualViewport!.dispatchEvent(new Event('resize'));
+    await row.updateComplete;
+    expect(getComputedStyle(line).touchAction).toBe('auto');
+    new Finger(main).move(-200).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect(events).toEqual([]);
+
+    scale.mockReturnValue(1);
+    visualViewport!.dispatchEvent(new Event('resize'));
+    await row.updateComplete;
+    expect(getComputedStyle(line).touchAction).toBe('pan-y pinch-zoom');
+  });
+
+  it('neither opens nor plays, also when it goes back, but the next tap does', async () => {
+    const { row, player, events, main } = await showRemovable();
+    const play = row.shadowRoot!.querySelector('xc-size-button')!.shadowRoot!.querySelector('button')!;
+    const click = (target: Element) =>
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 }));
+
+    for (const target of [main, play]) {
+      new Finger(target).move(-50).move(50).lift();
+      click(target);
+    }
+    expect(events).toEqual([]);
+    expect(player.current).toBeUndefined();
+
+    for (const target of [main, play]) {
+      new Finger(target).move(-3).lift();
+      click(target);
+    }
+    expect(events).toEqual(['xc-toggle']);
+    expect(player.current).toBeDefined();
+  });
+
+  it('is pressed by the keyboard or a screen reader right after a swipe', async () => {
+    const { events, main } = await showRemovable();
+
+    new Finger(main).move(-50).lift();
+    main.click();
+
+    expect(events).toEqual(['xc-toggle']);
+  });
+
+  it('can start while another row goes back, but not while one slides out', async () => {
+    const [first, second] = [await showRemovable(), await showRemovable()];
+
+    new Finger(first.main).move(-130).lift();
+    new Finger(second.main).move(-130).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect([first.events, second.events]).toEqual([['xc-remove'], []]);
+
+    new Finger(first.main).move(-50).lift();
+    new Finger(second.main).move(-130).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect(second.events).toEqual(['xc-remove']);
+  });
+
+  it('goes on with a new touch when iOS has not reported the end of the last one', async () => {
+    const { events, main } = await showRemovable();
+
+    new Finger(main).move(-130);
+    new Finger(main).move(-50).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect(events).toEqual([]);
+
+    new Finger(main).move(-130).lift();
+    await vi.advanceTimersByTimeAsync(SLIDE);
+    expect(events).toEqual(['xc-remove']);
+  });
+
+  it('is gone at once where the user wants less motion (GEN-1)', async () => {
+    const { row, events, main, area } = await showRemovable();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) => ({ matches: query.includes('reduce') }) as MediaQueryList,
+    );
+
+    new Finger(main).move(-50).lift();
+    await row.updateComplete;
+    expect(area()).toBeNull();
+
+    new Finger(main).move(-130).lift();
+    expect(events).toEqual(['xc-remove']);
+  });
+});

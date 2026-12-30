@@ -18,6 +18,8 @@ import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, property, query, queryAll, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { formatRatioText, speakRatioText } from '../core/format.ts';
 import type { RatioText } from '../core/input.ts';
 import { MAX_CHORD_RATIOS } from '../core/limits.ts';
@@ -42,6 +44,15 @@ type Chord = AppState['chord'];
 
 export type XcChordTabChange = CustomEvent<{ readonly value: Chord }>;
 
+interface Removed {
+  readonly ratio: RatioText;
+  readonly key: number;
+  /** Where it was. */
+  readonly index: number;
+  /** For screen readers. Otherwise Undo has the focus, and is read with it. */
+  readonly isAnnounced: boolean;
+}
+
 const TARGETS = targetsFrom('chord');
 
 const NEW_RATIO: RatioText = { numerator: '1', denominator: '1' };
@@ -56,6 +67,7 @@ export class XcChordTab extends LitElement {
         flex: 1;
         display: grid;
         grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+        position: relative; /* for .spoken */
         min-height: 0;
       }
 
@@ -227,13 +239,20 @@ export class XcChordTab extends LitElement {
   private _isKeyboardOpen = false;
 
   /** The last ratio that was removed, and where it was. Undo brings it back until another one is added or removed. */
-  @state() private _removed: { readonly ratio: RatioText; readonly index: number } | undefined;
+  @state() private _removed: Removed | undefined;
 
   @query('.scroller') private readonly _scroller!: HTMLElement;
   /** Of the open row. */
   @query('xc-ratio') private readonly _editor!: XcRatio | null;
   @query('.removed button') private readonly _undo!: HTMLButtonElement;
   @queryAll('xc-ratio-row') private readonly _rows!: NodeListOf<XcRatioRow>;
+
+  /**
+   * One for each ratio, so that its row stays the same when others come and go: a box keeps the focus, and a swipe its
+   * ratio. The ratios can't be the keys, because they can be equal, and typing replaces them.
+   */
+  #keys: readonly number[] = [];
+  #nextKey = 0;
 
   /** It is around the whole tab: whatever is under the list moves with its height. */
   readonly #doubleClick = new DoubleClickGuard();
@@ -304,33 +323,63 @@ export class XcChordTab extends LitElement {
     void this.#edit();
   }
 
-  /** Of the open row. The row with Undo takes its place, and gets the focus. */
-  async #remove(index: number, event: Event): Promise<void> {
+  /**
+   * The row with Undo takes its place, and gets the focus. Only a number of another row keeps it, so that the on-screen
+   * keyboard stays open.
+   */
+  async #remove(key: number): Promise<void> {
+    const index = this.#keys.indexOf(key);
+    if (index < 0) {
+      return; // it was removed in another way while it was sliding out
+    }
     const { ratios } = this.value;
     const { top } = this._rows[index]!.getBoundingClientRect();
-    this.#doubleClick.start((event.currentTarget as HTMLElement).getBoundingClientRect());
+    const open = this.#openRow.index;
+    const isTypingElsewhere = open !== index && (this._editor?.isTyping ?? false);
     this.#change(ratios.filter((_, i) => i !== index));
-    this._removed = { ratio: ratios[index]!, index };
-    this.#openRow.index = undefined;
+    this.#keys = this.#keys.filter((other) => other !== key);
+    this._removed = { ratio: ratios[index]!, key, index, isAnnounced: isTypingElsewhere };
+    this.#openRow.index = open === index ? undefined : open !== undefined && open > index ? open - 1 : open;
+    if (!this.isConnected) {
+      return; // the user has left the tab while it was sliding out
+    }
     await this.updateComplete;
-    this._undo.focus({ preventScroll: true, focusVisible: isKeyboardInUse() });
+    if (!isTypingElsewhere) {
+      this._undo.focus({ preventScroll: true, focusVisible: isKeyboardInUse() });
+    }
     const row = this._undo.parentElement!;
     await new Promise(requestAnimationFrame); // the rows above may have another height
     keepInPlace(row, top, [this._scroller]);
-    row.scrollIntoView({ block: 'nearest' });
+    if (!isTypingElsewhere) {
+      row.scrollIntoView({ block: 'nearest' }); // otherwise it could move the box out of view
+    }
+  }
+
+  #onBin(key: number, event: Event): void {
+    this.#doubleClick.start((event.currentTarget as HTMLElement).getBoundingClientRect());
+    void this.#remove(key);
   }
 
   readonly #restore = async (event: Event): Promise<void> => {
     const { ratios } = this.value;
-    const { ratio, index } = this._removed!;
+    const { ratio, key, index } = this._removed!;
     const open = this.#openRow.index;
     this.#doubleClick.start((event.currentTarget as HTMLElement).getBoundingClientRect());
     this.#change([...ratios.slice(0, index), ratio, ...ratios.slice(index)]);
+    this.#keys = [...this.#keys.slice(0, index), key, ...this.#keys.slice(index)];
     this._removed = undefined;
     this.#openRow.index = open !== undefined && open >= index ? open + 1 : open;
     await this.updateComplete;
     this._rows[index]!.focus({ focusVisible: isKeyboardInUse() });
   };
+
+  /** A ratio that was added, here or in another tab, is the last one. */
+  override willUpdate(): void {
+    const { length } = this.value.ratios;
+    if (this.#keys.length !== length) {
+      this.#keys = Array.from({ length }, (_, index) => this.#keys[index] ?? this.#nextKey++);
+    }
+  }
 
   /** Before the ratio that has this position now. */
   #renderRemoved(index: number): TemplateResult | typeof nothing {
@@ -360,9 +409,15 @@ export class XcChordTab extends LitElement {
 
   #renderRow(ratio: RatioText, index: number): TemplateResult {
     const isOpen = index === this.#openRow.index;
+    const key = this.#keys[index]!;
     return html`
       <li>
-        <xc-ratio-row .value=${ratio} ?open=${isOpen} @xc-toggle=${(event: Event) => void this.#toggle(index, event)}
+        <xc-ratio-row
+          .value=${ratio}
+          ?open=${isOpen}
+          removable
+          @xc-toggle=${(event: Event) => void this.#toggle(index, event)}
+          @xc-remove=${() => void this.#remove(key)}
           >${
             isOpen
               ? html`
@@ -377,7 +432,7 @@ export class XcChordTab extends LitElement {
                       class="bin"
                       aria-label="Remove from chord"
                       @mousedown=${this.#keepFocus}
-                      @click=${(event: Event) => void this.#remove(index, event)}
+                      @click=${(event: Event) => this.#onBin(key, event)}
                     >
                       <xc-icon name="bin"></xc-icon>
                     </button>
@@ -394,7 +449,11 @@ export class XcChordTab extends LitElement {
     const { ratios } = this.value;
     return html`
       <ul role="list">
-        ${ratios.map((ratio, index) => [this.#renderRemoved(index), this.#renderRow(ratio, index)])}
+        ${repeat(
+          ratios,
+          (_, index) => this.#keys[index],
+          (ratio, index) => [this.#renderRemoved(index), this.#renderRow(ratio, index)],
+        )}
         ${this.#renderRemoved(ratios.length)}
       </ul>
     `;
@@ -419,6 +478,20 @@ export class XcChordTab extends LitElement {
     `;
   }
 
+  /** The live region stays, and its content is new for each ratio: the same text twice would be announced only once. */
+  #renderStatus(): TemplateResult {
+    const removed = this._removed;
+    return html`
+      <div class="spoken" role="status">
+        ${
+          removed?.isAnnounced === true
+            ? keyed(removed.key, html`<p>Removed ${speakRatioText(removed.ratio)}</p>`)
+            : nothing
+        }
+      </div>
+    `;
+  }
+
   override render() {
     const isEmpty = this.value.ratios.length === 0;
     return html`
@@ -439,6 +512,7 @@ export class XcChordTab extends LitElement {
           .ratios=${this.value.ratios}
           @xc-add=${(event: Event) => this.#add(event.composedPath()[0] as HTMLElement)}
         ></xc-chord-ratio>
+        ${this.#renderStatus()}
       </div>
     `;
   }

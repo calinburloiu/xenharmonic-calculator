@@ -18,6 +18,7 @@ import '@fontsource-variable/archivo/standard.css';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
+import { Finger } from '../../tests/support/finger.ts';
 import { focusedElement } from '../../tests/support/focus.ts';
 import type { RatioText } from '../core/input.ts';
 import './tokens.css';
@@ -682,6 +683,161 @@ describe('Remove and Undo in xc-chord-tab (CHD-1)', () => {
     undo().element().dispatchEvent(held);
 
     expect(held.defaultPrevented).toBe(true);
+  });
+});
+
+describe('swiping a ratio of xc-chord-tab to the left (CHD-1)', () => {
+  const swipe = (line: HTMLElement) => new Finger(line).move(-130).lift();
+  const slideOut = () => new Promise((resolve) => setTimeout(resolve, 170));
+  const status = (tab: XcChordTab) => tab.shadowRoot!.querySelector('.tab > [role=status]')!;
+
+  it('puts the row with Undo in its place, and nothing moves', async () => {
+    const { tab, chord, rows, opener } = await show(['3/2', '7/4', '5/4']);
+    const places = rows().map(top);
+
+    swipe(opener(1));
+
+    await expect.poll(chord).toEqual(['3/2', '5/4']);
+    await expect.poll(removed).toBe('Removed 7/4');
+    expect(top(undo().element().closest('li')!)).toBeCloseTo(places[1]!, 0);
+    expect(top(rows()[1]!)).toBeCloseTo(places[2]!, 0);
+    await expect.poll(focusedElement).toBe(undo().element());
+    expect(status(tab).textContent.trim()).toBe(''); // Undo says it
+
+    press(undo());
+    expect(chord()).toEqual(['3/2', '7/4', '5/4']);
+    await expect.poll(rows).toHaveLength(3); // its row is a new one
+    await expect.poll(focusedElement).toBe(opener(1));
+  });
+
+  it('removes an unfinished ratio, and one that is open', async () => {
+    const { chord, opened, opener } = await show(['3/', '7/4']);
+    opener(0).click();
+    await expect.poll(opened).toEqual([0]);
+
+    swipe(opener(0));
+
+    await expect.poll(removed).toBe('Removed 3/?');
+    expect(chord()).toEqual(['7/4']);
+    expect(opened()).toEqual([]);
+  });
+
+  it.each([
+    ['above', 0, [1], ['7/4', '5/4']],
+    ['below', 2, [1], ['3/2', '7/4']],
+  ])('leaves the focus in the number of another row, %s it, and says it (GEN-1)', async (_, index, open, left) => {
+    const { tab, chord, opened, opener } = await show(['3/2', '7/4', '5/4']);
+    opener(1).click();
+    await expect.poll(opened).toEqual([1]);
+    const numerator = box('Numerator').element() as HTMLInputElement;
+    numerator.focus();
+    const region = status(tab);
+    let blurs = 0;
+    numerator.addEventListener('blur', () => blurs++);
+
+    swipe(opener(index));
+
+    await expect.poll(chord).toEqual(left);
+    await expect.poll(removed).toMatch(/^Removed/);
+    await nextFrames();
+    expect(focusedElement()).toBe(numerator);
+    expect(blurs).toBe(0);
+    expect(opened()).toEqual(open.map((i) => (index < i ? i - 1 : i)));
+    await expect.element(box('Numerator')).toHaveValue('7');
+    expect(status(tab)).toBe(region);
+    expect(region).toHaveTextContent(index === 0 ? 'Removed 3/2' : 'Removed 5/4');
+
+    press(undo());
+    expect(chord()).toEqual(['3/2', '7/4', '5/4']);
+    await expect.poll(opened).toEqual([1]);
+    await expect.poll(() => region.textContent.trim()).toBe('');
+  });
+
+  it('says it again for an equal ratio', async () => {
+    const { tab, chord, opened, opener } = await show(['3/2', '3/2', '7/4']);
+    opener(2).click();
+    await expect.poll(opened).toEqual([2]);
+    (box('Numerator').element() as HTMLElement).focus();
+
+    swipe(opener(0));
+    await expect.poll(chord).toHaveLength(2);
+    await nextFrames();
+    const before = status(tab).firstElementChild;
+    expect(before).not.toBeNull();
+    swipe(opener(0));
+    await expect.poll(chord).toHaveLength(1);
+    await nextFrames();
+
+    expect(status(tab)).toHaveTextContent('Removed 3/2');
+    expect(status(tab).firstElementChild).not.toBe(before);
+  });
+
+  it('gives the focus to Undo when it was in the open row, but not in a number', async () => {
+    const { opened, opener } = await show(['3/2', '7/4']);
+    opener(1).click();
+    await expect.poll(opened).toEqual([1]);
+    (button('Ratio menu').element() as HTMLElement).focus();
+
+    swipe(opener(0));
+
+    await expect.poll(() => undo().elements()).toHaveLength(1);
+    await expect.poll(focusedElement).toBe(undo().element());
+    expect(opened()).toEqual([0]);
+  });
+
+  it('removes the ratio that was swiped, also when the others move meanwhile', async () => {
+    const { chord, opened, opener } = await show(['3/2', '7/4', '5/4', '9/8']);
+    opener(0).click();
+    await expect.poll(opened).toEqual([0]);
+    press(remove());
+    await expect.element(undo()).toBeVisible();
+
+    swipe(opener(1)); // 5/4
+    press(undo());
+
+    expect(chord()).toEqual(['3/2', '7/4', '5/4', '9/8']);
+    await expect.poll(chord).toEqual(['3/2', '7/4', '9/8']);
+  });
+
+  it('does nothing when the ratio is gone before it has slid out', async () => {
+    const { chord, opened, opener } = await show(['3/2', '7/4', '5/4']);
+    opener(1).click();
+    await expect.poll(opened).toEqual([1]);
+
+    swipe(opener(1));
+    press(remove());
+    await slideOut();
+
+    expect(chord()).toEqual(['3/2', '5/4']);
+    expect(removed()).toBe('Removed 7/4');
+  });
+
+  it('removes the ratio also when the user leaves the tab before it has slid out', async () => {
+    const { tab, opener } = await show(['3/2', '7/4']);
+    const changes: string[][] = [];
+    tab.addEventListener('xc-change', (event) => {
+      changes.push((event as XcChordTabChange).detail.value.ratios.map(textOf));
+    });
+
+    swipe(opener(0));
+    tab.remove();
+    await slideOut();
+
+    expect(changes).toEqual([['7/4']]);
+  });
+
+  it('keeps a change of a ratio in its row', async () => {
+    const { tab, rows, opened, opener } = await show(['3/2', '7/4']);
+    const before = rows();
+    opener(1).click();
+    await expect.poll(opened).toEqual([1]);
+    press(button('Increase numerator'));
+    await expect.element(box('Numerator')).toHaveValue('8');
+    tab.value = { ratios: [...tab.value.ratios, ratioText('9/8')] }; // sent from elsewhere
+    await tab.updateComplete;
+
+    expect(rows().slice(0, 2)).toEqual(before);
+    expect(rows()).toHaveLength(3);
   });
 });
 
