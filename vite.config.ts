@@ -83,6 +83,7 @@ const LICENSES_MODULE = 'virtual:licenses';
  */
 function licensesPlugin(part: Exclude<Part, 'swift'>): Plugin {
   const shipped = new Set<string>();
+  let failed = false;
   const add = (id: string) => {
     const library = libraryOf(id);
     if (library !== undefined) {
@@ -109,6 +110,9 @@ function licensesPlugin(part: Exclude<Part, 'swift'>): Plugin {
         }
       },
     },
+    buildEnd(error) {
+      failed = error !== undefined; // `closeBundle` runs also then, but isn't always given the error
+    },
     generateBundle(_, bundle) {
       for (const file of Object.values(bundle)) {
         (file.type === 'chunk' ? Object.keys(file.modules) : file.originalFileNames).forEach(add);
@@ -118,7 +122,7 @@ function licensesPlugin(part: Exclude<Part, 'swift'>): Plugin {
       order: 'post', // after the service worker is written
       sequential: true,
       handler(error) {
-        if (error) {
+        if (error || failed) {
           return;
         }
         if (part === 'web') {
