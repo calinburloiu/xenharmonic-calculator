@@ -43,7 +43,7 @@ export class XcFraction extends LitElement {
 
       .number:first-child {
         padding: 0 3px 1px;
-        border-bottom: 2px solid;
+        border-bottom: 2px solid var(--xc-ink);
       }
 
       .number {
@@ -52,6 +52,15 @@ export class XcFraction extends LitElement {
 
       .long {
         font-stretch: 75%;
+      }
+
+      .light {
+        color: var(--xc-ink-2);
+        font-weight: 400;
+      }
+
+      .stressed {
+        font-weight: 700;
       }
 
       .spoken {
@@ -65,14 +74,21 @@ export class XcFraction extends LitElement {
   ];
 
   @property({ attribute: false }) value!: RatioText;
+  /** This number is bolder, and another one lighter. */
+  @property({ attribute: false }) stressed: bigint | undefined;
 
   override render() {
     const { numerator, denominator } = this.value;
     const numbers = [numerator, denominator];
     const isLong = numbers.some((text) => formatTyped(text, String).length >= MIN_LONG_DIGITS);
-    const classes = classMap({ number: true, long: isLong });
+    const classesOf = (text: string) => {
+      const isStressed = this.stressed !== undefined && text === `${this.stressed}`;
+      const isLight = this.stressed !== undefined && !isStressed;
+      return classMap({ number: true, long: isLong, light: isLight, stressed: isStressed });
+    };
     return html`${numbers.map(
-        (text) => html`<span class=${classes} aria-hidden="true">${formatTyped(text, formatShortInteger)}</span>`,
+        (text) =>
+          html`<span class=${classesOf(text)} aria-hidden="true">${formatTyped(text, formatShortInteger)}</span>`,
       )}<span class="spoken">${speakRatioText(this.value)}</span>`;
   }
 }

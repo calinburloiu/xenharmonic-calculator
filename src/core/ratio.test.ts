@@ -20,6 +20,7 @@ import {
   compareRatios,
   divide,
   formatRatio,
+  hasSameNumbers,
   invert,
   isSameInterval,
   moveIntoOctave,
@@ -254,6 +255,14 @@ describe('isSameInterval', () => {
 
   it('is exact for the largest inputs (RAT-10)', () => {
     expect(isSameInterval(LARGE, SLIGHTLY_LARGER)).toBe(false);
+  });
+});
+
+describe('hasSameNumbers', () => {
+  it('compares both numbers', () => {
+    expect(hasSameNumbers(ratio(3, 2), ratio(3, 2))).toBe(true);
+    expect(hasSameNumbers(ratio(6, 4), ratio(3, 2))).toBe(false);
+    expect(hasSameNumbers(ratio(3, 4), ratio(3, 2))).toBe(false);
   });
 });
 

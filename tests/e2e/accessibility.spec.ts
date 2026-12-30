@@ -96,10 +96,12 @@ const VIEWS: readonly View[] = [
   ['Chord, full', '#/chord', { chord: { ratios: Array(32).fill(CHORD.ratios[0]) } }, '32 ratios is the most', IN_CHORD],
 ];
 
-/** The sheets to scan: the name of each, which its button in From Ratio has, too, and its buttons with a fraction. */
-const SHEETS: readonly (readonly [name: string, withFraction?: Path])[] = [
-  ['Settings'],
-  ['Find an interval by name', FOUND_NAMES],
+/** What to scan: the name of a sheet and of its button in From Ratio, a text to search, its buttons with a fraction. */
+const SHEETS: readonly (readonly [name: string, opener: string, search?: string, withFraction?: Path])[] = [
+  ['Settings', 'Settings'],
+  ['Find an interval', 'Find by name, ratio, number or prime factor', '', FOUND_NAMES],
+  ['Find an interval', 'Find by name, ratio, number or prime factor', '7', FOUND_NAMES],
+  ['Find an interval', 'Find by name, ratio, number or prime factor', '6/4', FOUND_NAMES],
 ];
 
 /** `withFraction` are the buttons that `NAME_RULE` leaves out. It needs a scan of its own: `exclude` is for all rules. */
@@ -117,12 +119,16 @@ async function expectNoViolations(page: Page, withFraction?: Path): Promise<void
   }
 }
 
-for (const [name, withFraction] of SHEETS) {
+for (const [name, opener, search = '', withFraction] of SHEETS) {
   for (const colorScheme of ['light', 'dark'] as const) {
-    test(`the sheet "${name}", ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
+    test(`the sheet "${name}"${search && `, ${search}`}, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({
+      page,
+      press,
+    }) => {
       await page.emulateMedia({ colorScheme });
+      await storeState(page, { from: { nameSearch: search } });
       await page.goto('./');
-      await press(page.getByRole('button', { name }));
+      await press(page.getByRole('button', { name: opener }));
       await expect(page.getByRole('dialog', { name })).toBeVisible();
 
       await expectNoViolations(page, withFraction);

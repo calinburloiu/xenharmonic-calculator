@@ -39,5 +39,8 @@ export const nameSearchSheetStates: readonly ComponentState[] = [
   { title: 'All', width: 160, isOnGround: true, template: search('') },
   { title: 'Some', width: 160, isOnGround: true, template: search('green') },
   { title: 'Some, in an EDO', width: 160, isOnGround: true, template: search('leap'), unit: { kind: 'edo', edo: 31 } },
+  { title: 'An integer', width: 160, isOnGround: true, template: search('3') },
+  { title: 'Another octave', width: 160, isOnGround: true, template: search('27/8') },
+  { title: 'A ratio without a name', width: 160, isOnGround: true, template: search('41/35') },
   { title: 'None', width: 160, isOnGround: true, template: search('square') },
 ];

@@ -16,9 +16,8 @@
 
 import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { factorize, type Factorization } from '../core/factorization.ts';
-import { formatInteger, speakInteger } from '../core/format.ts';
 import type { Ratio } from '../core/ratio.ts';
+import { powerStyles, renderFactors, speakFactors } from './prime-factors.ts';
 import { baseStyles, VISUALLY_HIDDEN } from './styles.ts';
 
 /** The prime factors of the numerator and of the denominator. The ratio isn't reduced for it. */
@@ -26,6 +25,7 @@ import { baseStyles, VISUALLY_HIDDEN } from './styles.ts';
 export class XcFactorization extends LitElement {
   static override styles = [
     baseStyles,
+    powerStyles,
     css`
       :host {
         display: grid;
@@ -50,13 +50,6 @@ export class XcFactorization extends LitElement {
         font-size: var(--xc-text-l);
       }
 
-      sup {
-        margin-left: 1px;
-        font-size: 0.68em;
-        line-height: 0;
-        vertical-align: 0.5em;
-      }
-
       .spoken {
         ${VISUALLY_HIDDEN}
       }
@@ -77,36 +70,7 @@ export class XcFactorization extends LitElement {
 
 /** One text for the eye, and one for screen readers, which don't read powers and long numbers well. */
 function renderLine(n: bigint): TemplateResult {
-  const factorization = factorize(n);
-  const shown = partsOf(n, factorization, formatInteger, (base, exponent) => html`${base}<sup>${exponent}</sup>`);
-  const spoken =
-    n === factorization.rest
-      ? `${speakInteger(n)} (not factored)` // not "60-digit number = 60-digit number"
-      : partsOf(n, factorization, speakInteger, (base, exponent) => `${base} to the power of ${exponent}`);
-  return html`<p><span aria-hidden="true">${shown}</span><span class="spoken">${spoken}</span></p>`;
-}
-
-/** The parts of a line, such as "45 = 3² · 5". */
-function partsOf<T>(
-  n: bigint,
-  { factors, rest }: Factorization,
-  format: (n: bigint) => string,
-  formatPower: (base: string, exponent: number) => T,
-): readonly (T | string)[] {
-  const number = format(n);
-  if (n === 1n) {
-    return [`${number} has no prime factors`];
-  }
-  if (n === factors[0]?.prime) {
-    return [`${number} is prime`];
-  }
-  const parts = factors.map(({ prime, exponent }) =>
-    exponent === 1 ? format(prime) : formatPower(format(prime), exponent),
-  );
-  if (rest !== undefined) {
-    parts.push(`${format(rest)} (not factored)`);
-  }
-  return [`${number} = `, ...parts.flatMap((part, i) => (i === 0 ? [part] : [' · ', part]))];
+  return html`<p><span aria-hidden="true">${renderFactors(n)}</span><span class="spoken">${speakFactors(n)}</span></p>`;
 }
 
 declare global {

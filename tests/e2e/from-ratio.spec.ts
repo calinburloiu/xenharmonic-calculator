@@ -125,11 +125,11 @@ test('the keyboard is open on a phone on its side: the results scroll by themsel
   expect(await isVisibleAbove(size(page), 91)).toBe(true);
 });
 
-test('on its side, the focus returns to the search button, which has no room while the keyboard is open (FROM-4)', async ({
+test('on its side, the focus returns to the search bar, which has no room while the keyboard is open (FROM-4)', async ({
   page,
   press,
 }) => {
-  const button = page.getByRole('button', { name: 'Find an interval by name' });
+  const button = page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' });
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('./');
   await press(button);
@@ -141,6 +141,73 @@ test('on its side, the focus returns to the search button, which has no room whi
 
   await closeKeyboard(page);
   await expect(button).toBeInViewport({ ratio: 1 });
+});
+
+test.describe('the search bar (FROM-4)', () => {
+  const bar = (page: Page) => page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' });
+  const boxOf = async (page: Page, part: 'bar' | 'ratio' | 'results') => {
+    const locator = { bar: bar(page), ratio: page.locator('xc-ratio'), results: page.locator('.results') }[part];
+    return (await locator.boundingBox())!;
+  };
+
+  for (const [width, height, keyboard, place] of [
+    [390, 844, undefined, 'above the ratio'],
+    [390, 844, 474, 'above the ratio'],
+    [390, 699, 395, 'above the ratio'], // Safari: it stays while the user types
+    [1280, 800, undefined, 'above the ratio'],
+    [844, 390, undefined, 'above the results'],
+    [844, 280, undefined, 'above the results'], // Safari, with several tabs
+    [568, 320, undefined, 'below the ratio'],
+  ] as const) {
+    const state = keyboard === undefined ? '' : `, ${keyboard} above the keyboard`;
+    test(`${width}×${height}${state}: is ${place}, and the size is visible`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('./');
+      await expect(bar(page)).toBeVisible();
+      if (keyboard !== undefined) {
+        await numerator(page).focus();
+        await openKeyboard(page, keyboard);
+        await expect.poll(async () => (await page.getByRole('main').boundingBox())!.height).toBeLessThan(keyboard);
+      }
+      const [own, ratio, results] = [
+        await boxOf(page, 'bar'),
+        await boxOf(page, 'ratio'),
+        await boxOf(page, 'results'),
+      ];
+
+      const bottom = own.y + own.height;
+      if (place === 'above the ratio') {
+        expect(own.x).toBe(ratio.x);
+        expect(ratio.y - bottom).toBeCloseTo(16, 0);
+      } else if (place === 'above the results') {
+        expect(own.y).toBeCloseTo(ratio.y, 0);
+        expect(own.x).toBe(results.x);
+        expect(results.y - bottom).toBeCloseTo(16, 0);
+      } else {
+        expect(own.y - ratio.y - ratio.height).toBeCloseTo(16, 0);
+        expect(results.y).toBeGreaterThan(bottom);
+      }
+      expect(await isVisibleAbove(size(page), keyboard ?? height)).toBe(true);
+    });
+  }
+
+  test('has room around its text where it wraps (GEN-1)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+    await page.addStyleTag({ content: 'html { font-size: 135% }' });
+    await fontsLoaded(page);
+
+    const { height, text } = await bar(page).evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const rects = [...range.getClientRects()];
+      const [top, bottom] = [Math.min(...rects.map((r) => r.top)), Math.max(...rects.map((r) => r.bottom))];
+      return { height: button.getBoundingClientRect().height, text: bottom - top };
+    });
+
+    expect(height).toBeGreaterThan(44);
+    expect(height - text).toBeGreaterThanOrEqual(16);
+  });
 });
 
 for (const [width, height, column] of [

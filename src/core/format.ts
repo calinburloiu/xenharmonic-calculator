@@ -22,6 +22,7 @@
 import { SEARCH_PRIMES, type SearchSettings } from './approximation.ts';
 import type { ChordRatio } from './chord.ts';
 import { parseInteger, type RatioText } from './input.ts';
+import type { NameMatch } from './interval-names.ts';
 import { edoSizeOf } from './interval-size.ts';
 import type { Move } from './operations.ts';
 import { formatRatio, type Ratio } from './ratio.ts';
@@ -142,6 +143,11 @@ export function speakRatio(r: Ratio): string {
   return `${speakInteger(r.numerator)}/${speakInteger(r.denominator)}`;
 }
 
+/** With the numbers of a small fraction. */
+export function formatShortRatio(r: Ratio): string {
+  return `${formatShortInteger(r.numerator)}/${formatShortInteger(r.denominator)}`;
+}
+
 /** A ratio as it was typed, with the numbers of a small fraction, and `?` for one that is missing or wrong: "3/?". */
 export function formatRatioText(t: RatioText): string {
   return ratioText(t, formatShortInteger);
@@ -165,6 +171,22 @@ export function formatMove(move: Move): string {
 
 export function speakMove(move: Move): string {
   return moveText(move, speakInteger);
+}
+
+/**
+ * What a ratio is, compared with the listed interval whose names it has: "an octave above 27/16", "5/4, going down", or
+ * nothing if it is the same interval.
+ */
+export function formatRelation(
+  { interval, octaves, descending }: NameMatch,
+  format: (r: Ratio) => string = formatRatio,
+): string | undefined {
+  const listed = format(interval.ratio);
+  const moved = octaves === 1 ? 'an octave' : `${octaves} octaves`;
+  if (descending) {
+    return `${listed}${octaves === 0 ? '' : ` and ${moved}`}, going down`;
+  }
+  return octaves === 0 ? undefined : `${moved} above ${listed}`;
 }
 
 /** "−1 oct.", where there is little room. */

@@ -17,6 +17,7 @@
 import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { formatRelation } from '../core/format.ts';
 import type { NameMatch } from '../core/interval-names.ts';
 import { formatRatio, type Ratio } from '../core/ratio.ts';
 import { servicesContext, type Services } from './contexts.ts';
@@ -92,7 +93,7 @@ export class XcIntervalNames extends LitElement {
 function renderMatch(match: NameMatch | undefined): TemplateResult {
   const { names = [], pageUrl } = match?.interval ?? {};
   const line =
-    match === undefined || names.length === 0 ? 'No name in the Xenharmonic Wiki’s gallery.' : relationOf(match);
+    match === undefined || names.length === 0 ? 'No name in the Xenharmonic Wiki’s gallery.' : relationLine(match);
   return html`
     ${line === undefined ? nothing : html`<p>${line}</p>`}
     ${
@@ -112,21 +113,10 @@ function renderMatch(match: NameMatch | undefined): TemplateResult {
   `;
 }
 
-/** How the ratio relates to the interval that has the names, or nothing if it is the same interval. */
-function relationOf({ interval, octaves, descending }: NameMatch): string | undefined {
-  const ratio = formatRatio(interval.ratio);
-  if (descending) {
-    return `${ratio}${octaves === 0 ? '' : ` and ${octaveCount(octaves)}`}, going down:`;
-  }
-  return octaves === 0 ? undefined : `${capitalize(octaveCount(octaves))} above ${ratio}:`;
-}
-
-function octaveCount(octaves: number): string {
-  return octaves === 1 ? 'an octave' : `${octaves} octaves`;
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** Above the names, or nothing if they are the names of the same interval. */
+function relationLine(match: NameMatch): string | undefined {
+  const relation = formatRelation(match);
+  return relation && `${relation.charAt(0).toUpperCase()}${relation.slice(1)}:`;
 }
 
 declare global {

@@ -73,7 +73,9 @@ Converts a ratio to the logarithmic musical space.
 - **FROM-1** The input is a ratio component, which already shows the interval size.
 - **FROM-2** It shows the prime factorization of the numerator and the denominator, with powers.
 - **FROM-3** It shows the names of the interval, if it has any (see `NAME`).
-- **FROM-4** The user can search intervals by name and use a result as the input.
+- **FROM-4** The user can search the named intervals by an exact ratio, or by an integer: as the numerator or
+  denominator, as a prime factor of one of them, or in a name, in this order. Any other text is searched in the names.
+  A result can be used as the input, and so can a ratio that was searched, even if it has no name.
 
 ## To Ratio tab (`TO`)
 

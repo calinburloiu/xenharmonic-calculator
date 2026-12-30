@@ -21,7 +21,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
 | `xc-ratio-row` | One line of a list, with a slot for its details: a candidate, or without `error` a ratio of a chord, which may be unfinished. Methods `play(mode)`, `show()`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, More… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
-| `xc-fraction` | Small static fraction | `value: RatioText` | |
+| `xc-fraction` | Small static fraction | `value: RatioText`, `stressed?: bigint`: this number is bolder, and another one lighter | |
 | `xc-ruler` | The fraction bar | `cents?`, `error?`, `tolerance?` | |
 | `xc-size-button` | The size, which plays the interval. Method `play(mode)` | `cents`, `name`: the ratio, from `speakRatio`, or empty for a size that doesn't come from one | |
 | `xc-stepper-field` | Integer box with `−` and `+`; also the exponent, with `±`. `focus()` goes to the box | `value: string`, `label`, `min`, `max?`, `signed`, `steppersBelow`, `error?` | `xc-change` `{ value: string }`, `xc-separator` |
@@ -30,7 +30,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-segmented` | Radio group that looks like buttons, one below the other or beside each other | `options: SegmentedOption[]`: what each shows and its name, `value`, `label`, `horizontal` | `xc-change` `{ value: string }` |
 | `xc-factorization` | Prime factors of a ratio | `ratio: Ratio`, `level`: of its heading, 2 or 3 | |
 | `xc-interval-names` | Names, with the wiki link | `ratio`, `level` as above | |
-| `xc-name-search-sheet` | Find an interval by name. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
+| `xc-name-search-sheet` | Find an interval by its name, its ratio, a number or a prime factor. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }`, `xc-restore` when Restore defaults is pressed, also if nothing changes |
 | `xc-chord-ratio` | Chord ratio pane; while the keyboard is open, and on a small phone on its side, one line that also has `+` (Add ratio) | `ratios: RatioText[]`, which may be unfinished | `xc-add` |
 | `xc-sheet` | Modal sheet over a native `<dialog>`. Methods `show(opener)`, `close()` | `heading`, `tall` | `xc-sheet-open`, `xc-sheet-close` |
@@ -287,6 +287,8 @@ browser's top layer, so they work inside any component.
 - With `tall`, the sheet is as tall as the screen allows, whatever is in it, so that it doesn't jump while the user
   types. Its content then fills it and scrolls in parts: in `xc-name-search-sheet`, only the list. While the keyboard is
   open on a phone on its side, it is also as wide as the app.
+- In `xc-name-search-sheet`, an Enter in the field closes the sheet only for a valid ratio. It ignores a repeated key:
+  that Enter is still held from opening the sheet, and a kept ratio would be used at once.
 - `xc-name-search-sheet` moves the focus on from Close to its field in the same step, still inside the tap. Otherwise
   iOS doesn't open the keyboard. It has rows only while it is open, because an empty field lists every interval.
   `content-visibility: auto` would draw them faster, but their heights then change while the list scrolls.
@@ -308,6 +310,9 @@ browser's top layer, so they work inside any component.
   is `flex: 0 1 auto`, followed by Add ratio; the pane is in a row of its own at the bottom, or in the second column.
   Where the app is low, the chord ratio in the pane gets lower and scrolls earlier: with one column so that the list
   keeps some room, down to one line; with two so that the pane fits.
+- The search bar of From Ratio is always the first in the DOM, and only `grid-template-areas` in `xc-from-tab` put it
+  above the ratio, below it or in the other column. So the order of the focus stays, and nothing is rendered anew when
+  the phone is turned or the keyboard opens.
 - While the keyboard is open on a phone on its side, From Ratio and To Ratio have two columns that scroll separately,
   each as high as the visible area. `xc-ratio` is a flex column: its numbers shrink and scroll
   (`flex: 0 1 auto; min-height: 44px; overflow: auto`), and the line with the size stays below them. The other column has

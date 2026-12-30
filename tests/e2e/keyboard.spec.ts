@@ -89,16 +89,13 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
     ['Safari, turned while typing', 844, 326, 41, false],
     ['small phone on its side', 568, 320, 120, true],
   ] as const) {
-    test(`${where}: the field of the name search and the first interval stay visible (FROM-4)`, async ({
-      page,
-      press,
-    }) => {
+    test(`${where}: the field of the search and the first interval stay visible (FROM-4)`, async ({ page, press }) => {
       const visible = Math.max(reported, 51);
-      const field = page.getByRole('textbox', { name: 'Interval name' });
+      const field = page.getByRole('textbox', { name: 'Name, ratio, number or prime factor' });
       const rows = page.locator('xc-name-search-sheet li button');
       await page.setViewportSize({ width, height });
       await page.goto('./');
-      await press(page.getByRole('button', { name: 'Find an interval by name' }));
+      await press(page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' }));
       await openKeyboard(page, reported);
 
       await field.fill('second');
@@ -116,8 +113,27 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
       }
 
       await closeKeyboard(page);
-      await expect(page.getByRole('heading', { name: 'Find an interval by name' })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('heading', { name: 'Find an interval' })).toBeInViewport({ ratio: 1 });
       await expect(field).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  for (const [query, last] of [
+    ['4:5:6', 'status'], // the longest text without a result
+    ['8/27', 'row'],
+  ] as const) {
+    test(`Safari, on its side: what the search says about ${query} stays visible (FROM-4)`, async ({ page, press }) => {
+      await page.setViewportSize({ width: 844, height: 326 });
+      await page.goto('./');
+      await press(page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' }));
+      await openKeyboard(page, 87);
+
+      await page.getByRole('textbox', { name: 'Name, ratio, number or prime factor' }).fill(query);
+
+      await expectAbove(page.getByRole('status'), 87);
+      if (last === 'row') {
+        await expectAbove(page.locator('xc-name-search-sheet li button'), 87);
+      }
     });
   }
 
