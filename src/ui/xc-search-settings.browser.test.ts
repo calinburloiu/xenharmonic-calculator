@@ -295,6 +295,32 @@ describe('xc-search-settings (TO-4)', () => {
     expect(first!.right).toBeLessThan(second!.left);
   });
 
+  it.each([
+    [900, 6],
+    [548, 6],
+    [318, 6],
+    [317, 4],
+    [264, 4],
+    [218, 4],
+    [217, 3],
+    [168, 3],
+    [167, 2],
+  ])('has the primes in even rows: %i px wide, %i in each', async (width, count) => {
+    const { panel } = await show();
+    panel.style.cssText = `box-sizing: border-box; width: ${width}px; --xc-touch: 44px`;
+
+    const boxes = primes().map((prime) => prime.getBoundingClientRect());
+    const rows = [...Map.groupBy(boxes, ({ top }) => top).values()];
+
+    expect(rows.map((row) => row.length)).toEqual(Array(12 / count).fill(count));
+    const left = panel.getBoundingClientRect().left + 12;
+    for (const row of rows) {
+      expect(row.map((box) => box.left - left)).toEqual(row.map((_, index) => index * 50));
+      expect(row.map((box) => [box.width, box.height])).toEqual(row.map(() => [44, 44]));
+    }
+    expect(rows[1]!.at(0)!.top - rows[0]!.at(0)!.top).toBe(50);
+  });
+
   it('can be hidden', async () => {
     const { panel } = await show();
 

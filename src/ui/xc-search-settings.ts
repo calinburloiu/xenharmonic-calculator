@@ -91,10 +91,33 @@ export class XcSearchSettings extends LitElement {
         font-weight: 600;
       }
 
+      .allowed {
+        container: primes / inline-size;
+      }
+
+      /* Even rows of the 12 primes: the queries are the widths of 6, 4 and 3 toggles with their gaps */
       .primes {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(6, var(--xc-touch));
         gap: 6px;
+      }
+
+      @container primes (width < 294px) {
+        .primes {
+          grid-template-columns: repeat(4, var(--xc-touch));
+        }
+      }
+
+      @container primes (width < 194px) {
+        .primes {
+          grid-template-columns: repeat(3, var(--xc-touch));
+        }
+      }
+
+      @container primes (width < 144px) {
+        .primes {
+          grid-template-columns: repeat(2, var(--xc-touch));
+        }
       }
 
       .primes button {
@@ -207,7 +230,7 @@ export class XcSearchSettings extends LitElement {
           @xc-change=${(event: XcTextFieldChange) => this.#onNumberChange('maximum', event)}
         ></xc-text-field>
       </div>
-      <div class="setting">
+      <div class="setting allowed">
         <span id="primes" class="label">Primes allowed as factors</span>
         <div class="primes" role="group" aria-labelledby="primes">
           ${SEARCH_PRIMES.map(

@@ -48,6 +48,8 @@ Changes apply at once. A wrong value shows its error under the field, and the se
 - **Simplest first** orders by numerator × denominator. **Closest first** orders by the absolute error, then by
   simplicity.
 - **Restore defaults** resets all four.
+- The 12 primes are in even rows, aligned left: 6 + 6, or 4 + 4 + 4 where six don't fit, for example at 320 px. Where
+  even four don't fit, such as on a small phone zoomed to 200%, there are 3 or 2 in each row.
 - 2 can be turned off, for music without octaves.
 - With these defaults, every input from 0 to 1200¢ in steps of 10¢ finds 3 to 18 ratios, 9 on average (computed).
 
