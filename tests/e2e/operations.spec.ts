@@ -207,6 +207,18 @@ for (const isOn of [true, false]) {
   });
 }
 
+test('a long ratio before the move fits at 320 px with text at 135% (OPS-5)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const first = { numerator: '123456789013', denominator: '12345678901' };
+  await openWith(page, { first, second: { numerator: '1', denominator: '1' }, normalize: true });
+  await page.addStyleTag({ content: 'html { font-size: 135% }' });
+  await expect(page.locator('.meaning')).toContainText('moved down 3 octaves.');
+  await fontsLoaded(page);
+
+  const scroller = page.locator('xc-operations-tab .scroller');
+  expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+});
+
 test('a ratio is sent to another tab, and Back returns to the source tab (RAT-7)', async ({ page, press }) => {
   await page.goto('./');
   await expect(heading(page, 'From Ratio')).toBeAttached();

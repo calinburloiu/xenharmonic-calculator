@@ -269,9 +269,10 @@ describe('swapping the ratios (OPS-4)', () => {
 });
 
 describe('normalizing the result (OPS-5)', () => {
-  /** A locator in the group of the result doesn't find it, because it is in a slot. The menus have items of that name. */
+  /** Not a locator: one in the group of the result doesn't find what is in a slot, and the menus have such an item, too. */
   const normalizeButton = () =>
-    page.elementLocator(document.querySelector('xc-operations-tab')!.shadowRoot!.querySelector('.normalize')!);
+    document.querySelector('xc-operations-tab')!.shadowRoot!.querySelector<HTMLButtonElement>('.normalize')!;
+  const isOn = () => normalizeButton().getAttribute('aria-pressed') === 'true';
   const THREE_HALVES = { numerator: '3', denominator: '2' };
   const FIVE_FOURTHS = { numerator: '5', denominator: '4' };
   const NINE_FOURTHS = { second: THREE_HALVES };
@@ -285,17 +286,17 @@ describe('normalizing the result (OPS-5)', () => {
   it('is switched on and off with a button, and changes nothing else', async () => {
     const { tab } = await show(NINE_FOURTHS);
     const before = tab.value;
-    await expect.element(normalizeButton()).toHaveAttribute('aria-pressed', 'false');
-    await expect.element(normalizeButton()).toHaveAccessibleName('Normalize');
+    await expect.poll(isOn).toBe(false);
+    expect(normalizeButton()).toHaveAccessibleName('Normalize');
     await expect.element(result()).toHaveAccessibleName('Play 9/4, 1403.9 cents');
 
-    press(normalizeButton());
+    normalizeButton().click();
 
-    await expect.element(normalizeButton()).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(isOn).toBe(true);
     await expect.element(result()).toHaveAccessibleName('Play 9/8, 203.9 cents');
     expect(tab.value).toEqual({ ...before, normalize: true });
 
-    press(normalizeButton());
+    normalizeButton().click();
 
     await expect.element(result()).toHaveAccessibleName('Play 9/4, 1403.9 cents');
     expect(tab.value).toEqual(before);
@@ -338,18 +339,18 @@ describe('normalizing the result (OPS-5)', () => {
     await expect.element(group('Result').getByText('Complete the second ratio.')).toBeVisible();
     expect(line(tab)).toBe('Multiplying adds the intervals.');
 
-    press(normalizeButton());
+    normalizeButton().click();
 
-    await expect.element(normalizeButton()).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(isOn).toBe(false);
     expect(tab.value.normalize).toBe(false);
   });
 
   it.each([1, 1.35])('keeps the button in its place when an operand gets invalid, with text × %d', async (scale) => {
     const { tab } = await show(NINE_FOURTHS);
     tab.parentElement!.style.cssText = `width: 390px; --xc-touch: 44px; --xc-u: ${scale}px; font: ${15 * scale}px Arial`;
-    await expect.element(normalizeButton()).toBeVisible();
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(true);
     const top = () =>
-      normalizeButton().element().getBoundingClientRect().top - group('Result').element().getBoundingClientRect().top;
+      normalizeButton().getBoundingClientRect().top - group('Result').element().getBoundingClientRect().top;
     const before = top();
 
     tab.value = { ...tab.value, second: { numerator: '3', denominator: '' } };
@@ -394,7 +395,7 @@ describe('normalizing the result (OPS-5)', () => {
     await expect.poll(() => line(tab)).toBe('9/2 moved down 2 octaves.');
     expect(isPressed(result())).toBe(true);
 
-    press(normalizeButton());
+    normalizeButton().click();
     await expect.poll(() => player.current).toBeUndefined();
   });
 
@@ -403,16 +404,16 @@ describe('normalizing the result (OPS-5)', () => {
     await expect.element(result()).toBeVisible();
     press(result());
 
-    press(normalizeButton());
+    normalizeButton().click();
 
-    await expect.element(normalizeButton()).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(isOn).toBe(true);
     expect(isPressed(result())).toBe(true);
   });
 
   it('leaves the focus in the box in use, and is pressed once while Enter is held (GEN-1)', async () => {
     await show();
-    await expect.element(normalizeButton()).toBeVisible();
-    const element = normalizeButton().element();
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(true);
+    const element = normalizeButton();
     const repeated = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
 
     expect(element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))).toBe(false);
@@ -421,11 +422,11 @@ describe('normalizing the result (OPS-5)', () => {
 
   it('is hidden while the keyboard is open, also for screen readers', async () => {
     const { openKeyboard } = await show();
-    await expect.element(normalizeButton()).toBeVisible();
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(true);
 
     openKeyboard();
 
-    await expect.poll(() => normalizeButton().element().checkVisibility()).toBe(false);
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(false);
   });
 });
 

@@ -185,9 +185,9 @@ export class XcOperationsTab extends LitElement {
         text-wrap: balance;
       }
 
-      /* A long number doesn't break between its groups */
+      /* A long number breaks between its groups only if it doesn't fit in a line of its own */
       .word {
-        white-space: nowrap;
+        display: inline-block;
       }
 
       .normalize {
