@@ -200,7 +200,8 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - To check which notes start, wrap `OscillatorNode.prototype.start` in an init script, and log `this.frequency.value` and
   the start time.
 - In zsh, a variable with several words isn't split: a command in a string fails silently, so use an array,
-  `M=(scripts/maestro.sh --udid xc-qa test)` and `"${M[@]}" flow.yaml`. Pass several paths as `${(f)"$(find …)"}`.
+  `M=(scripts/maestro.sh --udid <ID> test)` and `"${M[@]}" flow.yaml`. The ID is the simulator's, from
+  `xcrun simctl list devices`; the name `xc-qa` doesn't work there. Pass several paths as `${(f)"$(find …)"}`.
 - Safari tabs add a tab bar in landscape, which takes height, and each `simctl openurl` can leave another one. Close all
   tabs before every measurement.
 - To test an update of the iPhone app over `main`: run `npm run ios:run` in `dist/qa-main`, which `npm run qa -- compare`
@@ -215,3 +216,18 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   `Info.plist` is left in the simulator's `data/Library/WebClips`. A question left open by iOS covers every app, until
   `xc-qa` restarts.
 - If Maestro sees nothing inside the web view after many installations, restart `xc-qa`.
+- Playwright's WebKit doesn't scroll as iOS does. In the simulator, scroll a tab to its bottom, tap each new control, and
+  see that the page stays, upright and on its side.
+- Begin Maestro flows with `setOrientation: PORTRAIT`: one that failed on its side leaves `xc-qa` turned.
+- For sound, use `test` from `@playwright/test`: the one from `screens.ts` and `fixtures.ts` never lets a note end.
+- To measure levels or clicks, record every sample with a `ScriptProcessorNode` in front of `context.destination`: an
+  `AnalyserNode` can miss peaks. The first sound of headless Chromium starts about 100 ms late, on `main` too.
+- To log what live regions announce, patch `Element.prototype.attachShadow` in an init script, and watch each root with a
+  `MutationObserver`.
+- To hold a finger on a control: in Chromium, send `Input.dispatchTouchEvent` through CDP, `touchStart`, wait, `touchEnd`.
+  In Maestro, a long swipe on one point selects text, so don't use it only to wait: use a busy `evalScript`.
+- To leave the iPhone app during a long press, run the flow in the background, wait in its log for the step before, then
+  run `xcrun simctl launch xc-qa com.apple.mobilesafari`.
+- `filter({ has: … .nth(i) })` doesn't find the box of the i-th stepper. Go from the button:
+  `button.evaluate((el) => el.getRootNode().host.shadowRoot.querySelector('input'))`.
+- `content_size` works for the iPhone app, too, once it is started again.
