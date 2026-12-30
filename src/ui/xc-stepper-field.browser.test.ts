@@ -469,17 +469,50 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
         expect(values).toEqual(['6']);
       });
 
-      it.each<[string, number, PointerEventInit]>([
-        ['far from its number', 390, {}],
-        ['near it with the mouse', 114, { pointerType: 'mouse' }],
-      ])('repeat %s', async (_, width, init) => {
-        const { values } = await show({ value: '5' }, width);
+      it('count once for a press whose click comes after its step, and keep the focus in the box', async () => {
+        const { values } = await show({ value: '5' }, 114);
+        input().focus();
+
+        touch('pointerdown', increase());
+        await vi.advanceTimersByTimeAsync(600);
+        increase().dispatchEvent(new MouseEvent('click', { detail: 1 }));
+        await vi.advanceTimersByTimeAsync(5000);
+
+        expect(values).toEqual(['6']);
+        expect(focusedElement()).toBe(input());
+      });
+
+      it.each<[string, string, number, PointerEventInit]>([
+        ['far from its number', '5', 390, {}],
+        ['far from a long number, whose digits are narrower', '1234567895', 390, {}],
+        ['near it with the mouse', '5', 114, { pointerType: 'mouse' }],
+      ])('repeat %s', async (_, value, width, init) => {
+        const { values } = await show({ value }, width);
         input().focus();
 
         touch('pointerdown', increase(), init);
         await vi.advanceTimersByTimeAsync(500);
 
-        expect(values).toEqual(['6', '7']);
+        expect(values).toHaveLength(2);
+      });
+
+      it('are near the number itself, and not near its box, which is high for an exponent', async () => {
+        const { parent, field, values } = await show({ ...EXPONENT, value: '2' }, 140);
+        parent.style.display = 'grid';
+        parent.style.height = '194px'; // 106 px for the box
+        input('Exponent').focus();
+        const stepper = button('Increase exponent');
+        const bottom = stepper.getBoundingClientRect().bottom;
+        expect(input('Exponent').getBoundingClientRect().height).toBe(106);
+
+        touch('pointerdown', stepper);
+        await vi.advanceTimersByTimeAsync(500);
+        touch('pointerup', stepper);
+        expect(values).toEqual(['3', '4']);
+
+        touch('pointerdown', stepper, { clientY: bottom - 5 });
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(field.value).toBe('5');
       });
 
       it('repeat once the focus has left the box', async () => {

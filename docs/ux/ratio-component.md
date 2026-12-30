@@ -90,6 +90,8 @@ If both boxes are wrong, the text is about the numerator. What depends on an inv
   either box fills both, so a hardware keyboard can enter a ratio in one go (not in the prototype).
 - **Step.** A tap adds or subtracts 1. Holding repeats after 400 ms, every 100 ms, and every 30 ms after 2 s more. It
   stops on release, when the pointer leaves the button, and at 1. Arrow Up and Down in a box do the same.
+  A finger held closer than 50 px to the number of the box in use steps only once, because an iPhone doesn't report there
+  when it is lifted. That is so for the steppers right above and below that number, and beside a very long one.
 - `−` works on numbers over 1. `+` works on valid numbers under 60 digits, and turns `0` and an empty box into 1. On
   other text, both do nothing, so `5a` is never replaced.
 - A stepper that can't be used has `aria-disabled="true"`, not `disabled`, so that it keeps the focus.
