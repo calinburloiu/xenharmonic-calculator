@@ -46,6 +46,7 @@ describe('INITIAL_STATE', () => {
         operation: 'multiply',
         second: { numerator: '5', denominator: '4' },
         exponent: '2',
+        normalize: false,
       },
       chord: { ratios: [] },
     });

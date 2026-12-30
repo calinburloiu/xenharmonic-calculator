@@ -16,13 +16,39 @@
 
 import { parseIntegerInRange, parseRatioText, type Parsed } from './input.ts';
 import { MAX_EXPONENT } from './limits.ts';
-import { divide, multiply, power, type Ratio } from './ratio.ts';
+import { divide, moveIntoOctave, multiply, power, type Ratio } from './ratio.ts';
 import type { AppState } from './state/app-state.ts';
 
 export type Operand = 'first' | 'second' | 'exponent';
 
-/** The result, reduced, or the first operand in use that isn't valid. */
-export function calculate({ first, operation, second, exponent }: AppState['operations']): Parsed<Ratio, Operand> {
+/** How a ratio was brought inside an octave. */
+export interface Move {
+  /** The ratio before. */
+  readonly from: Ratio;
+  /** Positive if it was moved up. Never 0. */
+  readonly octaves: number;
+}
+
+export interface Result {
+  /** Reduced. */
+  readonly ratio: Ratio;
+  /** Only if normalizing has changed the result. */
+  readonly moved: Move | undefined;
+}
+
+/** The result, normalized if that is chosen, or the first operand in use that isn't valid. */
+export function calculate(operations: AppState['operations']): Parsed<Result, Operand> {
+  const result = trueResult(operations);
+  if (!result.ok) {
+    return result;
+  }
+  const from = result.value;
+  const { ratio, octaves } = operations.normalize ? moveIntoOctave(from) : { ratio: from, octaves: 0 };
+  return { ok: true, value: { ratio, moved: octaves === 0 ? undefined : { from, octaves } } };
+}
+
+/** Reduced. */
+function trueResult({ first, operation, second, exponent }: AppState['operations']): Parsed<Ratio, Operand> {
   const a = parseRatioText(first);
   if (!a.ok) {
     return { ok: false, error: 'first' };

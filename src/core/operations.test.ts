@@ -30,7 +30,7 @@ describe('calculate (OPS-2)', () => {
     ['divide', ratio(6, 5)],
     ['power', ratio(9, 4)],
   ] as const)('%s', (operation, value) => {
-    expect(result({ operation })).toEqual({ ok: true, value });
+    expect(result({ operation })).toEqual({ ok: true, value: { ratio: value } });
   });
 
   it.each([
@@ -38,7 +38,7 @@ describe('calculate (OPS-2)', () => {
     ['-2', ratio(4, 9)],
     ['\u22123', ratio(8, 27)],
   ])('raises to the power of %s', (exponent, value) => {
-    expect(result({ operation: 'power', exponent })).toEqual({ ok: true, value });
+    expect(result({ operation: 'power', exponent })).toEqual({ ok: true, value: { ratio: value } });
   });
 
   it.each([
@@ -55,5 +55,35 @@ describe('calculate (OPS-2)', () => {
   it('ignores the operand that is not in use', () => {
     expect(result({ exponent: '' }).ok).toBe(true);
     expect(result({ operation: 'power', second: MISSING }).ok).toBe(true);
+  });
+});
+
+describe('calculate with a normalized result (OPS-5)', () => {
+  const THREE_HALVES = { numerator: '3', denominator: '2' };
+  const FIVE_FOURTHS = { numerator: '5', denominator: '4' };
+
+  it.each([
+    [{ second: THREE_HALVES }, ratio(9, 8), { from: ratio(9, 4), octaves: -1 }],
+    [
+      { first: FIVE_FOURTHS, operation: 'divide', second: THREE_HALVES },
+      ratio(5, 3),
+      { from: ratio(5, 6), octaves: 1 },
+    ],
+    [
+      { operation: 'power', exponent: '12' },
+      ratio(531441, 524288),
+      { from: ratio(531441, 4096), octaves: -7 },
+    ],
+  ] as const)('brings it inside the octave, and gives the true one: %o', (changed, inside, moved) => {
+    expect(result({ ...changed, normalize: true })).toEqual({ ok: true, value: { ratio: inside, moved } });
+    expect(result(changed)).toEqual({ ok: true, value: { ratio: moved.from } });
+  });
+
+  it('says nothing if the result is inside the octave already', () => {
+    expect(result({ normalize: true })).toEqual({ ok: true, value: { ratio: ratio(15, 8) } });
+  });
+
+  it('names an operand that is not valid', () => {
+    expect(result({ first: MISSING, normalize: true })).toEqual({ ok: false, error: 'first' });
   });
 });

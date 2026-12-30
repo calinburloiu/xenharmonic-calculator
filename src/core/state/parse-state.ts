@@ -118,6 +118,7 @@ function parseOperations(stored: Fields, initial: AppState['operations']): AppSt
     operation: oneOf(['multiply', 'divide', 'power'], stored.operation, initial.operation),
     second: parseRatio(fieldsOf(stored.second), initial.second),
     exponent: textOf(stored.exponent, initial.exponent),
+    normalize: booleanOf(stored.normalize, initial.normalize),
   };
 }
 
@@ -156,6 +157,10 @@ function itemsOf(stored: unknown): readonly unknown[] {
 
 function textOf(stored: unknown, initial: string): string {
   return typeof stored === 'string' ? stored : initial;
+}
+
+function booleanOf(stored: unknown, initial: boolean): boolean {
+  return typeof stored === 'boolean' ? stored : initial;
 }
 
 function oneOf<T extends string>(options: readonly T[], stored: unknown, initial: T): T {
