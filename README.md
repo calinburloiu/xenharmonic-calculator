@@ -58,7 +58,8 @@ free Apple Account is enough, but then the app **stops working after 7 days**, u
 It also allows at most 3 such apps on one iPhone.
 
 You need a Mac with macOS 26.6 or newer, [Xcode](https://developer.apple.com/xcode/) 27 and
-[Node.js](https://nodejs.org/) 24, and an iPhone with iOS 17 or newer. On an older iPhone, install it from the browser.
+[Node.js](https://nodejs.org/) 24.2 or newer, and an iPhone with iOS 17 or newer. On an older iPhone, install it from
+the browser.
 
 1. Get the code and build the web part of the app:
 

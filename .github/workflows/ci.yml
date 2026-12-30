@@ -26,6 +26,7 @@ jobs:
       - &install
         run: npm ci
       - run: npm run build
+      - run: npx vite build --mode native # only checks the web files of the iPhone app
       # The end-to-end tests take the site from here, too, so what is published is what they have tested
       - uses: actions/upload-pages-artifact@v5
         with:
