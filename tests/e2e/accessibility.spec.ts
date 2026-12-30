@@ -16,7 +16,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openKeyboard, storeState, test } from './fixtures.ts';
+import { expect, openKeyboard, storeState, styleAsInstalled, test } from './fixtures.ts';
 
 /** What `GEN-1` asks for. Without the last one, axe skips the size of touch targets. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -210,6 +210,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await openKeyboard(page, 474);
     await expect(page.getByRole('button', { name: 'Play chord' })).toHaveAttribute('aria-pressed', 'true');
     await expectNoViolations(page, IN_CHORD);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the licenses of the libraries, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('./licenses.html');
+    await styleAsInstalled(page);
+    await expect(page.getByRole('link', { name: 'Back to the calculator' })).toBeVisible();
+
+    await expectNoViolations(page);
   });
 }
 

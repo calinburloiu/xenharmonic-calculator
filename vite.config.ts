@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { checkLibraries, LIBRARIES, libraryOf, licensesPage, type Part } from './scripts/licenses.ts';
 
 const BASE = '/xenharmonic-calculator/';
 
@@ -37,6 +38,7 @@ const SERVICE_WORKER: VitePWAOptions['workbox'] = {
   globIgnores: ['sw*.js'], // the worker itself
   navigateFallback: null, // the app has only one address
   inlineWorkboxRuntime: true,
+  sourcemap: true, // only for `licensesPlugin`, which deletes it
   manifestTransforms: [
     // So a version is installed only if every file is the one of this build, and not one that some server still had.
     // Only the manifest gets no hash: the plugin adds it later
@@ -69,6 +71,63 @@ const previewWithoutWorker: Plugin = {
   },
 };
 
+/**
+ * Adds licenses.html, and fails if the build has a library that isn't in there. See
+ * docs/architecture/tooling.md#licenses-of-the-libraries.
+ */
+function licensesPlugin(part: Part): Plugin {
+  const page = () => licensesPage(LIBRARIES, join(import.meta.dirname, 'node_modules'));
+  const shipped = new Set<string>();
+  const add = (id: string) => {
+    const library = libraryOf(id);
+    if (library !== undefined) {
+      shipped.add(library);
+    }
+  };
+  return {
+    name: 'licenses',
+    configureServer(server) {
+      server.middlewares.use(`${BASE}licenses.html`, (_, response) => {
+        response.setHeader('Content-Type', 'text/html; charset=utf-8');
+        response.end(page());
+      });
+    },
+    transform: {
+      order: 'pre',
+      filter: { id: /\.css$/ },
+      handler(code) {
+        // Vite puts imported styles into the file that imports them, so they are no modules of the bundle
+        for (const [, file] of code.matchAll(/@import\s+(?:url\()?['"]([^'"./][^'"]*)/g)) {
+          add(`node_modules/${file!}`);
+        }
+      },
+    },
+    generateBundle(_, bundle) {
+      for (const file of Object.values(bundle)) {
+        (file.type === 'chunk' ? Object.keys(file.modules) : file.originalFileNames).forEach(add);
+      }
+      this.emitFile({ type: 'asset', fileName: 'licenses.html', source: page() });
+    },
+    closeBundle: {
+      order: 'post', // after the service worker is written
+      sequential: true,
+      handler(error) {
+        if (error) {
+          return;
+        }
+        if (part === 'web') {
+          const worker = join(builtInto, 'sw.js');
+          const map = JSON.parse(readFileSync(`${worker}.map`, 'utf8')) as { readonly sources: readonly string[] };
+          map.sources.forEach(add);
+          rmSync(`${worker}.map`);
+          writeFileSync(worker, readFileSync(worker, 'utf8').replaceAll(/^\/\/# sourceMappingURL=.*\n?/gm, ''));
+        }
+        checkLibraries(part, shipped, LIBRARIES);
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   base: mode === 'native' ? './' : BASE,
   build: {
@@ -85,6 +144,7 @@ export default defineConfig(({ mode }) => ({
       manifest: MANIFEST,
       workbox: SERVICE_WORKER,
     }),
+    licensesPlugin(mode === 'native' ? 'native' : 'web'),
   ],
   test: {
     projects: [

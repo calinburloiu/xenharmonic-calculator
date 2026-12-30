@@ -60,7 +60,14 @@ field and the last valid value stays in use.
 > Changed: only ratios and names were kept.
 >
 > Version 1.0.0. The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open Font License
-> 1.1.
+> 1.1. The libraries that the app uses are under
+> [their own licenses](../architecture/tooling.md#licenses-of-the-libraries).
+
+`their own licenses` opens `licenses.html`: in the web app, the page of the same build in a new tab, also offline; in the
+iPhone app, the page on the website in Safari. The web app installed on an iPhone shows the page in place of the
+calculator, without a way back. So there the page has a bar that stays at the top, with the link
+`Back to the calculator`. It opens the app again, with everything that was typed, but with the settings closed. The page
+has the colors of the app and the system's font.
 
 Below it, a link to the repository: `Source code`.
 

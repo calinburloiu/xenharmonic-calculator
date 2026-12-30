@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { builtVersion, changedVersion, Site } from '../support/site.ts';
-import { expect, fontsLoaded, test as base } from './fixtures.ts';
+import { expect, fontsLoaded, styleAsInstalled, test as base } from './fixtures.ts';
 
 const PASS_THROUGH = readFileSync(join(import.meta.dirname, '../../scripts/pass-through-worker.js'));
 
@@ -78,6 +78,38 @@ test('after one visit, the app opens offline, with the names and the font (PLT-6
   const fonts = await page.evaluate(() => [...document.fonts].map(({ family, status }) => `${family} ${status}`));
   expect(fonts.filter((font) => /Archivo Variable\W* loaded/.test(font))).not.toEqual([]);
   expect(fonts.filter((font) => font.endsWith('error'))).toEqual([]);
+});
+
+test('the licenses of the libraries open from the settings, also offline (PLT-6)', async ({ context, site, press }) => {
+  const page = await visit(context, site);
+  await typed(page).fill('7');
+  await isSaved(page, '7');
+  await site.stop();
+
+  await press(page.getByRole('button', { name: 'Settings', exact: true }));
+  const opened = context.waitForEvent('page');
+  await press(page.getByRole('link', { name: 'their own licenses' }));
+
+  const licenses = await opened;
+  await expect(licenses).toHaveURL(`${site.url}licenses.html`);
+  await expect(licenses).toHaveTitle('Licenses of the libraries in Xenharmonic Calculator');
+  const text = licenses.locator('body');
+  for (const library of ['@lit/reactive-element', 'workbox-precaching', '@capacitor/ios', 'archivo']) {
+    await expect(text).toContainText(library);
+  }
+  await expect(text).toContainText('Redistributions in binary form must reproduce the above copyright notice');
+  await expect(typed(page)).toHaveValue('7'); // the app is still there
+
+  const back = licenses.getByRole('link', { name: 'Back to the calculator' });
+  await expect(back).toBeHidden();
+  // There, the page takes the place of the app and has no other way back
+  await styleAsInstalled(licenses);
+  await licenses.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(back).toBeInViewport({ ratio: 1 }); // also at the end of the long page
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await press(back);
+  await expect(licenses).toHaveURL((url) => url.pathname === new URL(site.url).pathname);
+  await expect(typed(licenses)).toHaveValue('7');
 });
 
 test('the worker and its cache keep to our part of the host (PLT-6)', async ({ context, site }) => {

@@ -54,6 +54,12 @@ const MODES: readonly SegmentedOption[] = PLAY_MODES.map(({ name, mode }) => ({
   content: name,
 }));
 
+/** The page of this build, also offline. The iPhone app can't open its own in the browser, so it has the website's. */
+const LICENSES =
+  import.meta.env.MODE === 'native'
+    ? 'https://calinburloiu.github.io/xenharmonic-calculator/licenses.html'
+    : `${import.meta.env.BASE_URL}licenses.html`;
+
 const OCTAVES = Array.from({ length: OCTAVE_RANGE.max - OCTAVE_RANGE.min + 1 }, (_, i) => OCTAVE_RANGE.min + i);
 
 /** The settings. At their end is what the app has to say about itself, with the credits that the names need (NAME-5). */
@@ -321,7 +327,8 @@ export class XcSettingsSheet extends LitElement {
           </p>
           <p class="version">
             Version ${version}. The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open
-            Font License 1.1.
+            Font License 1.1. The libraries that the app uses are under
+            <a href=${LICENSES} target="_blank" rel="noreferrer">their own licenses</a>.
           </p>
           <a
             class="external"

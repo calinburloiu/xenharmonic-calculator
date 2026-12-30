@@ -7,3 +7,7 @@ The interval names in data/xen-wiki/, and the files generated from them, come fr
 (https://en.xen.wiki/w/Gallery_of_just_intervals), by its contributors. They are not covered by the Apache License, but by
 the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International license
 (https://creativecommons.org/licenses/by-nc-sa/4.0/), and were changed as described in data/xen-wiki/README.md.
+
+The built apps also contain libraries and a font of others, under their own licenses. Their names, copyright notices and
+license texts are in the file licenses.html of each build, which is also at
+https://calinburloiu.github.io/xenharmonic-calculator/licenses.html.

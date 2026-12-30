@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.2"
   },
   "scripts": {
     "dev": "vite",
@@ -21,7 +21,7 @@
     "qa": "playwright test -c tests/qa",
     "names": "node scripts/build-interval-names.ts",
     "icons": "node scripts/icons.ts",
-    "ios:sync": "vite build --mode native && cap sync ios",
+    "ios:sync": "vite build --mode native && cap sync ios && node scripts/licenses.ts",
     "ios:run": "npm run ios:sync && scripts/ios.sh run",
     "ios:test": "scripts/ios.sh test"
   },

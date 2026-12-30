@@ -38,8 +38,9 @@ dev/                  component page, for development only
 docs/
 ios/                  Xcode project created by Capacitor, committed
 public/               icons, and a part of the service worker
-scripts/              Node scripts in TypeScript, run directly with `node`: names, icons; shell scripts for the iPhone app;
-                      pass-through-worker.js, which can take the place of the service worker
+scripts/              Node scripts in TypeScript, run directly with `node`: names, icons; licenses.ts, which the build
+                      uses; shell scripts for the iPhone app; pass-through-worker.js, which can take the place of the
+                      service worker
 src/
   core/               ratio.ts, interval-size.ts, ... with *.test.ts next to each file
     state/            app-state.ts, parse-state.ts
@@ -75,7 +76,7 @@ capacitor.config.ts
 | Target | Build | Output | Published |
 | ------ | ----- | ------ | --------- |
 | Web | `vite build` | `dist/web` | <https://calinburloiu.github.io/xenharmonic-calculator/>, on every push to `main` |
-| iPhone | `vite build --mode native`, `cap sync ios`, Xcode | `dist/native`, `ios/` | Simulator, and the owner's phone from Xcode |
+| iPhone | `npm run ios:sync`, Xcode | `dist/native`, `ios/` | Simulator, and the owner's phone from Xcode |
 | Android | Later, from the same native build | | |
 
 The web build has the base path `/xenharmonic-calculator/` and a service worker. The native build has relative paths and

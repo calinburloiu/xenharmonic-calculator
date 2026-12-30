@@ -58,7 +58,8 @@ free Apple Account is enough, but then the app **stops working after 7 days**, u
 It also allows at most 3 such apps on one iPhone.
 
 You need a Mac with macOS 26.6 or newer, [Xcode](https://developer.apple.com/xcode/) 27 and
-[Node.js](https://nodejs.org/) 24, and an iPhone with iOS 17 or newer. On an older iPhone, install it from the browser.
+[Node.js](https://nodejs.org/) 24.2 or newer, and an iPhone with iOS 17 or newer. On an older iPhone, install it from
+the browser.
 
 1. Get the code and build the web part of the app:
 
@@ -102,4 +103,6 @@ The [requirements](docs/requirements.md), the [architecture](docs/architecture/R
   which **doesn't allow commercial use**. Changed: only ratios and names were kept. This also holds for the names in the
   first picture above. See [`data/xen-wiki/`](data/xen-wiki/README.md).
 - **Typeface**: [Archivo](https://fonts.google.com/specimen/Archivo), under the SIL Open Font License 1.1.
-- **Built with** [Lit](https://lit.dev/) and, for the iPhone, [Capacitor](https://capacitorjs.com/).
+- **Built with** [Lit](https://lit.dev/) and, for the iPhone, [Capacitor](https://capacitorjs.com/). The license
+  texts of all libraries in the app are in
+  [`licenses.html`](https://calinburloiu.github.io/xenharmonic-calculator/licenses.html), which is part of every build.
