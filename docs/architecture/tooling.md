@@ -34,7 +34,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run names` | Regenerates `interval-names.json` |
 | `npm run icons` | Regenerates the [icons](#icons) |
 | `npm run ios:sync` | Native build and `cap sync ios` |
-| `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates (an iPhone 17e) and starts if needed. It opens no window: for that, `open -a Simulator` |
+| `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates (an iPhone 17e) and starts if needed. It opens no window: for that, `open -a DeviceHub`, which replaces the Simulator app in Xcode 27 |
 | `npm run ios:test` | The Maestro flows on `xc-qa`, with the app that `ios:run` has installed. For one flow: `npm run ios:test -- <file>`. Results and screenshots are in `test-results/ios/` |
 
 The version in `package.json` is the one that the settings show under About.

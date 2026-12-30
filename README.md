@@ -39,10 +39,11 @@ This is the easiest way, also on an iPhone. Open
 
 | Where | How |
 | ----- | --- |
-| iPhone, iPad: Safari | Tap Share, which may be inside the page menu beside the address, then **Add to Home Screen**. Leave **Open as Web App** on if you see it, and tap **Add** |
+| iPhone, iPad: Safari | Tap Share, which may be inside the page menu beside the address, then **Add to Home Screen**, which may be further down or under **View More**. Leave **Open as Web App** on if you see it, and tap **Add** |
 | Android: Chrome | Tap `⋮`, then the entry to install the app or add it to the home screen, then **Install** |
-| Computer: Chrome, Edge | Click the install icon in the address bar |
-| Mac: Safari | Choose **File > Add to Dock** |
+| Computer: Chrome | Click the install icon in the address bar, or `⋮`, then **Cast, save, and share > Install page as app** |
+| Computer: Edge | Click the **App available** icon in the address bar, then **Install** |
+| Mac: Safari, from macOS 14 | Choose **File > Add to Dock** |
 
 On a phone, the app is called **Xen Calc** under its icon.
 
@@ -54,9 +55,10 @@ On a phone, the app is called **Xen Calc** under its icon.
 
 There is also an iPhone app with the same functions. It is not in the App Store, so you have to build it yourself. A
 free Apple Account is enough, but then the app **stops working after 7 days**, until you install it again from Xcode.
+It also allows at most 3 such apps on one iPhone.
 
-You need a Mac with [Xcode](https://developer.apple.com/xcode/) 27 and [Node.js](https://nodejs.org/) 24, and an iPhone
-with iOS 16.4 or newer.
+You need a Mac with macOS 26.6 or newer, [Xcode](https://developer.apple.com/xcode/) 27 and
+[Node.js](https://nodejs.org/) 24, and an iPhone with iOS 17 or newer. On an older iPhone, install it from the browser.
 
 1. Get the code and build the web part of the app:
 
@@ -69,20 +71,22 @@ with iOS 16.4 or newer.
 
 2. Open the project in Xcode: `open ios/App/App.xcodeproj`.
 3. In Xcode's settings, add your Apple Account.
-4. Select the project **App** in the sidebar, then the target **App**, and open **Signing & Capabilities**. As **Team**,
-   choose your personal team. If Xcode says that the bundle identifier is not available, change it to one of your own,
-   such as `com.example.xencalc`.
-5. Connect the iPhone with a cable, unlock it, and trust the computer if it asks. Choose the iPhone at the top of the
-   Xcode window.
-6. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, and let it restart.
+4. Connect the iPhone with a cable, unlock it, and trust the computer if it asks. Choose the iPhone at the top of the
+   Xcode window. If Xcode offers **Get** for iOS there, click it first: it downloads what is missing.
+5. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, which is there only once the iPhone has
+   been connected to Xcode. Let it restart, unlock it, tap **Enable** and enter your passcode.
+6. In Xcode, select the project **App** in the sidebar, then the target **App**, and open **Signing & Capabilities**. As
+   **Team**, choose your personal team. If Xcode says that the bundle identifier is not available, change it to one of
+   your own, such as `com.example.xencalc`. If a **Register** button appears, click it.
 7. In Xcode, press **Run** (⌘R).
 8. If the iPhone doesn't open the app because it doesn't trust the developer, allow it in **Settings > General > VPN &
    Device Management**, and run it again.
 
 To get a new version, or after the 7 days, run `git pull`, `npm ci` and `npm run ios:sync`, and press **Run** again.
+If `git pull` refuses because of your changes, run `git restore ios` first, and do step 6 again afterwards.
 
-To try the app without an iPhone, `npm run ios:run` after `npm ci` starts it in a simulator, which
-`open -a Simulator` shows.
+To try the app without an iPhone, do steps 1 and 2, choose a simulated iPhone at the top of the Xcode window, and press
+**Run**. The app opens in a window on the Mac.
 
 ## Development
 
