@@ -167,8 +167,8 @@ exist in Safari 16.4.
 the service worker `sw.js`. Both are configured in `vite.config.ts`. The native build has neither.
 
 - **At the first visit**, once the app is shown, the worker downloads all files of the build into a cache, some 510 KB.
-  From then on, the app starts from there and doesn't ask the network. `json`, `woff2` and `txt` have to be in
-  `globPatterns`, or the names, the font and the licenses are missing offline.
+  From then on, the app starts from there and doesn't ask the network. `json` and `woff2` have to be in `globPatterns`,
+  or the names and the font are missing offline.
 - `start_url` and `scope` are `.`, and the worker only serves what is under `/xenharmonic-calculator/`. The host is
   shared, so the name of its cache starts with `xenharmonic-calculator`, too.
 - **A new version** is found when the app is opened, and is downloaded in the background. It then takes over all open
@@ -233,10 +233,13 @@ plugin: it deletes the caches of the whole host, and reloads windows that are in
 
 ## Licenses of the libraries
 
-Both apps contain `licenses.txt`, with the name, the copyright and the license text of everything of others that they
+Both apps contain `licenses.html`, with the name, the copyright and the license text of everything of others that they
 ship. `licensesPlugin` in `vite.config.ts` makes it in each build, with `scripts/licenses.ts`, from the installed
 packages. About in the settings has a link to it: see [Toolbar](../ux/toolbar.md#settings).
 
+- **It is a page of its own**, without a script or any other file, and not plain text, because the installed web app shows
+  it in place of itself, where only a link in the page leads back. The link is there only with
+  `display-mode: standalone`.
 - **The file is the same in both apps**, and says what only one of them has, because the link in the iPhone app opens
   the one on the website. It has no dates, versions or paths: each change of it is a new version for all users.
 - **`LIBRARIES` in `scripts/licenses.ts` lists what is shipped.** The build fails if it ships anything that isn't in the

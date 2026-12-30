@@ -18,7 +18,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkLibraries, libraryOf, licenseTexts, swiftLibraries } from './licenses.ts';
+import { checkLibraries, libraryOf, licensesPage, swiftLibraries } from './licenses.ts';
 
 let folder: string;
 
@@ -112,35 +112,53 @@ describe('the check of what is shipped', () => {
   });
 });
 
-describe('the file with the license texts', () => {
-  const texts = (...libraries: Parameters<typeof licenseTexts>[0]) =>
-    licenseTexts(libraries, join(folder, 'node_modules'));
+describe('the page with the license texts', () => {
+  const page = (...libraries: Parameters<typeof licensesPage>[0]) =>
+    licensesPage(libraries, join(folder, 'node_modules'));
 
   it('has each text once, with the names of its libraries and where they are used', () => {
     write('node_modules/a/LICENSE', 'Copyright A\r\n\r\nDo it.  \r\n');
     write('node_modules/@b/b/LICENSE.md', 'Copyright A\n\nDo it.\n');
     write('node_modules/c/license.txt', 'Copyright C');
 
-    const text = texts({ name: 'a' }, { name: 'c', parts: ['swift'] }, { name: '@b/b', parts: ['web'] });
+    const html = page({ name: 'a' }, { name: 'c', parts: ['swift'] }, { name: '@b/b', parts: ['web'] });
 
-    expect(text.match(/Copyright A\n\nDo it\.\n/g)).toHaveLength(1);
-    expect(text).toMatch(/\na\n@b\/b \(only in the web app\)\n-+\n\nCopyright A\n/);
-    expect(text).toMatch(/\nc \(only in the iPhone app\)\n-+\n\nCopyright C\n/);
+    expect(html.match(/Copyright A\n\nDo it\./g)).toHaveLength(1);
+    expect(html).toContain('<h2>a, @b/b (only in the web app)</h2>\n<pre>Copyright A\n\nDo it.</pre>');
+    expect(html).toContain('<h2>c (only in the iPhone app)</h2>\n<pre>Copyright C</pre>');
+  });
+
+  it('shows the texts as they are, whatever is in them', () => {
+    write('node_modules/a/LICENSE', 'Copyright <a@example.org> & "others"\n</pre><script>alert(1)</script> &lt;');
+
+    expect(page({ name: 'a' })).toContain(
+      '<pre>Copyright &lt;a@example.org> &amp; "others"\n&lt;/pre>&lt;script>alert(1)&lt;/script> &amp;lt;</pre>',
+    );
+  });
+
+  it('has a link to the start of the app, which only the installed app shows', () => {
+    write('node_modules/a/LICENSE', 'Copyright A');
+
+    const html = page({ name: 'a' });
+
+    expect(html).toContain('<a href="./">Back to the calculator</a>');
+    expect(html).toMatch(/nav \{\s+display: none;/);
+    expect(html).toMatch(/@media \(display-mode: standalone\) \{\s+nav \{\s+display: block;/);
   });
 
   it('has a notice, too, which the Apache License asks for', () => {
     write('node_modules/a/LICENSE', 'Copyright A');
     write('node_modules/a/NOTICE', 'Notice of A');
 
-    expect(texts({ name: 'a' })).toContain('Copyright A\n\nNotice of A\n');
+    expect(page({ name: 'a' })).toContain('<pre>Copyright A\n\nNotice of A</pre>');
   });
 
   it('takes the text from where the list says, up to a line, after a note', () => {
     write('node_modules/other/LICENSE.md', 'Copyright O\n\n# Not shipped\nCopyright P');
 
-    const text = texts({ name: 'a', license: { file: 'other/LICENSE.md', until: '# Not shipped', note: 'Changed.' } });
+    const html = page({ name: 'a', license: { file: 'other/LICENSE.md', until: '# Not shipped', note: 'Changed.' } });
 
-    expect(text).toMatch(/\na\n-+\n\nChanged\.\n\nCopyright O\n$/);
+    expect(html).toContain('<h2>a</h2>\n<pre>Changed.\n\nCopyright O</pre>');
   });
 
   it('fails for a library without a text, and names each one', () => {
@@ -149,7 +167,7 @@ describe('the file with the license texts', () => {
     write('node_modules/c/LICENSE', 'Copyright C');
 
     expect(() =>
-      texts(
+      page(
         { name: 'a' },
         { name: 'b' },
         { name: 'c', license: { file: 'c/LICENSE', until: '# Gone' } },

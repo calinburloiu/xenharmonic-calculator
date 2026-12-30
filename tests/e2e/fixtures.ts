@@ -99,3 +99,14 @@ export async function isVisibleAbove(locator: Locator, height: number): Promise<
   });
   return isInside && y >= -1 && y + own <= height + 1;
 }
+
+/** Playwright can't install the app. This turns on what the styles of the page have only for the installed one. */
+export async function styleAsInstalled(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const rule of [...document.styleSheets].flatMap(({ cssRules }) => [...cssRules])) {
+      if (rule instanceof CSSMediaRule && rule.media.mediaText === '(display-mode: standalone)') {
+        rule.media.mediaText = 'all';
+      }
+    }
+  });
+}

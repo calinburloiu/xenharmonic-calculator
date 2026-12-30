@@ -54,11 +54,11 @@ const MODES: readonly SegmentedOption[] = PLAY_MODES.map(({ name, mode }) => ({
   content: name,
 }));
 
-/** The file of this build, also offline. The iPhone app can't open its own in the browser, so it has the website's. */
+/** The page of this build, also offline. The iPhone app can't open its own in the browser, so it has the website's. */
 const LICENSES =
   import.meta.env.MODE === 'native'
-    ? 'https://calinburloiu.github.io/xenharmonic-calculator/licenses.txt'
-    : `${import.meta.env.BASE_URL}licenses.txt`;
+    ? 'https://calinburloiu.github.io/xenharmonic-calculator/licenses.html'
+    : `${import.meta.env.BASE_URL}licenses.html`;
 
 const OCTAVES = Array.from({ length: OCTAVE_RANGE.max - OCTAVE_RANGE.min + 1 }, (_, i) => OCTAVE_RANGE.min + i);
 

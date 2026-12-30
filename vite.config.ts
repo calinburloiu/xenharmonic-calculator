@@ -5,7 +5,7 @@ import type { Plugin } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
-import { checkLibraries, LIBRARIES, libraryOf, licenseTexts, type Part } from './scripts/licenses.ts';
+import { checkLibraries, LIBRARIES, libraryOf, licensesPage, type Part } from './scripts/licenses.ts';
 
 const BASE = '/xenharmonic-calculator/';
 
@@ -34,7 +34,7 @@ const SERVICE_WORKER: VitePWAOptions['workbox'] = {
   skipWaiting: true,
   clientsClaim: true,
   importScripts: ['sw-cache-errors.js'],
-  globPatterns: ['**/*.{js,css,html,woff2,json,svg,png,txt}'],
+  globPatterns: ['**/*.{js,css,html,woff2,json,svg,png}'],
   globIgnores: ['sw*.js'], // the worker itself
   navigateFallback: null, // the app has only one address
   inlineWorkboxRuntime: true,
@@ -72,11 +72,11 @@ const previewWithoutWorker: Plugin = {
 };
 
 /**
- * Adds licenses.txt, and fails if the build has a library that isn't in there. See
+ * Adds licenses.html, and fails if the build has a library that isn't in there. See
  * docs/architecture/tooling.md#licenses-of-the-libraries.
  */
 function licensesPlugin(part: Part): Plugin {
-  const texts = () => licenseTexts(LIBRARIES, join(import.meta.dirname, 'node_modules'));
+  const page = () => licensesPage(LIBRARIES, join(import.meta.dirname, 'node_modules'));
   const shipped = new Set<string>();
   const add = (id: string) => {
     const library = libraryOf(id);
@@ -87,9 +87,9 @@ function licensesPlugin(part: Part): Plugin {
   return {
     name: 'licenses',
     configureServer(server) {
-      server.middlewares.use(`${BASE}licenses.txt`, (_, response) => {
-        response.setHeader('Content-Type', 'text/plain; charset=utf-8');
-        response.end(texts());
+      server.middlewares.use(`${BASE}licenses.html`, (_, response) => {
+        response.setHeader('Content-Type', 'text/html; charset=utf-8');
+        response.end(page());
       });
     },
     transform: {
@@ -106,7 +106,7 @@ function licensesPlugin(part: Part): Plugin {
       for (const file of Object.values(bundle)) {
         (file.type === 'chunk' ? Object.keys(file.modules) : file.originalFileNames).forEach(add);
       }
-      this.emitFile({ type: 'asset', fileName: 'licenses.txt', source: texts() });
+      this.emitFile({ type: 'asset', fileName: 'licenses.html', source: page() });
     },
     closeBundle: {
       order: 'post', // after the service worker is written

@@ -105,4 +105,4 @@ The [requirements](docs/requirements.md), the [architecture](docs/architecture/R
 - **Typeface**: [Archivo](https://fonts.google.com/specimen/Archivo), under the SIL Open Font License 1.1.
 - **Built with** [Lit](https://lit.dev/) and, for the iPhone, [Capacitor](https://capacitorjs.com/). The license
   texts of all libraries in the app are in
-  [`licenses.txt`](https://calinburloiu.github.io/xenharmonic-calculator/licenses.txt), which is part of every build.
+  [`licenses.html`](https://calinburloiu.github.io/xenharmonic-calculator/licenses.html), which is part of every build.
