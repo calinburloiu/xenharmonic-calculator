@@ -17,7 +17,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-settings-sheet` | Base note, play mode, the ruler, about. Methods `show(opener)`, `close()` | `settings` | `xc-change` `{ value: Settings }` |
 | `xc-from-tab`, `xc-to-tab`, `xc-operations-tab`, `xc-chord-tab` | The tabs. `xc-chord-tab` has the method `showLast()`, for a ratio that was sent to it | `value`: the tab's state slice | `xc-change` `{ value }`: the new slice |
 | `xc-ratio` | Editable ratio, with a slot `lead` at the lower left for a button of 44 px. `focus()` goes to the numerator, `isTyping` tells whether the focus is in a number | `value: RatioText`, `label`, `targets: TabId[]`, `quiet` | `xc-change` `{ value: RatioText }` |
-| `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open | `ratio?: Ratio`, `missing`: the text without one, `label`, `targets: TabId[]`, `quiet` | |
+| `xc-result-ratio` | Read-only ratio after an equals sign; one line while the keyboard is open. A slot `lead` for a button at the left of the size, hidden in that line | `ratio?: Ratio`, `moved?: Move`: how it was brought inside the octave, `missing`: the text without one, `label`, `targets: TabId[]`, `quiet` | |
 | `xc-ratio-sheet` | The ratio menu | `value: RatioText` or `ratio: Ratio` (read-only), `targets` | `xc-change` `{ value: RatioText }`, `xc-send` `{ ratio: Ratio, target: TabId }`, `xc-play` `{ mode }` |
 | `xc-ratio-row` | One line of a list, with a slot for its details: a candidate, or without `error` a ratio of a chord, which may be unfinished. Methods `play(mode)`, `show()`; `focus()` goes to its first control | `value: RatioText`, `error?`, `tolerance?`, `open` | `xc-toggle` |
 | `xc-candidate-details` | What an open candidate shows below its line: factors, names, Copy, More… and its menu | `ratio`, `targets: TabId[]` | `xc-send` and `xc-play` of its menu |
@@ -93,7 +93,8 @@ Rules:
 - `xc-size-button` stops its sound when `cents` or `name` changes. In a container named `ratio` under 260 px, which
   `xc-ratio` has, it gets the smaller text and the two lines of the narrow variant. In one named `row`, which
   `xc-ratio-row` has around its line but not around its details, it follows the width of the list. How much room the
-  other parts of the row need is written there in px: change it with them.
+  other parts of the row need is written there in px: change it with them. In `ratio`, that room is 62 px, or what
+  `--xc-beside-size` says: `xc-result-ratio` sets it, because its container has no menu button.
 - A component that keeps a state beside its `value`, as `xc-chord-tab` does, fires `xc-change` first and then changes
   that state. So the parent renders first, and the next update of the component has both. The other way round, it would
   render once with the new state and the old value.
@@ -116,8 +117,8 @@ Rules:
 - Whatever repeats or waits while something is pressed must also end without `pointerup`. A held stepper stops on its
   `click`, on a press anywhere, when the window loses the focus or is hidden, and when the on-screen keyboard opens or
   closes. `pressEnd()` takes a `click` as the end, too.
-- Play buttons, steppers, the swap button, the button that opens a row, Copy in an open candidate, Add ratio, Remove
-  from chord, Undo, Search settings, and the primes, Sort and Restore defaults in there prevent the default of
+- Play buttons, steppers, the swap button, Normalize, the button that opens a row, Copy in an open candidate, Add ratio,
+  Remove from chord, Undo, Search settings, and the primes, Sort and Restore defaults in there prevent the default of
   `mousedown`. Otherwise tapping one while typing takes the focus from the box, and the keyboard closes. The app then
   scrolls to the box, away from what was tapped. Sort does so only while the focus is outside it. `xc-segmented` doesn't
   do it by itself: its other users can replace the box that has the focus. Sort, and Play ratios in the settings, use
@@ -174,6 +175,7 @@ export interface AppState {
     readonly operation: 'multiply' | 'divide' | 'power';
     readonly second: RatioText;
     readonly exponent: string;
+    readonly normalize: boolean; // the result
   };
   readonly chord: { readonly ratios: readonly RatioText[] };
 }
@@ -271,9 +273,10 @@ browser's top layer, so they work inside any component.
   `src/ui/last-input.ts`.
 - So a `keydown` listener that closes the sheet prevents the default. Otherwise the same Enter presses `opener`, which
   has the focus again, and the sheet reopens.
-- While Enter is held, browsers press the focused button again and again. `xc-sheet` ignores the repeated keys, and every
-  button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`. Play buttons
-  do it as well, or the sound starts and stops all the time, and so does the swap button in `xc-operations-tab`.
+- While Enter is held, browsers press the focused button again and again. `xc-sheet` ignores the repeated keys, and
+  every button that opens a sheet has to do it too: `@keydown=${ignoreHeldEnter}`, from `src/ui/held-enter.ts`. Play
+  buttons do it as well, or the sound starts and stops all the time, and so do the buttons of `xc-operations-tab`,
+  **Swap the ratios** and **Normalize**.
 - A sheet always opens at the top. Browsers bring back the old scroll position of a dialog, so `show` resets it, after
   `showModal()`: a closed dialog can't be scrolled.
 - With `tall`, the sheet is as tall as the screen allows, whatever is in it, so that it doesn't jump while the user
@@ -406,12 +409,12 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
   written there as a colour for each theme, because `html` can't read the tokens of `xc-app`. `index.html` links it, so
   the page has its colour before the script runs.
 - `src/ui/styles.ts` has what components share: `baseStyles` (box sizing, focus ring, plain buttons and boxes),
-  `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of a tab), `columnStyles` (the two columns of
-  From Ratio and To Ratio), `numberBoxStyles` (the large box of a number), `errorStyles` (what is wrong with a number,
-  on the line of its size), `VISUALLY_HIDDEN` (what only screen readers get), and `WIDE`, `LOW`, `ONE_LINE`,
-  `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the [layouts](../ux/README.md#layout) for `@container app`.
-  `VERY_LOW` is for the open keyboard, but alone it also matches a low desktop window: combine it with
-  `keyboardContext`, or in `xc-app` with `data-keyboard`.
+  `toggleStyles` (a button that is on or off), `listStyles` (a list of buttons in a sheet), `tabStyles` (the scroller of
+  a tab), `columnStyles` (the two columns of From Ratio and To Ratio), `numberBoxStyles` (the large box of a number),
+  `errorStyles` (what is wrong with a number, on the line of its size), `VISUALLY_HIDDEN` (what only screen readers
+  get), and `WIDE`, `LOW`, `ONE_LINE`, `VERY_LOW`, `LOWEST` and `ONLY_BOX`, the conditions of the
+  [layouts](../ux/README.md#layout) for `@container app`. `VERY_LOW` is for the open keyboard, but alone it also matches
+  a low desktop window: combine it with `keyboardContext`, or in `xc-app` with `data-keyboard`.
 - **Text follows the size that the user set in the system.** On iOS only, inside
   `@supports (-webkit-touch-callout: none)`, `html` has `font: -apple-system-body`. That makes `1rem` 17 px by default
   and 14 to 53 px with other settings, also with our own font; elsewhere it is the browser's 16 px. On macOS the same

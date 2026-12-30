@@ -69,11 +69,7 @@ describe('calculate with a normalized result (OPS-5)', () => {
       ratio(5, 3),
       { from: ratio(5, 6), octaves: 1 },
     ],
-    [
-      { operation: 'power', exponent: '12' },
-      ratio(531441, 524288),
-      { from: ratio(531441, 4096), octaves: -7 },
-    ],
+    [{ operation: 'power', exponent: '12' }, ratio(531441, 524288), { from: ratio(531441, 4096), octaves: -7 }],
   ] as const)('brings it inside the octave, and gives the true one: %o', (changed, inside, moved) => {
     expect(result({ ...changed, normalize: true })).toEqual({ ok: true, value: { ratio: inside, moved } });
     expect(result(changed)).toEqual({ ok: true, value: { ratio: moved.from } });

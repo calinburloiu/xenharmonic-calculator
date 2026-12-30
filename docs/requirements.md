@@ -101,6 +101,8 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
     - **Power** (multiplies the interval by an integer): the second operand is an integer, −999 to 999.
 - **OPS-3** The result is shown below as a read-only ratio.
 - **OPS-4** When both operands are ratios, a button swaps them, exactly as they were typed.
+- **OPS-5** An option, off by default, normalizes the result (see `RAT-7`). When that changes the result, the app shows
+  by how many octaves it was moved.
 
 ## Chord tab (`CHD`)
 

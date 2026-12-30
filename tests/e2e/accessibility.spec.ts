@@ -70,6 +70,12 @@ const VIEWS: readonly View[] = [
     '1/1 is the simplest ratio.',
   ],
   ['Operations', '#/operations', {}, '15/8'],
+  [
+    'Operations, normalized',
+    '#/operations',
+    { operations: { second: { numerator: '3', denominator: '2' }, normalize: true } },
+    '9/4 moved down 1 octave.',
+  ],
   ['Operations, power', '#/operations', { operations: { operation: 'power', exponent: '6' } }, '729/64'],
   [
     'Operations, invalid',

@@ -291,9 +291,7 @@ describe('a result that was moved into the octave (OPS-5)', () => {
     expect(formatMove(move)).toBe('531\u2009441/4096 moved down 7 octaves.');
     expect(speakMove(move)).toBe('531441/4096 moved down 7 octaves.');
 
-    expect(speakMove({ from: ratio(1234567890123, 4), octaves: -38 })).toBe(
-      '13-digit number/4 moved down 38 octaves.',
-    );
+    expect(speakMove({ from: ratio(1234567890123, 4), octaves: -38 })).toBe('13-digit number/4 moved down 38 octaves.');
   });
 
   it('leaves out a ratio of more than 24 characters, not counting the spaces', () => {

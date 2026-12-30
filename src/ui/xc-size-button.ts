@@ -80,6 +80,7 @@ export class XcSizeButton extends LitElement {
         font-weight: 400;
       }
 
+      /* The container has room for more than the text: 62 px where a ratio has its menu button beside the size */
       @container ratio (width < 260px) {
         button {
           --character-width: 0.56;
@@ -88,7 +89,7 @@ export class XcSizeButton extends LitElement {
           padding: 0 4px;
           font-size: clamp(
             11px,
-            calc((100cqi - 62px) / (var(--characters) * var(--character-width))),
+            calc((100cqi - var(--xc-beside-size, 62px)) / (var(--characters) * var(--character-width))),
             var(--xc-text-m)
           );
           text-align: left;

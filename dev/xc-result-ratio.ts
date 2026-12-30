@@ -15,7 +15,7 @@
  */
 
 import { html } from 'lit';
-import { power, ratio, type Ratio } from '../src/core/ratio.ts';
+import { moveIntoOctave, power, ratio, type Ratio } from '../src/core/ratio.ts';
 import type { TabId } from '../src/core/state/app-state.ts';
 import '../src/ui/xc-result-ratio.ts';
 import type { ComponentState } from './component-state.ts';
@@ -24,6 +24,11 @@ const targets: readonly TabId[] = ['from', 'to', 'operations'];
 const result = (ratio: Ratio | undefined) => html`
   <xc-result-ratio .ratio=${ratio} missing="Complete the first ratio." .targets=${targets}></xc-result-ratio>
 `;
+
+const movedResult = (from: Ratio) => {
+  const { ratio, octaves } = moveIntoOctave(from);
+  return html`<xc-result-ratio .ratio=${ratio} .moved=${{ from, octaves }} .targets=${targets}></xc-result-ratio>`;
+};
 
 const PYTHAGOREAN = power(ratio(531441, 524288), -7);
 const DIGITS_96 = power(ratio(3, 2), 200);
@@ -44,6 +49,14 @@ const states: readonly ComponentState[] = [
     lowHeight: 155,
     unit: { kind: 'edo', edo: 31 },
     template: result(DIGITS_96),
+  },
+  { title: 'Moved into the octave, there', width: 844, lowHeight: 155, template: movedResult(ratio(9, 4)) },
+  {
+    title: 'Moved, there at 320 px, in 31-EDO',
+    width: 320,
+    lowHeight: 155,
+    unit: { kind: 'edo', edo: 31 },
+    template: movedResult(DIGITS_96),
   },
 ];
 

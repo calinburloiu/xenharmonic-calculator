@@ -15,11 +15,12 @@
  */
 
 import { consume } from '@lit/context';
-import { css, html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
-import { formatLongInteger, speakRatio, speakSize } from '../core/format.ts';
+import { formatLongInteger, formatOctaves, speakMove, speakRatio, speakSize } from '../core/format.ts';
 import { centsOf } from '../core/interval-size.ts';
+import type { Move } from '../core/operations.ts';
 import type { Ratio } from '../core/ratio.ts';
 import type { Settings, TabId } from '../core/state/app-state.ts';
 import { keyboardContext, settingsContext } from './contexts.ts';
@@ -34,9 +35,21 @@ import './xc-ruler.ts';
 import './xc-size-button.ts';
 import type { XcSizeButton } from './xc-size-button.ts';
 
+/** From here on, the number of octaves is narrower while the on-screen keyboard is open. */
+const MIN_LONG_OCTAVES = 10000;
+
+/** Declarations for the size, with all the room that it can use: it is narrow in a container under 260 px. */
+const NARROW_SIZE = css`
+  --xc-beside-size: 26px;
+
+  display: grid;
+  width: min(259px, 100%);
+  container: ratio / inline-size;
+`;
+
 /**
  * A calculated ratio after an equals sign, or what is missing for it. While the on-screen keyboard is open, it is one
- * line, for the bottom edge of what is visible.
+ * line, for the bottom edge of what is visible. The slot `lead` is for a button beside the size, hidden in that line.
  */
 @customElement('xc-result-ratio')
 export class XcResultRatio extends LitElement {
@@ -55,10 +68,10 @@ export class XcResultRatio extends LitElement {
       .result {
         display: grid;
         grid-template:
-          '. numerator numerator numerator' minmax(44px, auto)
-          'equals ruler ruler ruler' auto
-          '. denominator denominator denominator' minmax(44px, auto)
-          '. . size menu' auto / 28px 48px minmax(0, 1fr) 48px;
+          '. numerator numerator numerator' minmax(calc(8px + 32px * 1.15), auto)
+          'equals ruler ruler ruler' minmax(26px, auto)
+          '. denominator denominator denominator' minmax(calc(8px + 32px * 1.15), auto)
+          'lead lead size menu' auto / 28px auto minmax(0, 1fr) 48px;
         align-items: center;
       }
 
@@ -109,10 +122,18 @@ export class XcResultRatio extends LitElement {
         margin: 0 15px;
       }
 
+      .lead {
+        grid-area: lead;
+        justify-self: start;
+        margin: 8px 8px 0 0;
+      }
+
       .size {
         grid-area: size;
+        align-self: end;
+        justify-content: center;
         justify-self: center;
-        margin-top: 4px;
+        margin-top: 4px; /* it only gets this close to the numbers with "Too high to play" on two lines */
       }
 
       .menu {
@@ -122,17 +143,23 @@ export class XcResultRatio extends LitElement {
         justify-self: end;
         width: var(--xc-touch);
         height: var(--xc-touch);
-        margin-top: 4px;
+        margin-top: 8px;
       }
 
+      /* As high as the numbers would be, so that nothing below it moves */
       .missing {
-        grid-area: ruler;
+        grid-area: numerator / numerator / denominator / denominator;
         margin: 0;
         color: var(--xc-ink-2);
       }
 
       .spoken {
         ${VISUALLY_HIDDEN}
+      }
+
+      /* Below the result, it would make what is around it scroll */
+      .spoken[aria-live] {
+        top: 0;
       }
 
       .line {
@@ -142,8 +169,36 @@ export class XcResultRatio extends LitElement {
         background: var(--xc-surface);
       }
 
+      /* "oct." gets a line of its own only when the size is as small as it gets: 60 px in cents, 66 px in an EDO */
+      .line:where(.has-moved) {
+        grid-template-areas: 'equals fraction moved size menu';
+        grid-template-columns: auto auto auto minmax(60px, 1fr) auto;
+      }
+
+      .line:where(.has-moved.in-edo) {
+        grid-template-columns: auto auto auto minmax(66px, 1fr) auto;
+      }
+
       .line xc-fraction {
         grid-area: fraction;
+        min-width: max-content;
+      }
+
+      .moved {
+        position: relative;
+        grid-area: moved;
+        font-size: min(var(--xc-text-s), 15px);
+        font-weight: 600;
+        line-height: 1.15;
+      }
+
+      .moved .long {
+        font-stretch: 75%;
+      }
+
+      .moved .part {
+        display: inline-block;
+        white-space: nowrap;
       }
 
       .line .missing {
@@ -151,6 +206,8 @@ export class XcResultRatio extends LitElement {
       }
 
       .line .size {
+        align-self: center;
+        justify-content: end;
         justify-self: end;
         margin-top: 0;
       }
@@ -159,23 +216,52 @@ export class XcResultRatio extends LitElement {
         margin: 0 0 0 -12px;
       }
 
-      /*
-       * Makes the size as narrow as in a narrow ratio: on two lines in an EDO. 24em are 360 px, or more with larger text,
-       * which needs more room.
-       */
+      /* The size is as in a narrow ratio, on two lines in an EDO, where it would not fit beside the button otherwise */
+      @container result (width < 22em) {
+        .size {
+          ${NARROW_SIZE}
+        }
+      }
+
+      /* With larger text, a long fraction would leave no room for the size. 24em are 360 px, or more with larger text */
       @container result (width < 24em) {
         .line xc-fraction {
-          font-size: 18px; /* with larger text, a long fraction would leave no room for the size */
+          font-size: 18px;
         }
 
         .line .size {
-          width: min(140px, 100%);
-          container: ratio / inline-size;
+          ${NARROW_SIZE}
+        }
+      }
+
+      @container result (width < 30em) {
+        .line:where(.has-moved) xc-fraction {
+          font-size: 18px;
         }
 
-        .line xc-size-button {
-          display: grid;
-          justify-content: end;
+        .line:where(.has-moved) .size {
+          ${NARROW_SIZE}
+        }
+      }
+
+      @container result (width < 360px) {
+        .line:where(.has-moved) {
+          column-gap: 6px;
+        }
+
+        .line:where(.has-moved) .equals {
+          font-size: 26px;
+        }
+
+        .line:where(.has-moved) xc-fraction {
+          font-size: 16px;
+        }
+      }
+
+      /* Beside the text are the icon, a gap and a padding, and the last one only from here on */
+      @container ratio (width < 136px) {
+        xc-size-button {
+          --xc-beside-size: 16px;
         }
       }
 
@@ -191,6 +277,7 @@ export class XcResultRatio extends LitElement {
         /* With "Too high to play" under it, the size is as high as the line at most */
         .line .size {
           --xc-text-l: min(calc(17 * var(--xc-u)), 21px);
+          --xc-text-m: min(calc(15 * var(--xc-u)), 18px); /* on two lines */
           --xc-text-s: min(calc(13 * var(--xc-u)), 17px);
         }
       }
@@ -206,6 +293,8 @@ export class XcResultRatio extends LitElement {
 
   /** Reduced. Its numbers can be longer than those that can be typed. */
   @property({ attribute: false }) ratio: Ratio | undefined;
+  /** How the ratio was brought inside an octave, if it was. */
+  @property({ attribute: false }) moved: Move | undefined;
   /** What is shown while there is no ratio. */
   @property() missing = '';
   @property() label = 'Result';
@@ -237,9 +326,14 @@ export class XcResultRatio extends LitElement {
   };
 
   override willUpdate(changed: PropertyValues<this>): void {
-    const { ratio, label } = this;
+    const { ratio, moved, label } = this;
     const text =
-      ratio === undefined ? '' : `${label} ${speakRatio(ratio)}, ${speakSize(centsOf(ratio), this._settings.unit)}`;
+      ratio === undefined
+        ? ''
+        : [
+            `${label} ${speakRatio(ratio)}, ${speakSize(centsOf(ratio), this._settings.unit)}`,
+            ...(moved === undefined ? [] : [speakMove(moved)]),
+          ].join('. ');
     if (this.isQuiet && (changed.has('ratio') || changed.has('isQuiet'))) {
       this.#spoken.skip(text);
     } else {
@@ -247,12 +341,35 @@ export class XcResultRatio extends LitElement {
     }
   }
 
-  /** The parts that both forms have stay the same elements, so that the sound and the focus stay when they change. */
-  #renderRatio(ratio: Ratio): TemplateResult {
-    const cents = centsOf(ratio);
+  override render() {
+    const { ratio, moved, label } = this;
+    const isLine = this._isKeyboardOpen;
+    const classes = classMap({
+      result: true,
+      line: isLine,
+      'has-moved': moved !== undefined,
+      'in-edo': this._settings.unit.kind === 'edo',
+    });
+    // The parts that both forms have stay the same elements, so that the sound and the focus stay when they change
     return html`
-      ${this._isKeyboardOpen ? renderFraction(ratio) : renderNumbers(ratio, cents)}
-      <div class="size"><xc-size-button .cents=${cents} name=${speakRatio(ratio)}></xc-size-button></div>
+      <div class=${classMap({ container: true, keyboard: isLine })} role="group" aria-label=${label}>
+        <div class=${classes}>
+          <span class="equals" aria-hidden="true">=</span>
+          ${ratio === undefined ? html`<p class="missing">${this.missing}</p>` : nothing}
+          ${ratio === undefined || isLine ? nothing : renderNumbers(ratio)}
+          ${ratio === undefined || !isLine ? nothing : renderFraction(ratio)}
+          ${moved === undefined || !isLine ? nothing : renderMoved(moved)}
+          ${isLine ? nothing : html`<div class="lead"><slot name="lead"></slot></div>`}
+          ${ratio === undefined ? nothing : this.#renderControls(ratio)}
+        </div>
+        <span class="spoken" aria-live="polite">${this.#spoken.current}</span>
+      </div>
+    `;
+  }
+
+  #renderControls(ratio: Ratio): TemplateResult {
+    return html`
+      <div class="size"><xc-size-button .cents=${centsOf(ratio)} name=${speakRatio(ratio)}></xc-size-button></div>
       <button
         type="button"
         class="menu"
@@ -266,25 +383,27 @@ export class XcResultRatio extends LitElement {
       <xc-ratio-sheet .ratio=${ratio} .targets=${this.targets} @xc-play=${this.#onMenuPlay}></xc-ratio-sheet>
     `;
   }
+}
 
-  override render() {
-    return html`
-      <div class=${classMap({ container: true, keyboard: this._isKeyboardOpen })} role="group" aria-label=${this.label}>
-        <div class=${classMap({ result: true, line: this._isKeyboardOpen })}>
-          <span class="equals" aria-hidden="true">=</span>
-          ${this.ratio === undefined ? html`<p class="missing">${this.missing}</p>` : this.#renderRatio(this.ratio)}
-        </div>
-        <span class="spoken" aria-live="polite">${this.#spoken.current}</span>
-      </div>
-    `;
-  }
+/** "moved" above "−1 oct.", in which only the space before "oct." may break. */
+function renderMoved(move: Move): TemplateResult {
+  const parts = formatOctaves(move.octaves).split(' ');
+  const isLong = Math.abs(move.octaves) >= MIN_LONG_OCTAVES;
+  return html`
+    <div class="moved">
+      <span aria-hidden="true"
+        >moved<br />${parts.map((part) => html`<span class=${classMap({ part: true, long: isLong })}>${part}</span> `)}</span
+      >
+      <span class="spoken">${speakMove(move)}</span>
+    </div>
+  `;
 }
 
 function renderFraction({ numerator, denominator }: Ratio): TemplateResult {
   return html`<xc-fraction .value=${{ numerator: `${numerator}`, denominator: `${denominator}` }}></xc-fraction>`;
 }
 
-function renderNumbers(ratio: Ratio, cents: number): TemplateResult {
+function renderNumbers(ratio: Ratio): TemplateResult {
   const { numerator, denominator } = ratio;
   const digits = `${numerator > denominator ? numerator : denominator}`.length;
   return html`
@@ -292,7 +411,7 @@ function renderNumbers(ratio: Ratio, cents: number): TemplateResult {
     <div class="number numerator" aria-hidden="true" style="--digits: ${digits}">
       <span>${formatLongInteger(numerator)}</span>
     </div>
-    <xc-ruler .cents=${cents}></xc-ruler>
+    <xc-ruler .cents=${centsOf(ratio)}></xc-ruler>
     <div class="number denominator" aria-hidden="true" style="--digits: ${digits}">
       <span>${formatLongInteger(denominator)}</span>
     </div>

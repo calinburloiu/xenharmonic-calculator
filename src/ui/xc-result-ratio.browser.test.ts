@@ -18,7 +18,8 @@ import '@fontsource-variable/archivo/standard.css';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
-import { power, ratio, type Ratio } from '../core/ratio.ts';
+import { alsoWithWiderText } from '../../tests/support/wider-text.ts';
+import { moveIntoOctave, power, ratio, type Ratio } from '../core/ratio.ts';
 import './xc-result-ratio.ts';
 
 afterEach(() => {
@@ -28,7 +29,7 @@ afterEach(() => {
 
 const TOKENS =
   "font: calc(15 * var(--xc-u)) 'Archivo Variable'; --xc-touch: 44px; --xc-text-l: calc(17 * var(--xc-u)); " +
-  '--xc-text-m: calc(15 * var(--xc-u)); --xc-text-s: calc(13 * var(--xc-u))';
+  '--xc-text-m: calc(15 * var(--xc-u)); --xc-text-s: calc(13 * var(--xc-u)); --xc-safe-left: 0px; --xc-safe-right: 0px';
 
 async function show(of: Ratio | undefined, { width = 358, height = 600, textScale = 1 } = {}) {
   const parent = document.createElement('div');
@@ -63,6 +64,19 @@ const RESULTS = {
   '(5/4)^50': power(ratio(5, 4), 50),
   '(81/80)^200': power(ratio(81, 80), 200),
 };
+/** As they are and moved into the octave: the last one is moved by the most octaves that there can be. */
+const MOVED = Object.fromEntries(
+  Object.entries({
+    '(3/2)^2': power(ratio(3, 2), 2),
+    '(3/2)^12': power(ratio(3, 2), 12),
+    '(3/2)^999': power(ratio(3, 2), 999),
+    '(3/2)^-999': power(ratio(3, 2), -999),
+    '(10^60 - 1)^999': power(ratio(10n ** 60n - 1n, 1), 999),
+  }).map(([name, from]) => {
+    const { ratio, octaves } = moveIntoOctave(from);
+    return [name, { ratio, moved: { from, octaves } }];
+  }),
+);
 const edgesOf = (element: Element) => element.getBoundingClientRect();
 
 describe('xc-result-ratio (RAT-8)', () => {
@@ -167,6 +181,46 @@ describe('the result for screen readers (GEN-1)', () => {
   });
 });
 
+describe('a result that was moved into the octave (OPS-5)', () => {
+  const NINE_FOURTHS = { from: ratio(9, 4), octaves: -1 };
+  const shortForm = (result: Element) => result.shadowRoot!.querySelector<HTMLElement>('.moved');
+
+  it('says so in a short form while the keyboard is open, and as a sentence for screen readers', async () => {
+    const { result, openKeyboard } = await show(ratio(9, 8));
+    result.moved = NINE_FOURTHS;
+    await result.updateComplete;
+    expect(shortForm(result)).toBeNull();
+
+    openKeyboard();
+    await expect.poll(() => shortForm(result)).not.toBeNull();
+
+    const shown = shortForm(result)!.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+    expect(shown.innerText.split('\n')).toEqual(['moved', '\u22121 oct.']);
+    expect(shortForm(result)!.querySelector('.spoken')).toHaveTextContent('9/4 moved down 1 octave.');
+
+    result.moved = undefined;
+    await expect.poll(() => shortForm(result)).toBeNull();
+  });
+
+  it('is said with the result, also when only the ratio before it changes', async () => {
+    vi.useFakeTimers();
+    const { result } = await show(ratio(15, 8));
+    const spoken = async () => {
+      vi.advanceTimersByTime(500);
+      await result.updateComplete;
+      return result.shadowRoot!.querySelector('[aria-live="polite"]')!.textContent.trim();
+    };
+
+    Object.assign(result, { ratio: ratio(9, 8), moved: NINE_FOURTHS });
+    await result.updateComplete;
+    expect(await spoken()).toBe('Result 9/8, 203.9 cents. 9/4 moved down 1 octave.');
+
+    Object.assign(result, { ratio: ratio(9, 8), moved: { from: ratio(9, 2), octaves: -2 } });
+    await result.updateComplete;
+    expect(await spoken()).toBe('Result 9/8, 203.9 cents. 9/2 moved down 2 octaves.');
+  });
+});
+
 describe('the layout of xc-result-ratio', () => {
   const rows = (result: Element) =>
     [...result.shadowRoot!.querySelectorAll('.number')].map((n) => n.getBoundingClientRect());
@@ -250,6 +304,99 @@ describe('the layout of xc-result-ratio', () => {
         expect(overlaps).toEqual([]);
       },
     );
+  });
+
+  /** The space between neighbours in a line, if they overlap: each is the edges of what is drawn in it. */
+  const overlapsOf = (parts: Record<string, Element[]>): string[] => {
+    const boxes = Object.entries(parts).map(([name, elements]) => {
+      const edges = elements.map(edgesOf);
+      return { name, left: Math.min(...edges.map((e) => e.left)), right: Math.max(...edges.map((e) => e.right)) };
+    });
+    return boxes.slice(1).flatMap(({ name, left }, i) => {
+      const space = left - boxes[i]!.right;
+      return space < 0 ? [`${space.toFixed(1)} px between ${boxes[i]!.name} and ${name}`] : [];
+    });
+  };
+
+  const UNITS = [undefined, 31, 1200, 9999] as const;
+  const unitOf = (edo: number | undefined) =>
+    edo === undefined ? { kind: 'cents' as const } : { kind: 'edo' as const, edo };
+
+  describe.each([320, 344, 360, 375, 390, 430, 568, 844])(
+    'of a moved result, in one line of %d px (OPS-5)',
+    (width) => {
+      it.each([1, 1.15, 1.25, 1.35])('keeps all parts apart, with text × %d', async (textScale) => {
+        const height = width > 500 ? 120 : 474;
+        const { result, chooseUnit, openKeyboard } = await show(ratio(9, 8), { width, height, textScale });
+        openKeyboard();
+        await expect.poll(() => result.shadowRoot!.querySelector('xc-fraction')).not.toBeNull();
+        const problems: string[] = [];
+
+        for (const [name, value] of Object.entries(MOVED)) {
+          for (const edo of UNITS) {
+            Object.assign(result, value);
+            chooseUnit(unitOf(edo));
+            await result.updateComplete;
+            const find = (selector: string) => [...result.shadowRoot!.querySelectorAll(selector)];
+            const size = result.shadowRoot!.querySelector('xc-size-button')!;
+            await size.updateComplete;
+            await result.shadowRoot!.querySelector('xc-fraction')!.updateComplete;
+
+            const measured = alsoWithWiderText(result, () => {
+              const overlaps = overlapsOf({
+                '=': find('.equals'),
+                fraction: [...result.shadowRoot!.querySelector('xc-fraction')!.shadowRoot!.querySelectorAll('.number')],
+                moved: find('.moved [aria-hidden], .moved .part'),
+                size: [...size.shadowRoot!.querySelectorAll('xc-icon, .line, small')],
+                menu: find('.menu xc-icon'),
+              });
+              const { right, height } = edgesOf(result);
+              const outside = edgesOf(find('.menu')[0]!).right - (right - 16);
+              if (outside > 0) {
+                overlaps.push(`${outside.toFixed(1)} px too wide`);
+              }
+              return height > (width > 500 ? 44 : 56) ? [...overlaps, `${height} px high`] : overlaps;
+            });
+            problems.push(...measured.map((problem) => `${name}, ${edo ?? 'cents'}: ${problem}`));
+          }
+        }
+
+        expect(problems).toEqual([]);
+      });
+    },
+  );
+
+  describe.each([288, 328, 343, 358, 398, 760])('with a button beside the size, at %d px (OPS-5)', (width) => {
+    it.each([1, 1.15, 1.25, 1.35])('keeps them apart, with text × %d', async (textScale) => {
+      const { result, chooseUnit } = await show(ratio(9, 8), { width, textScale });
+      const lead = Object.assign(document.createElement('button'), { slot: 'lead', textContent: 'Normalize' });
+      lead.style.cssText =
+        'padding: 0 12px; border: 1px solid; font: inherit; font-weight: 600; letter-spacing: inherit';
+      result.append(lead);
+      const problems: string[] = [];
+      const results = Object.values(MOVED).flatMap(({ ratio, moved }) => [ratio, moved.from]);
+
+      for (const value of [...results, ...Object.values(RESULTS)]) {
+        for (const edo of UNITS) {
+          result.ratio = value;
+          chooseUnit(unitOf(edo));
+          await result.updateComplete;
+          const size = result.shadowRoot!.querySelector('xc-size-button')!;
+          await size.updateComplete;
+
+          const measured = alsoWithWiderText(result, () =>
+            overlapsOf({
+              button: [lead],
+              size: [...size.shadowRoot!.querySelectorAll('xc-icon, .line, small')],
+              menu: [...result.shadowRoot!.querySelectorAll('.menu xc-icon')],
+            }),
+          );
+          problems.push(...measured.map((problem) => `${size.shadowRoot!.textContent.trim()}: ${problem}`));
+        }
+      }
+
+      expect(problems).toEqual([]);
+    });
   });
 
   it.each([844, 568])('keeps what is in the 44 px line within it with larger text, at %d px', async (width) => {

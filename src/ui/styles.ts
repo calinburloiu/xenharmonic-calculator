@@ -52,6 +52,21 @@ export const baseStyles = css`
   }
 `;
 
+/** A button that is on or off: outlined when off, filled when on. */
+export const toggleStyles = css`
+  .toggle {
+    min-height: var(--xc-touch);
+    border: 1px solid var(--xc-line);
+    font-weight: 600;
+  }
+
+  .toggle[aria-pressed='true'] {
+    border-color: var(--xc-accent);
+    background: var(--xc-accent);
+    color: var(--xc-on-accent);
+  }
+`;
+
 /** A list of buttons in a sheet, one in each line. */
 export const listStyles = css`
   ul {

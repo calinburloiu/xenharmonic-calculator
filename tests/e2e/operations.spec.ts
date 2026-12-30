@@ -22,6 +22,8 @@ const box = (page: Page, operand: string, name: string) => group(page, operand).
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const operation = (page: Page, name: RegExp) => page.getByRole('radio', { name });
 const swapButton = (page: Page) => button(page, 'Swap the ratios');
+/** Not in the locator of the group: it is in a slot. The menus, which are closed, have an item of the same name. */
+const normalizeButton = (page: Page) => button(page, 'Normalize');
 const result = (page: Page) => group(page, 'Result');
 const menuButton = (locator: Locator) => locator.getByRole('button', { name: 'Ratio menu' });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 1 });
@@ -29,6 +31,17 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name, 
 async function openWith(page: Page, operations: object, hash = '#/operations'): Promise<void> {
   await storeState(page, { operations });
   await page.goto(`./${hash}`);
+}
+
+/** As the above, but keeps what the app saves. */
+async function openOnce(page: Page, operations: object): Promise<void> {
+  await page.goto('./');
+  await page.evaluate(
+    (json) => localStorage.setItem('xenharmonic-calculator/state', json),
+    JSON.stringify({ operations }),
+  );
+  await page.goto('about:blank');
+  await page.goto('./#/operations');
 }
 
 test('two ratios are divided, a power is taken, and all is there after a reload (OPS-1, OPS-2, OPS-3, SET-1)', async ({
@@ -140,6 +153,57 @@ for (const [width, height] of [
     await operation(page, /^Power/).evaluate((radio: HTMLElement) => radio.click());
     await expect(swapButton(page)).toBeHidden();
     expect(await top('A power repeats the interval, downward if negative.')).toBe(before);
+  });
+}
+
+test('the result is normalized, says so, and still is after a reload (OPS-5, SET-1)', async ({ page, press }) => {
+  await openOnce(page, { second: { numerator: '3', denominator: '2' } });
+  await expect(normalizeButton(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(button(page, 'Play 9/4, 1403.9 cents')).toBeVisible();
+
+  await press(normalizeButton(page));
+
+  await expect(normalizeButton(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Play 9/8, 203.9 cents')).toBeVisible();
+  await expect(page.locator('.meaning')).toContainText('9/4 moved down 1 octave.');
+
+  await page.waitForTimeout(400); // until it is saved
+  await page.reload();
+  await expect(button(page, 'Play 9/8, 203.9 cents')).toBeVisible();
+  await expect(normalizeButton(page)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the switch is pressed while a number is typed, and the box keeps the focus (OPS-5, PLT-5)', async ({
+  page,
+  press,
+}) => {
+  await page.goto('./#/operations');
+  const numerator = box(page, 'Second ratio', 'Numerator');
+  await press(numerator);
+  await page.keyboard.type('9');
+
+  await press(normalizeButton(page));
+
+  await expect(button(page, 'Play 27/16, 905.9 cents')).toBeVisible();
+  await expect(numerator).toBeFocused();
+});
+
+for (const isOn of [true, false]) {
+  test(`with text at 135%, all fits at 320 px with Normalize ${isOn ? 'on' : 'off'} (OPS-5)`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openWith(page, { operation: 'power', exponent: '12', normalize: isOn });
+    await page.addStyleTag({ content: 'html { font-size: 135% }' });
+    const size = result(page).getByRole('button', { name: isOn ? /23.5 cents$/ : /too high to play$/ });
+    await expect(size).toBeVisible();
+    await fontsLoaded(page);
+
+    const scroller = page.locator('xc-operations-tab .scroller');
+    expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    const normalize = (await normalizeButton(page).boundingBox())!;
+    const { x, width } = (await size.boundingBox())!;
+    const menu = (await menuButton(result(page)).boundingBox())!;
+    expect(normalize.x + normalize.width).toBeLessThanOrEqual(x);
+    expect(x + width).toBeLessThanOrEqual(menu.x + 1);
   });
 }
 
@@ -262,6 +326,31 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
       }
     });
   }
+
+  test('the pinned result says how far it was moved, without the switch (OPS-5)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWith(page, { second: { numerator: '3', denominator: '2' }, normalize: true });
+    await expect(normalizeButton(page)).toBeVisible();
+
+    await box(page, 'First ratio', 'Numerator').focus();
+    await openKeyboard(page, 474);
+
+    await expect(normalizeButton(page)).toBeHidden();
+    const moved = page.locator('xc-result-ratio .moved [aria-hidden]');
+    await expect(moved).toHaveText('moved\u22121 oct.');
+    await expect.poll(() => isVisibleAbove(moved, 474)).toBe(true);
+  });
+
+  test('only the operands scroll, not the area of the tab', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./#/operations');
+    await box(page, 'First ratio', 'Numerator').focus();
+    await openKeyboard(page, 474);
+    await expect.poll(async () => (await result(page).boundingBox())!.height).toBe(56);
+
+    const scroller = page.locator('xc-operations-tab .scroller');
+    expect(await scroller.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
+  });
 
   test('a sound goes on while the keyboard opens and closes (SND-2)', async ({ page, press }) => {
     await page.setViewportSize({ width: 390, height: 844 });

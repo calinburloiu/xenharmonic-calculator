@@ -19,17 +19,26 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { keyed } from 'lit/directives/keyed.js';
-import { speakRatio, speakRatioText, speakSize } from '../core/format.ts';
+import { formatMove, speakMove, speakRatio, speakRatioText, speakSize } from '../core/format.ts';
 import { type IntegerError, parseIntegerInRange, type Parsed, parseRatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
 import { MAX_EXPONENT } from '../core/limits.ts';
-import { calculate, type Operand } from '../core/operations.ts';
-import type { Ratio } from '../core/ratio.ts';
+import { calculate, type Move, type Operand, type Result } from '../core/operations.ts';
 import type { AppState, Settings } from '../core/state/app-state.ts';
 import { keyboardContext, settingsContext } from './contexts.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
-import { baseStyles, errorStyles, LOW, ONLY_BOX, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
+import {
+  baseStyles,
+  errorStyles,
+  LOW,
+  ONLY_BOX,
+  tabStyles,
+  toggleStyles,
+  VERY_LOW,
+  VISUALLY_HIDDEN,
+  WIDE,
+} from './styles.ts';
 import { SEND_TARGETS, targetsFrom } from './tabs.ts';
 import './xc-icon.ts';
 import './xc-ratio.ts';
@@ -86,6 +95,7 @@ export class XcOperationsTab extends LitElement {
     baseStyles,
     tabStyles,
     errorStyles,
+    toggleStyles,
     css`
       .input {
         position: relative; /* for what is visually hidden in it */
@@ -162,10 +172,26 @@ export class XcOperationsTab extends LitElement {
       }
 
       .meaning {
+        position: relative; /* for what is visually hidden in it */
         max-width: 760px;
         margin: 16px auto;
         color: var(--xc-ink-2);
         text-align: center;
+      }
+
+      .moved {
+        color: var(--xc-ink);
+        font-weight: 600;
+        text-wrap: balance;
+      }
+
+      /* A long number doesn't break between its groups */
+      .word {
+        white-space: nowrap;
+      }
+
+      .normalize {
+        padding: 0 12px;
       }
 
       xc-result-ratio {
@@ -241,7 +267,7 @@ export class XcOperationsTab extends LitElement {
   @state()
   private _isKeyboardOpen = false;
 
-  #result!: Parsed<Ratio, Operand>;
+  #result!: Parsed<Result, Operand>;
   /** What the last swap has asked for. While it is the value, the swap is the last change. */
   #swapped: Operations | undefined;
 
@@ -277,6 +303,8 @@ export class XcOperationsTab extends LitElement {
     emit(this, 'xc-change', { value });
   };
 
+  readonly #onNormalize = (): void => this.#change({ normalize: !this.value.normalize });
+
   /** Keeps the focus in the box, so that the on-screen keyboard stays open. */
   readonly #keepFocus = (event: Event): void => event.preventDefault();
 
@@ -298,14 +326,36 @@ export class XcOperationsTab extends LitElement {
   /** The only text that is announced for a swap. */
   #speakSwap(): string {
     const { first } = this.value;
-    const result = this.#result;
     return [
       'Swapped.',
       `First ratio: ${speakRatioText(first)}${parseRatioText(first).ok ? '' : ', unfinished'}.`,
-      result.ok
-        ? `Result ${speakRatio(result.value)}, ${speakSize(centsOf(result.value), this._settings.unit)}.`
-        : MISSING[result.error],
+      this.#speakResult(),
     ].join(' ');
+  }
+
+  #speakResult(): string {
+    if (!this.#result.ok) {
+      return MISSING[this.#result.error];
+    }
+    const { ratio, moved } = this.#result.value;
+    const result = `Result ${speakRatio(ratio)}, ${speakSize(centsOf(ratio), this._settings.unit)}.`;
+    return moved === undefined ? result : `${result} ${speakMove(moved)}`;
+  }
+
+  #renderNormalize(): TemplateResult {
+    return html`
+      <button
+        slot="lead"
+        type="button"
+        class="toggle normalize"
+        aria-pressed=${this.value.normalize}
+        @mousedown=${this.#keepFocus}
+        @keydown=${ignoreHeldEnter}
+        @click=${this.#onNormalize}
+      >
+        Normalize
+      </button>
+    `;
   }
 
   #renderSecond(isSwapped: boolean): TemplateResult {
@@ -360,6 +410,7 @@ export class XcOperationsTab extends LitElement {
   override render() {
     const { first, operation } = this.value;
     const result = this.#result;
+    const { ratio, moved } = result.ok ? result.value : {};
     const isSwapped = this.value === this.#swapped;
     // The live region stays, and its content is new after each swap: the same text is then announced again
     return html`
@@ -395,17 +446,32 @@ export class XcOperationsTab extends LitElement {
         ${
           this._isKeyboardOpen
             ? nothing
-            : html`<p class="meaning">${OPERATIONS.find(({ value }) => value === operation)!.meaning}</p>`
+            : moved === undefined
+              ? html`<p class="meaning">${OPERATIONS.find(({ value }) => value === operation)!.meaning}</p>`
+              : renderMove(moved)
         }
         <xc-result-ratio
-          .ratio=${result.ok ? result.value : undefined}
+          .ratio=${ratio}
+          .moved=${moved}
           .missing=${result.ok ? '' : MISSING[result.error]}
           .targets=${SEND_TARGETS}
           ?quiet=${isSwapped}
-        ></xc-result-ratio>
+          >${this.#renderNormalize()}</xc-result-ratio
+        >
       </div>
     `;
   }
+}
+
+/** In place of what the operation does. */
+function renderMove(move: Move): TemplateResult {
+  const words = formatMove(move).split(' ');
+  return html`
+    <p class="meaning moved">
+      <span aria-hidden="true">${words.map((word) => html`<span class="word">${word}</span> `)}</span>
+      <span class="spoken">${speakMove(move)}</span>
+    </p>
+  `;
 }
 
 declare global {
