@@ -17,6 +17,7 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, query } from 'lit/decorators.js';
 import { LICENSE_TEXTS } from 'virtual:licenses';
+import { isKeyboardInUse } from './last-input.ts';
 import { baseStyles, linkStyles, sectionStyles } from './styles.ts';
 import './xc-sheet.ts';
 import type { XcSheet } from './xc-sheet.ts';
@@ -59,6 +60,16 @@ export class XcLicensesSheet extends LitElement {
     this._sheet.close();
   }
 
+  /**
+   * Browsers show the middle of a block that was out of view. Without a `relatedTarget`, the user has only come back to
+   * the window, and goes on reading.
+   */
+  readonly #onTextsFocus = ({ currentTarget, relatedTarget }: FocusEvent): void => {
+    if (isKeyboardInUse() && relatedTarget !== null) {
+      (currentTarget as HTMLElement).scrollIntoView({ block: 'start' });
+    }
+  };
+
   /** The block with the texts can have the focus, so that the keyboard scrolls them. */
   override render() {
     return html`
@@ -83,7 +94,7 @@ export class XcLicensesSheet extends LitElement {
             license texts of the typeface and the libraries are below.
           </p>
         </section>
-        <section tabindex="0" role="region" aria-label="License texts">
+        <section tabindex="0" role="region" aria-label="License texts" @focus=${this.#onTextsFocus}>
           <h3>License texts</h3>
           ${LICENSE_TEXTS.map(
             ({ libraries, text }) => html`

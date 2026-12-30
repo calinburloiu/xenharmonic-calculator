@@ -116,6 +116,66 @@ test('the keyboard opens an item and scrolls the license texts (GEN-1)', async (
   await expect(menuButton(page)).toBeFocused();
 });
 
+for (const [width, height] of [
+  [844, 390],
+  [320, 480],
+  [390, 844],
+] as const) {
+  test(`${width}×${height}, text at 135%: with Tab, the license texts begin at the top`, async ({
+    page,
+    browserName,
+  }) => {
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    const texts = page.getByRole('region', { name: 'License texts' });
+    const fromTop = () =>
+      texts.evaluate((element) => {
+        const scroller = element.closest('xc-sheet')!.shadowRoot!.querySelector('.content')!;
+        return Math.abs(element.getBoundingClientRect().top - scroller.getBoundingClientRect().top);
+      });
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await page.addStyleTag({ content: 'html { font-size: 135% }' });
+    await menuButton(page).focus();
+    await page.keyboard.press('Enter');
+    await row(page, 'Credits and licenses').focus();
+    await page.keyboard.press('Enter');
+
+    await expect(async () => {
+      await page.keyboard.press(tab);
+      await expect(texts).toBeFocused({ timeout: 100 });
+    }).toPass();
+    await page.waitForTimeout(300); // the browser may scroll only after the focus
+
+    expect(await fromTop()).toBeLessThan(10);
+
+    // As when the user comes back to the window: there is no element that had the focus before
+    const scroller = page.locator('xc-licenses-sheet .content');
+    await scroller.evaluate((element) => element.scrollBy(0, 500));
+    const before = await scroller.evaluate((element) => element.scrollTop);
+    await texts.evaluate((element) => {
+      element.blur();
+      element.focus();
+    });
+    await page.waitForTimeout(300);
+    expect(await scroller.evaluate((element) => element.scrollTop)).toBe(before);
+  });
+}
+
+test('a click or a tap on the license texts does not scroll them', async ({ page, press, hasTouch }) => {
+  const scroller = page.locator('xc-licenses-sheet .content');
+  await page.goto('./');
+  await openFromMenu(page, press, 'Credits and licenses');
+  await scroller.evaluate((element) => element.scrollTo(0, 2000));
+  const { x, y, width, height } = (await scroller.boundingBox())!;
+
+  const at = [x + width / 2, y + height / 2] as const;
+  await (hasTouch ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+
+  await expect(page.getByRole('region', { name: 'License texts' })).toBeFocused();
+  await page.waitForTimeout(300);
+  expect(await scroller.evaluate((element) => element.scrollTop)).toBe(2000);
+});
+
 test('Help and About have their links, which open outside the app', async ({ page, press }) => {
   const repository = 'https://github.com/calinburloiu/xenharmonic-calculator';
   for (const [item, name, href] of [
