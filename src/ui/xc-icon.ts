@@ -33,6 +33,7 @@ export type IconName =
   | 'plus'
   | 'search'
   | 'settings'
+  | 'swap'
   | 'warning';
 
 /** Drawn on 28×24. */
@@ -82,6 +83,7 @@ const ICONS: Record<Exclude<IconName, TabId | SolidIconName>, SVGTemplateResult>
     <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
     <circle cx="16" cy="7" r="3" />
     <circle cx="8" cy="17" r="3" />`,
+  swap: svg`<path d="M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4" />`,
   warning: svg`<path d="M12 3.5L22 20H2z" /><path d="M12 10v4.5M12 17.2h.01" />`,
 };
 

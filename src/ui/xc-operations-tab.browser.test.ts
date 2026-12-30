@@ -14,16 +14,20 @@
  *    limitations under the License.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { provideContexts } from '../../tests/support/contexts.ts';
+import { focusedElement } from '../../tests/support/focus.ts';
 import { INITIAL_STATE, type AppState } from '../core/state/app-state.ts';
 import './xc-operations-tab.ts';
 import type { XcOperationsTabChange } from './xc-operations-tab.ts';
 
 type Operations = AppState['operations'];
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
 
 /** Shows a tab that gets the values it asks for, as in the app. */
 async function show(changed: Partial<Operations> = {}) {
@@ -46,6 +50,9 @@ const press = (locator: ReturnType<typeof group>) => (locator.element() as HTMLE
 const choose = (name: RegExp) => press(page.getByRole('radio', { name }));
 const result = () => group('Result').getByRole('button', { name: /^Play/ });
 const exponent = () => page.getByRole('textbox', { name: 'Exponent' });
+const swapButton = () => button('Swap the ratios');
+const size = (operand: string) => group(operand).getByRole('button', { name: /^Play/ });
+const isPressed = (locator: ReturnType<typeof group>) => locator.element().getAttribute('aria-pressed') === 'true';
 
 describe('xc-operations-tab', () => {
   it('has two ratios with the operation between them, and the result (OPS-1, OPS-3)', async () => {
@@ -159,5 +166,215 @@ describe('xc-operations-tab', () => {
 
     await expect.element(text).not.toBeInTheDocument();
     await expect.element(result()).toBeVisible();
+  });
+});
+
+describe('swapping the ratios (OPS-4)', () => {
+  it.each(['multiply', 'divide'] as const)('changes their places, and nothing else: %s', async (operation) => {
+    const { tab } = await show({ operation, exponent: '7' });
+    const { first, second } = tab.value;
+    await expect.element(swapButton()).toBeVisible();
+
+    press(swapButton());
+
+    expect(tab.value).toEqual({ first: second, operation, second: first, exponent: '7' });
+    const swapped = { multiply: /^Play 15\/8,/, divide: /^Play 5\/6,/ };
+    await expect.element(result()).toHaveAccessibleName(swapped[operation]);
+  });
+
+  it('keeps them exactly as they were typed, also if they are not valid (RAT-4)', async () => {
+    const first = { numerator: ' 06', denominator: '' };
+    const second = { numerator: '5a', denominator: '0' };
+    const { tab } = await show({ first, second });
+    await expect.element(swapButton()).toBeVisible();
+
+    press(swapButton());
+
+    expect(tab.value).toMatchObject({ first: second, second: first });
+  });
+
+  it('is not there for a power', async () => {
+    await show();
+    await expect.element(swapButton()).toBeVisible();
+
+    choose(/^Power/);
+
+    await expect.element(exponent()).toBeVisible();
+    expect(swapButton().elements()).toEqual([]);
+  });
+
+  it('comes after the operations and before the second ratio (GEN-1)', async () => {
+    const { tab } = await show();
+
+    const controls = tab.shadowRoot!.querySelectorAll('xc-ratio, xc-segmented, button');
+    expect(Array.from(controls, ({ localName }) => localName)).toEqual([
+      'xc-ratio',
+      'xc-segmented',
+      'button',
+      'xc-ratio',
+    ]);
+  });
+
+  it('leaves the focus in the box in use, so that the keyboard stays open (PLT-5)', async () => {
+    await show();
+    await expect.element(swapButton()).toBeVisible();
+    const element = swapButton().element();
+
+    expect(element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))).toBe(false);
+  });
+
+  it('happens once while Enter is held, and the focus stays on the button (GEN-1)', async () => {
+    await show();
+    await expect.element(swapButton()).toBeVisible();
+    const element = swapButton().element() as HTMLElement;
+    element.focus();
+    const repeated = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+
+    expect(element.dispatchEvent(repeated)).toBe(false);
+    press(swapButton());
+
+    await expect.element(size('First ratio')).toHaveAccessibleName(/^Play 5\/4,/);
+    expect(focusedElement()).toBe(element);
+  });
+
+  it.each(['First ratio', 'Second ratio'])('stops the sound of the %s (SND-2)', async (operand) => {
+    const { player } = await show();
+    await expect.element(size(operand)).toBeVisible();
+    press(size(operand));
+    expect(player.current).toBeDefined();
+
+    press(swapButton());
+
+    await expect.poll(() => player.current).toBeUndefined();
+  });
+
+  it('stops the sound of the result only if the result changes (SND-2)', async () => {
+    const { player } = await show();
+    await expect.element(result()).toBeVisible();
+    press(result());
+    press(swapButton());
+    await expect.element(size('First ratio')).toHaveAccessibleName(/^Play 5\/4,/);
+    expect(isPressed(result())).toBe(true);
+
+    choose(/^Divide/);
+    await expect.element(result()).toHaveAccessibleName(/^Play 5\/6,/);
+    press(result());
+    expect(player.current).toBeDefined();
+    press(swapButton());
+
+    await expect.poll(() => player.current).toBeUndefined();
+  });
+});
+
+/** The texts in all live regions, also in nested shadow roots. */
+function announced(root: ParentNode): string[] {
+  return Array.from(root.querySelectorAll('*')).flatMap((element) => {
+    const isLive = element.matches('[aria-live], [role="alert"], [role="status"]');
+    const own = isLive ? [element.textContent.trim().replace(/\s+/g, ' ')] : [];
+    return [...own, ...(element.shadowRoot === null ? [] : announced(element.shadowRoot))].filter(
+      (text) => text !== '',
+    );
+  });
+}
+
+describe('a swap for screen readers (OPS-4, GEN-1)', () => {
+  const NINES = '9'.repeat(39);
+
+  /** With what is announced 0 ms and 1 s after a change. */
+  async function showWithTimers(changed: Partial<Operations> = {}) {
+    vi.useFakeTimers();
+    const shown = await show(changed);
+    const { tab } = shown;
+    const wait = async (time: number) => {
+      await vi.advanceTimersByTimeAsync(time);
+      await tab.updateComplete;
+      await vi.advanceTimersByTimeAsync(0); // the components in it
+    };
+    return {
+      ...shown,
+      wait,
+      said: () => announced(tab.shadowRoot!),
+      status: () => tab.shadowRoot!.querySelector('[role="status"]')!,
+      swap: async () => {
+        press(swapButton());
+        await wait(0);
+      },
+    };
+  }
+
+  it.each<[Partial<Operations>, string]>([
+    [{}, 'Swapped. First ratio: 5/4. Result 15/8, 1088.3 cents.'],
+    [{ operation: 'divide' }, 'Swapped. First ratio: 5/4. Result 5/6, \u2212315.6 cents.'],
+    [
+      { second: { numerator: '3', denominator: '' } },
+      'Swapped. First ratio: 3/?, unfinished. Complete the first ratio.',
+    ],
+    [{ first: { numerator: '3', denominator: '0' } }, 'Swapped. First ratio: 5/4. Complete the second ratio.'],
+    [
+      { second: { numerator: NINES, denominator: '6' } },
+      'Swapped. First ratio: 39-digit number/6. Result 39-digit number/4, 153066.2 cents.',
+    ],
+  ])('is announced once, at once: %o', async (changed, text) => {
+    const { swap, said, wait } = await showWithTimers(changed);
+
+    await swap();
+    expect(said()).toEqual([text]);
+
+    await wait(1000);
+    expect(said()).toEqual([text]);
+  });
+
+  it('replaces what was said, and what was to be said, about the last change', async () => {
+    const { tab, swap, said, wait } = await showWithTimers();
+    tab.value = { ...tab.value, first: { numerator: '7', denominator: '4' } };
+    await wait(600);
+    expect(said()).toEqual(['968.8 cents', 'Result 35/16, 1355.1 cents']);
+    tab.value = { ...tab.value, first: { numerator: '4', denominator: '3' } };
+    await wait(100);
+
+    await swap();
+    await wait(1000);
+
+    expect(said()).toEqual(['Swapped. First ratio: 5/4. Result 5/3, 884.4 cents.']);
+  });
+
+  it('is announced again when the text is the same: in a new element, in a region that stays', async () => {
+    const ratio = { numerator: '3', denominator: '2' };
+    const { swap, status } = await showWithTimers({ first: ratio, second: { ...ratio } });
+    const region = status();
+    expect(region.textContent.trim()).toBe('');
+
+    await swap();
+    const first = region.firstElementChild;
+    expect(first).toHaveTextContent('Swapped. First ratio: 3/2. Result 9/4, 1403.9 cents.');
+    await swap();
+
+    expect(status()).toBe(region);
+    expect(region.firstElementChild).toHaveTextContent('Swapped. First ratio: 3/2. Result 9/4, 1403.9 cents.');
+    expect(region.firstElementChild).not.toBe(first);
+  });
+
+  it('is emptied by the next other change, which is said as usual', async () => {
+    const { swap, status, said, wait, chooseUnit } = await showWithTimers();
+    await swap();
+    choose(/^Divide/);
+    await wait(0);
+    expect(status().textContent.trim()).toBe('');
+    await wait(500);
+    expect(said()).toEqual(['Result 5/6, \u2212315.6 cents']);
+
+    await swap();
+    chooseUnit({ kind: 'edo', edo: 12 });
+    await wait(0);
+    expect(status().textContent.trim()).toBe('');
+    await wait(500);
+    expect(said()).toEqual([
+      '7 steps of 12-EDO, +2.0 cents',
+      '4 steps of 12-EDO, \u221213.7 cents',
+      'Result 6/5, 3 steps of 12-EDO, +15.6 cents',
+    ]);
+
+    await swap();
+    expect(said()).toEqual(['Swapped. First ratio: 5/4. Result 5/6, \u22123 steps of 12-EDO, \u221215.6 cents.']);
   });
 });

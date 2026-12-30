@@ -135,6 +135,36 @@ describe('the result for screen readers (GEN-1)', () => {
     await result.updateComplete;
     expect(spoken()).toBe('Result 15/8, 1088.3 cents');
   });
+
+  it('is not said for a quiet change, nor is what was to be said before it', async () => {
+    vi.useFakeTimers();
+    const { result } = await show(ratio(9, 8));
+    const spoken = () => result.shadowRoot!.querySelector('[aria-live="polite"]')!.textContent.trim();
+    const change = async (value: Ratio | undefined, isQuiet: boolean) => {
+      Object.assign(result, { ratio: value, isQuiet });
+      await result.updateComplete;
+    };
+    const wait = async (time: number) => {
+      vi.advanceTimersByTime(time);
+      await result.updateComplete;
+    };
+    await change(ratio(15, 8), false);
+    await wait(500);
+    expect(spoken()).toBe('Result 15/8, 1088.3 cents');
+
+    await change(ratio(15, 8), true); // the same, as after a swap of the factors
+    expect(spoken()).toBe('');
+
+    await change(ratio(5, 4), false);
+    await wait(100);
+    await change(ratio(4, 3), true);
+    await wait(1000);
+    expect(spoken()).toBe('');
+
+    await change(ratio(15, 8), false);
+    await wait(500);
+    expect(spoken()).toBe('Result 15/8, 1088.3 cents');
+  });
 });
 
 describe('the layout of xc-result-ratio', () => {

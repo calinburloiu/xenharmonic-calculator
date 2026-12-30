@@ -18,13 +18,17 @@ import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
-import { type IntegerError, parseIntegerInRange, type Parsed } from '../core/input.ts';
+import { keyed } from 'lit/directives/keyed.js';
+import { speakRatio, speakRatioText, speakSize } from '../core/format.ts';
+import { type IntegerError, parseIntegerInRange, type Parsed, parseRatioText } from '../core/input.ts';
+import { centsOf } from '../core/interval-size.ts';
 import { MAX_EXPONENT } from '../core/limits.ts';
 import { calculate, type Operand } from '../core/operations.ts';
 import type { Ratio } from '../core/ratio.ts';
-import type { AppState } from '../core/state/app-state.ts';
-import { keyboardContext } from './contexts.ts';
+import type { AppState, Settings } from '../core/state/app-state.ts';
+import { keyboardContext, settingsContext } from './contexts.ts';
 import { emit } from './emit.ts';
+import { ignoreHeldEnter } from './held-enter.ts';
 import { baseStyles, errorStyles, LOW, ONLY_BOX, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
 import { SEND_TARGETS, targetsFrom } from './tabs.ts';
 import './xc-icon.ts';
@@ -83,6 +87,10 @@ export class XcOperationsTab extends LitElement {
     tabStyles,
     errorStyles,
     css`
+      .input {
+        position: relative; /* for what is visually hidden in it */
+      }
+
       .container {
         max-width: 760px;
         margin-inline: auto;
@@ -101,6 +109,20 @@ export class XcOperationsTab extends LitElement {
         display: grid;
         align-content: center;
         height: 198px;
+      }
+
+      /* Level with the sizes of the ratios */
+      .swap {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: var(--xc-touch);
+        margin-top: 4px;
+        background: var(--xc-control);
+      }
+
+      .spoken {
+        ${VISUALLY_HIDDEN}
       }
 
       .exponent {
@@ -194,13 +216,13 @@ export class XcOperationsTab extends LitElement {
         .keyboard .line {
           margin-top: 0;
         }
+
+        .keyboard .swap {
+          display: none;
+        }
       }
 
       @container app ${ONLY_BOX} {
-        .keyboard .input {
-          position: relative;
-        }
-
         .keyboard .line {
           ${VISUALLY_HIDDEN}
           min-height: 0;
@@ -211,11 +233,17 @@ export class XcOperationsTab extends LitElement {
 
   @property({ attribute: false }) value!: Operations;
 
+  @consume({ context: settingsContext, subscribe: true })
+  @state()
+  private _settings!: Settings;
+
   @consume({ context: keyboardContext, subscribe: true })
   @state()
   private _isKeyboardOpen = false;
 
   #result!: Parsed<Ratio, Operand>;
+  /** What the last swap has asked for. While it is the value, the swap is the last change. */
+  #swapped: Operations | undefined;
 
   #change(changed: Partial<Operations>): void {
     emit(this, 'xc-change', { value: { ...this.value, ...changed } });
@@ -241,12 +269,52 @@ export class XcOperationsTab extends LitElement {
     this.#change({ operation: event.detail.value as Operation });
   };
 
-  #renderSecond(): TemplateResult {
+  /** The ratios stay as they were typed. */
+  readonly #onSwap = (): void => {
+    const { first, second } = this.value;
+    const value = { ...this.value, first: second, second: first };
+    this.#swapped = value;
+    emit(this, 'xc-change', { value });
+  };
+
+  /** Keeps the focus in the box, so that the on-screen keyboard stays open. */
+  readonly #keepFocus = (event: Event): void => event.preventDefault();
+
+  #renderSwap(): TemplateResult {
+    return html`
+      <button
+        type="button"
+        class="swap"
+        aria-label="Swap the ratios"
+        @mousedown=${this.#keepFocus}
+        @keydown=${ignoreHeldEnter}
+        @click=${this.#onSwap}
+      >
+        <xc-icon name="swap"></xc-icon>
+      </button>
+    `;
+  }
+
+  /** The only text that is announced for a swap. */
+  #speakSwap(): string {
+    const { first } = this.value;
+    const result = this.#result;
+    return [
+      'Swapped.',
+      `First ratio: ${speakRatioText(first)}${parseRatioText(first).ok ? '' : ', unfinished'}.`,
+      result.ok
+        ? `Result ${speakRatio(result.value)}, ${speakSize(centsOf(result.value), this._settings.unit)}.`
+        : MISSING[result.error],
+    ].join(' ');
+  }
+
+  #renderSecond(isSwapped: boolean): TemplateResult {
     return html`
       <xc-ratio
         label="Second ratio"
         .value=${this.value.second}
         .targets=${OPERAND_TARGETS}
+        ?quiet=${isSwapped}
         @xc-change=${this.#onSecondChange}
       ></xc-ratio>
     `;
@@ -279,16 +347,21 @@ export class XcOperationsTab extends LitElement {
     `;
   }
 
-  /** Only then, because a power of long numbers takes some milliseconds. */
-  override willUpdate(changed: PropertyValues<this>): void {
+  override willUpdate(changed: PropertyValues): void {
+    // Only then, because a power of long numbers takes some milliseconds
     if (changed.has('value')) {
       this.#result = calculate(this.value);
+    }
+    if (changed.has('_settings')) {
+      this.#swapped = undefined; // the unit can be another one now, and that is a change of its own
     }
   }
 
   override render() {
     const { first, operation } = this.value;
     const result = this.#result;
+    const isSwapped = this.value === this.#swapped;
+    // The live region stays, and its content is new after each swap: the same text is then announced again
     return html`
       <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })}>
         <div class="input">
@@ -298,17 +371,24 @@ export class XcOperationsTab extends LitElement {
                 label="First ratio"
                 .value=${first}
                 .targets=${OPERAND_TARGETS}
+                ?quiet=${isSwapped}
                 @xc-change=${this.#onFirstChange}
               ></xc-ratio>
-              <div class="operation">
-                <xc-segmented
-                  label="Operation"
-                  .options=${OPERATIONS}
-                  .value=${operation}
-                  @xc-change=${this.#onOperationChange}
-                ></xc-segmented>
+              <div>
+                <div class="operation">
+                  <xc-segmented
+                    label="Operation"
+                    .options=${OPERATIONS}
+                    .value=${operation}
+                    @xc-change=${this.#onOperationChange}
+                  ></xc-segmented>
+                </div>
+                ${operation === 'power' ? nothing : this.#renderSwap()}
+                <div class="spoken" role="status">
+                  ${isSwapped ? keyed(this.value, html`<p>${this.#speakSwap()}</p>`) : nothing}
+                </div>
               </div>
-              ${operation === 'power' ? this.#renderExponent() : this.#renderSecond()}
+              ${operation === 'power' ? this.#renderExponent() : this.#renderSecond(isSwapped)}
             </div>
           </div>
         </div>
@@ -321,6 +401,7 @@ export class XcOperationsTab extends LitElement {
           .ratio=${result.ok ? result.value : undefined}
           .missing=${result.ok ? '' : MISSING[result.error]}
           .targets=${SEND_TARGETS}
+          ?quiet=${isSwapped}
         ></xc-result-ratio>
       </div>
     `;

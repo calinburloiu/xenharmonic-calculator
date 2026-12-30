@@ -15,7 +15,7 @@
  */
 
 import { consume } from '@lit/context';
-import { css, html, LitElement, type TemplateResult } from 'lit';
+import { css, html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { formatLongInteger, speakRatio, speakSize } from '../core/format.ts';
@@ -212,6 +212,9 @@ export class XcResultRatio extends LitElement {
   /** The tabs that the menu offers to send the ratio to. */
   @property({ attribute: false }) targets: readonly TabId[] = [];
 
+  /** Whether nothing is announced for the change that brought the current value, because the parent does it. */
+  @property({ type: Boolean, attribute: 'quiet' }) isQuiet = false;
+
   @consume({ context: settingsContext, subscribe: true })
   @state()
   private _settings!: Settings;
@@ -233,11 +236,15 @@ export class XcResultRatio extends LitElement {
     this._sizeButton.play(event.detail.mode);
   };
 
-  override willUpdate(): void {
+  override willUpdate(changed: PropertyValues<this>): void {
     const { ratio, label } = this;
-    this.#spoken.follow(
-      ratio === undefined ? '' : `${label} ${speakRatio(ratio)}, ${speakSize(centsOf(ratio), this._settings.unit)}`,
-    );
+    const text =
+      ratio === undefined ? '' : `${label} ${speakRatio(ratio)}, ${speakSize(centsOf(ratio), this._settings.unit)}`;
+    if (this.isQuiet && (changed.has('ratio') || changed.has('isQuiet'))) {
+      this.#spoken.skip(text);
+    } else {
+      this.#spoken.follow(text);
+    }
   }
 
   /** The parts that both forms have stay the same elements, so that the sound and the focus stay when they change. */

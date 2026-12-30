@@ -85,8 +85,8 @@ high) there is room for one box and one line:
 - **From Ratio, To Ratio**: the two columns scroll separately, and the left one is as tall as the visible area. The
   numbers of the ratio shrink to at least 44 px and scroll, so the line with its size stays visible under them. The
   control for the kind of input and the search button are hidden.
-- **Operations**: as upright, except that the [exponent](ratio-operations.md#exponent) is one row with `±` at the right,
-  where the ratios are wide.
+- **Operations**: as upright, except that the swap button is hidden, and the [exponent](ratio-operations.md#exponent) is
+  one row with `±` at the right, where the ratios are wide.
 - **Chord**: as upright, with one column.
 - **Sheets**: the title is visually hidden, and Close is at the top right beside the content. The name search has the
   field at the left and the list at the right.
