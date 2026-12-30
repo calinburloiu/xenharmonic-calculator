@@ -191,6 +191,14 @@ describe('VisibleAreaWatch.keyboardCloses (PLT-5)', () => {
     expect(onChange).toHaveBeenLastCalledWith(keyboardOpen);
   });
 
+  it('believes the browser at once if the keyboard stays', () => {
+    const { watch, onChange, keyboardOpen, keyboardClosed } = setUpClosing();
+
+    watch.keyboardStays();
+
+    expect(onChange.mock.calls).toEqual([[keyboardClosed], [keyboardOpen]]);
+  });
+
   it('counts the second from the last call', () => {
     const { watch, onChange, keyboardClosed } = setUpClosing();
 

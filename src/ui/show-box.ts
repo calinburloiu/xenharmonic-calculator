@@ -14,12 +14,18 @@
  *    limitations under the License.
  */
 
+import { emit } from './emit.ts';
+
 let last: HTMLInputElement | undefined;
 
-/** Scrolls a box into view, with its label and its error as far as there is room. Boxes call it on focus. */
+/**
+ * Scrolls a box into view, with its label and its error as far as there is room. Boxes call it on focus. Fires
+ * `xc-box-focus`, because `focusin` doesn't leave a shadow root if the focus moves within it.
+ */
 export function showBox(box: HTMLInputElement): void {
   last = box;
   scrollTo(box);
+  emit(box, 'xc-box-focus');
 }
 
 /** For a box that has got an error. If another one has the focus, that one is shown: the error may have moved it. */

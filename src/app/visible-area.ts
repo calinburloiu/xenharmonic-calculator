@@ -70,6 +70,14 @@ export class VisibleAreaWatch {
     this.#check();
   }
 
+  /** For when a box gets the focus. If the keyboard was closing, it stays, and the browser doesn't report any change. */
+  keyboardStays(): void {
+    if (this.#closing !== undefined) {
+      this.#endClosing();
+      this.#check();
+    }
+  }
+
   #endClosing(): void {
     clearTimeout(this.#closing?.timer);
     this.#closing = undefined;

@@ -483,6 +483,18 @@ describe('xc-app with the on-screen keyboard (PLT-5)', () => {
     expect(app.offsetHeight).toBe(200);
   });
 
+  it('moves a sheet above the keyboard as soon as a box in it gets the focus, while the keyboard closes', async () => {
+    const { app, openSheet } = await startTyping();
+    openSheet();
+    await Promise.resolve();
+    expect(app.offsetHeight).toBe(document.documentElement.clientHeight);
+
+    // The focus moves within the sheet, and the keyboard stays, so the browser reports nothing
+    (page.getByRole('textbox', { name: 'Another EDO' }).element() as HTMLElement).focus();
+
+    expect(app.offsetHeight).toBe(200);
+  });
+
   it('stops following the visible area when it is removed', async () => {
     const viewport = fakeViewport();
     const { app } = await start('from');

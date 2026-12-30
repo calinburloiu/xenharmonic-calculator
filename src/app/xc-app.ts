@@ -214,6 +214,8 @@ export class XcApp extends LitElement {
     });
   };
 
+  readonly #onBoxFocus = (): void => this.#visibleArea.keyboardStays();
+
   readonly #onSheetClose = (): void => this.#navigation.sheetClosed();
 
   readonly #onOpenUnit = (event: Event): void => {
@@ -298,6 +300,7 @@ export class XcApp extends LitElement {
         @xc-sheet-open=${this.#onSheetOpen}
         @xc-sheet-close=${this.#onSheetClose}
         @xc-send=${this.#onSend}
+        @xc-box-focus=${this.#onBoxFocus}
       >
         <xc-toolbar heading=${tabById(tab).name} @xc-open-unit=${this.#onOpenUnit} @xc-open-menu=${this.#onOpenMenu}
           >${tabBar}</xc-toolbar
