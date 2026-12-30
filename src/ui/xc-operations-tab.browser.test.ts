@@ -52,6 +52,9 @@ const choose = (name: RegExp) => press(page.getByRole('radio', { name }));
 const result = () => group('Result').getByRole('button', { name: /^Play/ });
 const exponent = () => page.getByRole('textbox', { name: 'Exponent' });
 const swapButton = () => button('Swap the ratios');
+/** Not a locator: one in the group of the result doesn't find what is in a slot, and the menus have such an item, too. */
+const normalizeButton = () =>
+  document.querySelector('xc-operations-tab')!.shadowRoot!.querySelector<HTMLButtonElement>('.normalize')!;
 const size = (operand: string) => group(operand).getByRole('button', { name: /^Play/ });
 const isPressed = (locator: ReturnType<typeof group>) => locator.element().getAttribute('aria-pressed') === 'true';
 
@@ -269,9 +272,6 @@ describe('swapping the ratios (OPS-4)', () => {
 });
 
 describe('normalizing the result (OPS-5)', () => {
-  /** Not a locator: one in the group of the result doesn't find what is in a slot, and the menus have such an item, too. */
-  const normalizeButton = () =>
-    document.querySelector('xc-operations-tab')!.shadowRoot!.querySelector<HTMLButtonElement>('.normalize')!;
   const isOn = () => normalizeButton().getAttribute('aria-pressed') === 'true';
   const THREE_HALVES = { numerator: '3', denominator: '2' };
   const FIVE_FOURTHS = { numerator: '5', denominator: '4' };
@@ -509,6 +509,25 @@ describe('a swap for screen readers (OPS-4, GEN-1)', () => {
     await wait(1000);
 
     expect(said()).toEqual(['Swapped. First ratio: 5/4. Result 5/3, 884.4 cents.']);
+  });
+
+  it('is not repeated when Normalize is pressed after it: only the new result is announced (OPS-5)', async () => {
+    const { swap, said, wait } = await showWithTimers({ second: { numerator: '3', denominator: '2' } });
+    const pressNormalize = async () => {
+      normalizeButton().click();
+      await wait(0);
+      await wait(500);
+    };
+
+    await pressNormalize();
+    expect(said()).toEqual(['Result 9/8, 203.9 cents. 9/4 moved down 1 octave.']);
+    await pressNormalize();
+    expect(said()).toEqual(['Result 9/4, 1403.9 cents']);
+
+    await swap();
+    expect(said()).toEqual(['Swapped. First ratio: 3/2. Result 9/4, 1403.9 cents.']);
+    await pressNormalize();
+    expect(said()).toEqual(['Result 9/8, 203.9 cents. 9/4 moved down 1 octave.']);
   });
 
   it('is announced again when the text is the same: in a new element, in a region that stays', async () => {

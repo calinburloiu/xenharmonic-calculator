@@ -169,14 +169,10 @@ export class XcResultRatio extends LitElement {
         background: var(--xc-surface);
       }
 
-      /* "oct." gets a line of its own only when the size is as small as it gets: 60 px in cents, 66 px in an EDO */
+      /* "oct." gets a line of its own only when the size is as small as it gets */
       .line:where(.has-moved) {
         grid-template-areas: 'equals fraction moved size menu';
         grid-template-columns: auto auto auto minmax(60px, 1fr) auto;
-      }
-
-      .line:where(.has-moved.in-edo) {
-        grid-template-columns: auto auto auto minmax(66px, 1fr) auto;
       }
 
       .line xc-fraction {
@@ -348,7 +344,6 @@ export class XcResultRatio extends LitElement {
       result: true,
       line: isLine,
       'has-moved': moved !== undefined,
-      'in-edo': this._settings.unit.kind === 'edo',
     });
     // The parts that both forms have stay the same elements, so that the sound and the focus stay when they change
     return html`
