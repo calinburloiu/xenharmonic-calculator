@@ -106,6 +106,16 @@ Rules:
 - A tap on a stepper counts when it ends (`click`), so scrolling with a finger on it changes nothing. A finger is
   captured by the innermost element that it touches, and then `pointerleave` comes only when it is lifted. So the icon in
   a stepper has `pointer-events: none`, and the stepper calls `releasePointerCapture` on itself.
+- **iOS doesn't report the end of some touches.** The number of the box in use is selected on focus, and iOS shows a handle
+  at each end of it. It takes the touches up to 45 px from the number for itself, until the box loses the focus, also
+  after typing or a step. The page gets `pointerdown`, then at most the `click` of a short touch, and nothing at all of a
+  longer one: no `pointerup`, `pointercancel` or `touchend`. Nothing tells such a touch from another one. These don't
+  help: `preventDefault`, `touch-action`, changing the selection, and moving the focus away and back. So a finger or a
+  pen held on a stepper steps only once where `mayLoseEnd()`, from `src/ui/lost-touch.ts`, says so. It calculates where
+  the number is drawn from the styles of its box: change it with them.
+- Whatever repeats or waits while something is pressed must also end without `pointerup`. A held stepper stops on its
+  `click`, on a press anywhere, when the window loses the focus or is hidden, and when the on-screen keyboard opens or
+  closes. `pressEnd()` takes a `click` as the end, too.
 - Play buttons, steppers, the swap button, the button that opens a row, Copy in an open candidate, Add ratio, Remove
   from chord, Undo, Search settings, and the primes, Sort and Restore defaults in there prevent the default of
   `mousedown`. Otherwise tapping one while typing takes the focus from the box, and the keyboard closes. The app then

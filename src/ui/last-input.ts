@@ -22,7 +22,8 @@ const PRESS_DELAY = 100;
  */
 const NEXT_TAP_DELAY = 500;
 
-const RELEASES = ['pointerup', 'pointercancel'];
+/** The click is for a tap whose end iOS doesn't report, see `lost-touch.ts`. */
+const RELEASES = ['pointerup', 'pointercancel', 'click'];
 
 let isKeyLast = false;
 let isPressed = false;
@@ -48,8 +49,10 @@ for (const type of RELEASES) {
   window.addEventListener(
     type,
     () => {
-      isPressed = false;
-      releasedAt = performance.now();
+      if (isPressed || type !== 'click') {
+        isPressed = false;
+        releasedAt = performance.now();
+      }
     },
     { capture: true },
   );

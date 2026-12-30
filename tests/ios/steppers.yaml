@@ -1,0 +1,17 @@
+# With the on-screen keyboard open, a stepper right above the number in use adds 1 for a tap and for a long press, and then
+# stops, although iOS doesn't report the end of these touches (RAT-3)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Operations"
+- assertVisible: "Play 15/8, 1088\\.3 cents"
+- tapOn: { text: "Numerator", index: 0 }
+- waitForAnimationToEnd
+- tapOn: { text: "Increase numerator", index: 0 }
+- waitForAnimationToEnd
+- assertVisible: "Play 5/2, 1586\\.3 cents"
+- longPressOn: { text: "Increase numerator", index: 0 }
+- waitForAnimationToEnd
+- assertVisible: "Play 25/8, 1972\\.6 cents"

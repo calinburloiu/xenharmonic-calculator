@@ -105,6 +105,36 @@ describe('pressEnd', () => {
     expect(onEnd).toHaveBeenCalledOnce();
   });
 
+  it('comes after the click of a tap whose release is never reported, as near the selection handles of iOS', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    input('click');
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it('does not wait longer for a click without a press, as Enter on a button makes', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    input('pointerup');
+    await vi.advanceTimersByTimeAsync(1000);
+    input('keydown');
+    input('click');
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
   it('also waits for the next press, if that begins before the wait is over', async () => {
     vi.useFakeTimers();
     onTestFinished(() => void vi.useRealTimers());
