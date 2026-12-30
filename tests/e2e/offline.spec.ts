@@ -80,6 +80,24 @@ test('after one visit, the app opens offline, with the names and the font (PLT-6
   expect(fonts.filter((font) => font.endsWith('error'))).toEqual([]);
 });
 
+test('the licenses of the libraries open from the settings, also offline (PLT-6)', async ({ context, site, press }) => {
+  const page = await visit(context, site);
+  await site.stop();
+
+  await press(page.getByRole('button', { name: 'Settings', exact: true }));
+  const opened = context.waitForEvent('page');
+  await press(page.getByRole('link', { name: 'their own licenses' }));
+
+  const licenses = await opened;
+  await expect(licenses).toHaveURL(`${site.url}licenses.txt`);
+  const text = licenses.locator('body');
+  for (const library of ['@lit/reactive-element', 'workbox-precaching', '@capacitor/ios', 'archivo']) {
+    await expect(text).toContainText(library);
+  }
+  await expect(text).toContainText('Redistributions in binary form must reproduce the above copyright notice');
+  await expect(typed(page)).toBeAttached(); // the app is still there
+});
+
 test('the worker and its cache keep to our part of the host (PLT-6)', async ({ context, site }) => {
   const page = await visit(context, site);
 

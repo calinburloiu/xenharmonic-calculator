@@ -57,6 +57,7 @@ Taken in December 2026. The first group was set by the project owner.
 | A plain HTML page for component states | No dependency; Vite serves it as it is | Storybook: a second build with its own configuration |
 | ESLint's `no-restricted-imports` for the layers | Works without resolving files | `eslint-plugin-boundaries`: silently found nothing in a test |
 | Imports end in `.ts` | Node runs the scripts without a build | `.js`: Node doesn't find the file. `tsx`: one more dependency |
+| A small plugin of our own for the license texts | Finds what the build really contains, also in the service worker and the Swift packages | A plugin from npm: one more dependency, and it sees only the bundle |
 | Maestro for the iPhone app | Finds elements in shadow DOM by accessible name, with short YAML flows | Appium with XCUITest: more setup. It is the fallback, and was not tried |
 | Playwright's container image in CI | About 20 s, from one server, with the browsers and their Ubuntu packages | `playwright install --with-deps`: 40 s when all goes well, and its `apt` downloads hung several times. A cache of the browsers: doesn't include the packages |
 | The iPhone app is built only on a Mac, not in CI | QA builds and tests it there anyway | A build job in CI: GitHub often had no free Mac, so 18 of 49 runs failed at least once without starting, after 15 minutes of waiting |

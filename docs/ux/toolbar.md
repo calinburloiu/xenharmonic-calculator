@@ -60,7 +60,11 @@ field and the last valid value stays in use.
 > Changed: only ratios and names were kept.
 >
 > Version 1.0.0. The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open Font License
-> 1.1.
+> 1.1. The libraries that the app uses are under
+> [their own licenses](../architecture/tooling.md#licenses-of-the-libraries).
+
+`their own licenses` opens `licenses.txt`: in the web app, the file of the same build in a new tab, also offline; in the
+iPhone app, the file on the website in Safari.
 
 Below it, a link to the repository: `Source code`.
 

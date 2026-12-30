@@ -33,7 +33,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `npm run qa` | Compares the app with `main` on many screens, takes overview images, and runs a QA agent's own tests: see the [`qa` skill](../../.claude/skills/qa/SKILL.md#web). Not part of `check` |
 | `npm run names` | Regenerates `interval-names.json` |
 | `npm run icons` | Regenerates the [icons](#icons) |
-| `npm run ios:sync` | Native build and `cap sync ios` |
+| `npm run ios:sync` | Native build, `cap sync ios`, and the check of the [licenses](#licenses-of-the-libraries) of its Swift packages |
 | `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates (an iPhone 17e) and starts if needed. It opens no window: for that, `open -a DeviceHub`, which replaces the Simulator app in Xcode 27. Its sidebar has only simulators that were added there or chosen in Xcode before: if `xc-qa` is missing, choose it once as the run destination in Xcode |
 | `npm run ios:test` | The Maestro flows on `xc-qa`, with the app that `ios:run` has installed. For one flow: `npm run ios:test -- <file>`. Results and screenshots are in `test-results/ios/` |
 
@@ -165,9 +165,9 @@ exist in Safari 16.4.
 `vite-plugin-pwa` generates the manifest, whose values are in [App icon](../ux/app-icon.md#manifest), and with Workbox
 the service worker `sw.js`. Both are configured in `vite.config.ts`. The native build has neither.
 
-- **At the first visit**, once the app is shown, the worker downloads all files of the build into a cache, some 470 KB.
-  From then on, the app starts from there and doesn't ask the network. `json` and `woff2` have to be in `globPatterns`,
-  or the names and the font are missing offline.
+- **At the first visit**, once the app is shown, the worker downloads all files of the build into a cache, some 510 KB.
+  From then on, the app starts from there and doesn't ask the network. `json`, `woff2` and `txt` have to be in
+  `globPatterns`, or the names, the font and the licenses are missing offline.
 - `start_url` and `scope` are `.`, and the worker only serves what is under `/xenharmonic-calculator/`. The host is
   shared, so the name of its cache starts with `xenharmonic-calculator`, too.
 - **A new version** is found when the app is opened, and is downloaded in the background. It then takes over all open
@@ -230,6 +230,33 @@ It deletes our cache, but nothing of the other sites on this host, and everythin
 the site has the real worker, an end-to-end test checks that this one can take over. Don't use `selfDestroying` of the
 plugin: it deletes the caches of the whole host, and reloads windows that are in use.
 
+## Licenses of the libraries
+
+Both apps contain `licenses.txt`, with the name, the copyright and the license text of everything of others that they
+ship. `licensesPlugin` in `vite.config.ts` makes it in each build, with `scripts/licenses.ts`, from the installed
+packages. About in the settings has a link to it: see [Toolbar](../ux/toolbar.md#settings).
+
+- **The file is the same in both apps**, and says what only one of them has, because the link in the iPhone app opens
+  the one on the website. It has no dates, versions or paths: each change of it is a new version for all users.
+- **`LIBRARIES` in `scripts/licenses.ts` lists what is shipped.** The build fails if it ships anything that isn't in the
+  list, if something in the list is no longer shipped, or if a library has no license text. What is shipped comes from
+  the build itself:
+
+  | Part | Found in |
+  | ---- | -------- |
+  | Web files of both apps | The modules of the bundle, the source files of its assets, and `@import` of a package in our styles |
+  | Service worker | The source map of `sw.js`, which is deleted afterwards |
+  | Swift part of the iPhone app | `ios/App/CapApp-SPM/Package.swift` and the packages that it needs, at the end of `npm run ios:sync`: only `cap sync` brings it up to date |
+
+- **When a build fails because of a new library**, look at its license first. If it allows what we do, add the library
+  to the list. The text is what `LICENSE` and `NOTICE` in the folder of the package say. If there is no such file,
+  `license` in the list names another one.
+- Build tools add code of their own, which counts, too: Vite, and helpers of Oxc. Each helper is listed on its own,
+  because their licenses differ: the one for Lit's decorators comes from TypeScript, under the Apache License.
+- The npm package of Capacitor for iOS also contains code of Apache Cordova. It isn't in our app, because only a plugin
+  that needs the product `Cordova` brings it in. The check would report it.
+- CI checks only the web build. A library that only the iPhone app ships is checked by `npm run ios:run`.
+
 ## Icons
 
 `npm run icons` draws [`app-icon.svg`](../ux/app-icon.md) with Playwright's Chromium in 180, 192 and 512 px into
@@ -276,7 +303,7 @@ The jobs of `ci.yml` do the same as `npm run check`, in parallel, in about 3 min
 - Every job has `timeout-minutes`, far above its usual time, so that a hanging test fails.
 - **CI doesn't build the iPhone app.** That happens on a Mac, with `npm run ios:run`: during QA, and before the merge of
   any PR that changes `ios/`, `capacitor.config.ts`, `package.json`, `package-lock.json`, `scripts/ios.sh`,
-  `src/app/main.ts`, `src/platform/` or `vite.config.ts`, also if it needs no QA.
+  `scripts/licenses.ts`, `src/app/main.ts`, `src/platform/` or `vite.config.ts`, also if it needs no QA.
 
 ## Testing the iPhone app
 

@@ -102,4 +102,6 @@ The [requirements](docs/requirements.md), the [architecture](docs/architecture/R
   which **doesn't allow commercial use**. Changed: only ratios and names were kept. This also holds for the names in the
   first picture above. See [`data/xen-wiki/`](data/xen-wiki/README.md).
 - **Typeface**: [Archivo](https://fonts.google.com/specimen/Archivo), under the SIL Open Font License 1.1.
-- **Built with** [Lit](https://lit.dev/) and, for the iPhone, [Capacitor](https://capacitorjs.com/).
+- **Built with** [Lit](https://lit.dev/) and, for the iPhone, [Capacitor](https://capacitorjs.com/). The license
+  texts of all libraries in the app are in
+  [`licenses.txt`](https://calinburloiu.github.io/xenharmonic-calculator/licenses.txt), which is part of every build.
