@@ -199,5 +199,19 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   it from the box in use.
 - To check which notes start, wrap `OscillatorNode.prototype.start` in an init script, and log `this.frequency.value` and
   the start time.
-- In zsh, a variable with several paths isn't split. Pass them as `${(f)"$(find …)"}`.
-- Safari tabs left by earlier runs add a tab bar in landscape, which takes height. Close them first.
+- In zsh, a variable with several words isn't split: a command in a string fails silently, so use an array,
+  `M=(scripts/maestro.sh --udid xc-qa test)` and `"${M[@]}" flow.yaml`. Pass several paths as `${(f)"$(find …)"}`.
+- Safari tabs add a tab bar in landscape, which takes height, and each `simctl openurl` can leave another one. Close all
+  tabs before every measurement.
+- To test an update of the iPhone app over `main`: run `npm run ios:run` in `dist/qa-main`, which `npm run qa -- compare`
+  leaves behind, and then in the repository. A copy in the scratchpad doesn't build ("Conflicting identity"). Write
+  `main`'s state with `defaults write`, let its app save once, and compare `defaults read` before and after.
+- Check the low window, Safari on its side with the keyboard, with text at 120% and 135% too.
+- To see which version of the web app is there after an update, serve a second build whose script adds a visible badge,
+  and correct the script's hash in its `sw.js`.
+- To install the web app from Safari: `≡` in the address bar, Share, then tap "View More" and "Add to Home Screen" by
+  point, because tapping by text closes the sheet. The installed app is `com.apple.webapp` for Maestro. To remove it,
+  press long on an empty spot of the home screen, then the icon's minus, then Delete, and check that no folder with an
+  `Info.plist` is left in the simulator's `data/Library/WebClips`. A question left open by iOS covers every app, until
+  `xc-qa` restarts.
+- If Maestro sees nothing inside the web view after many installations, restart `xc-qa`.

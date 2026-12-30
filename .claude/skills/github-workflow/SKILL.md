@@ -29,6 +29,13 @@ its own, e.g. "Builder, issue 12: PR #34 is open and CI is green."
 
 The Manager gives you your work. Don't claim or change tasks in the shared task list, even if they are unassigned.
 
+## Background commands
+
+- Wait for CI with `gh pr view <number> --json statusCheckRollup,headRefOid`, in a loop with an end.
+- Never write a command that reads "the newest" file of the tasks folder: that can be its own output, which then grows
+  until the disk is full. Name the file of the task you mean.
+- Stop your background commands before you report that you are done.
+
 ## Branches and PRs
 
 - Branch: `<issue number>-<short-slug>`, e.g. `12-chord-ratio`, from an up-to-date `main`.
