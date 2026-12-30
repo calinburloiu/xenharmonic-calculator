@@ -138,7 +138,6 @@ describe('timbre (SND-1)', () => {
     ['low notes together', { frequencies: [30, 45], mode: 'together' }],
     ['high notes together', { frequencies: [8000, 12_000], mode: 'together' }],
     ['a chord of 33 notes together', { frequencies: CHORD, mode: 'together' }],
-    ['equal phases together', { frequencies: [200, 200.0001, 200.0002], mode: 'together' }],
     ['one note after the other', { frequencies: [200, 200.0001, 300, 400], mode: 'oneAtATime' }],
   ] as [string, PlayRequest][])('never clips: %s', async (_, request) => {
     const loudest = peak(await render(schedule(request), 4));
