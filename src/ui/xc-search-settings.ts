@@ -196,8 +196,9 @@ export class XcSearchSettings extends LitElement {
     const { primes, sort } = this.value;
     const tolerance = this.#errorOf('tolerance');
     const maximum = this.#errorOf('maximum');
+    const isWrong = (tolerance ?? maximum) !== undefined;
     return html`
-      <div class=${classMap({ numbers: true, wrong: (tolerance ?? maximum) !== undefined })}>
+      <div class=${classMap({ numbers: true, wrong: isWrong })} ?data-unsaved=${isWrong}>
         <xc-text-field
           label="Tolerance ±¢"
           mode="decimal"

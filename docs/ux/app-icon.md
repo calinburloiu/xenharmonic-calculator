@@ -73,4 +73,5 @@ All are `--xc-ground`, so the toolbar and what the system draws around it look l
   `theme-color`. Set it in the stylesheet, not from a script, so that a dark page doesn't start white.
 - **The iOS launch screen** is this colour and nothing else: no logo, name or spinner. How: see
   [iOS project](../architecture/platform.md#ios-project).
-- Starting the app cold must not flash white or change colour, in either theme.
+- Starting the app cold must not flash white or change colour, in either theme. The exception is the web version installed
+  on an iPhone, where iOS shows black for a moment without a start picture for each screen size.

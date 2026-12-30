@@ -24,7 +24,12 @@ import { WebClipboard } from '../platform/web-clipboard.ts';
 import { loadNames } from './load-names.ts';
 import { saveChanges } from './save-changes.ts';
 import { Store } from './store.ts';
+import { newVersion, reloadWhenHidden } from './update.ts';
 import './xc-app.ts';
+
+// Only the web build has a service worker. This starts first, so that no new version is missed
+const workers = import.meta.env.MODE === 'production' ? navigator.serviceWorker : undefined;
+const updating = workers && newVersion(workers);
 
 const loadingNames = loadNames(namesUrl);
 // Known at build time, so the web build has no code of Capacitor
@@ -40,3 +45,9 @@ const app = document.createElement('xc-app');
 app.store = store;
 app.services = { clipboard: new WebClipboard(), player: new WebAudioPlayer(), names };
 document.body.append(app);
+
+// Last, so that its download doesn't slow down the first visit
+workers?.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
+  // Refused, for example in a private window: the app works online
+});
+void updating?.then(() => reloadWhenHidden(app, store, statePort, () => location.reload()));

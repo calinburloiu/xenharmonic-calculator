@@ -3,7 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // If a new version takes over while this page loads, the files of this one are gone: reload, but only once for each
+      // file. Without a worker, as in the iPhone app, this can't happen. See docs/architecture/tooling.md#pwa
+      addEventListener(
+        'error',
+        ({ target }) => {
+          const file = String(target.src || target.href);
+          const isOurs = file.startsWith(new URL('assets/', location.href).href);
+          const hasStarted = document.querySelector('xc-app') !== null;
+          const key = `xenharmonic-calculator/reloaded/${file}`;
+          // Where storage is refused, this throws, so the page doesn't reload
+          if (isOurs && !hasStarted && navigator.serviceWorker?.controller && !sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, 'true');
+            location.reload();
+          }
+        },
+        true,
+      );
+    </script>
     <title>Xenharmonic Calculator</title>
+    <meta
+      name="description"
+      content="A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords."
+    />
+    <meta name="apple-mobile-web-app-title" content="Xen Calc" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#DDE9E3" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F2520" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/app/page.css" />
   </head>
   <body>

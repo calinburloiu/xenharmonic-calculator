@@ -37,19 +37,21 @@ data/xen-wiki/        source data and the generated interval-names.json (CC BY-N
 dev/                  component page, for development only
 docs/
 ios/                  Xcode project created by Capacitor, committed
-public/               icons
-scripts/              Node scripts in TypeScript, run directly with `node`: names, icons; shell scripts for the iPhone app
+public/               icons, and a part of the service worker
+scripts/              Node scripts in TypeScript, run directly with `node`: names, icons; shell scripts for the iPhone app;
+                      pass-through-worker.js, which can take the place of the service worker
 src/
   core/               ratio.ts, interval-size.ts, ... with *.test.ts next to each file
     state/            app-state.ts, parse-state.ts
   platform/           ports.ts, local-storage-state.ts, web-clipboard.ts, web-audio-player.ts, ...
   ui/                 one file per component, xc-ratio.ts, with *.browser.test.ts; tokens.css, styles.ts, tabs.ts
-  app/                main.ts, page.css, xc-app.ts, store.ts, save-changes.ts, load-names.ts, navigation.ts, ...
+  app/                main.ts, page.css, xc-app.ts, store.ts, save-changes.ts, navigation.ts, update.ts, ...
 tests/
   e2e/                Playwright, against the built web app
   ios/                Maestro flows, against the app in a simulator
   qa/                 tools for QA: comparison with `main`, helpers for tests that a QA agent writes
-  support/            fake services, shared by component tests and the component page; test helpers
+  support/            fake services, shared by component tests and the component page; test helpers; site.ts, a server
+                      for the tests of the service worker
 index.html
 capacitor.config.ts
 ```

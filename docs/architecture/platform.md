@@ -83,22 +83,10 @@ A plain `<a href="https://…" target="_blank" rel="noreferrer">`. Capacitor ope
 - `ios/` is committed. The web files, the generated configuration and `ios/App/CapApp-SPM/symlinks` are ignored, so a
   fresh clone needs `npm run ios:sync` before Xcode can build.
 - The label under the icon is `CFBundleDisplayName` in `Info.plist`: see [App icon](../ux/app-icon.md#names).
-- **No flash at the start.** As generated, a cold start shows about half a second of white, or black in the dark theme,
-  before the page. Add a colour `Ground` with a dark variant to the asset catalog. In `Info.plist`, replace
-  `UILaunchStoryboardName` by `UILaunchScreen` with `UIColorName` `Ground`, and delete the storyboard and its picture.
-  For the web view, change `CapacitorView.swift` to create this subclass; Capacitor's own `backgroundColor` has no dark
-  variant:
-
-  ```swift
-  final class GroundViewController: CAPBridgeViewController {
-      override func capacitorDidLoad() {
-          webView?.backgroundColor = UIColor(named: "Ground")
-          webView?.scrollView.backgroundColor = UIColor(named: "Ground")
-      }
-  }
-  ```
-
-- This is the only native code of our own. If more becomes necessary, the smallest addition to the generated project
+- **No flash at the start.** The asset catalog has the colour `Ground`, with a dark variant. It is the whole launch screen
+  (`UILaunchScreen` in `Info.plist`, instead of a storyboard), and `GroundViewController` in `CapacitorView.swift` gives
+  it to the web view until the page is drawn. Capacitor's own `backgroundColor` has no dark variant.
+- That class is the only native code of our own. If more becomes necessary, the smallest addition to the generated project
   wins over a new plugin.
 - The orientation isn't locked (WCAG 1.3.4): keep the generated `UISupportedInterfaceOrientations`.
 - The web view fills the screen, including the safe areas: `viewport-fit=cover` in `index.html`, and

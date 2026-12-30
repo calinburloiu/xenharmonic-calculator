@@ -10,7 +10,7 @@ Checked together on 2026-12-28. Node 24 (Capacitor 9 requires it); npm with a co
 | `vite`, `vitest`, `@vitest/browser-playwright` | 8.4, 5.1, 5.1 | |
 | `lit`, `@lit/context` | 3.3, 1.1 | |
 | `@playwright/test`, `@axe-core/playwright` | 1.66, 4.14 | |
-| `vite-plugin-pwa` | 2.0 | `npm audit` reports a moderate denial of service in its build-time dependency `minimatch`. It isn't shipped |
+| `vite-plugin-pwa` | 2.0 | `npm audit` reports moderate problems in its build-time dependencies `glob` and `minimatch`. They aren't shipped |
 | `@types/node` | 24 | For `scripts/` and the configuration files |
 | `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-lit`, `eslint-plugin-wc`, `eslint-plugin-license-header` | 10.17, 10.0, 8.77, 2.4, 3.1, 0.9 | |
 | `prettier` | 3.10 | 120 columns, single quotes. Markdown is excluded, because Prettier would pad the tables; so are `data/`, `docs/`, and `ios/`, which Capacitor and Xcode generate |
@@ -162,14 +162,73 @@ exist in Safari 16.4.
 
 ## PWA
 
-`vite-plugin-pwa` with `generateSW`, `registerType: 'autoUpdate'` and `scope` and `start_url` set to `.`. The other
-values of the manifest are in [App icon](../ux/app-icon.md#manifest). The precache includes
-`js, css, html, woff2, json, svg, png`; without `json` and `woff2` the app would be broken offline. The plugin is
-disabled in native mode, where `virtual:pwa-register` does nothing.
+`vite-plugin-pwa` generates the manifest, whose values are in [App icon](../ux/app-icon.md#manifest), and with Workbox
+the service worker `sw.js`. Both are configured in `vite.config.ts`. The native build has neither.
 
-A new version installs in the background, usually seconds after the app opens. By default the plugin then reloads the
-page, which would close the keyboard, stop the sound and drop what isn't in the state. So pass `onNeedReload` to
-`registerSW`, and there reload only when the page is hidden: at once if it is, otherwise at the next `visibilitychange`.
+- **At the first visit**, once the app is shown, the worker downloads all files of the build into a cache, some 470 KB.
+  From then on, the app starts from there and doesn't ask the network. `json` and `woff2` have to be in `globPatterns`,
+  or the names and the font are missing offline.
+- `start_url` and `scope` are `.`, and the worker only serves what is under `/xenharmonic-calculator/`. The host is
+  shared, so the name of its cache starts with `xenharmonic-calculator`, too.
+- **A new version** is found when the app is opened, and is downloaded in the background. It then takes over all open
+  windows, but these keep running the old code. `src/app/update.ts` reloads each one only while it is hidden, because a
+  reload closes the keyboard and stops the sound. It doesn't reload if something would be lost:
+  - a sheet is open, or a component has an element with `data-unsaved`, such as Undo in Chord. **Set `data-unsaved`
+    in every component that keeps something the user typed and that isn't in the state.**
+  - what is stored isn't what the window shows, because storage is refused or because another window has saved since.
+
+  Such a window gets the new version with its next launch or reload.
+- It listens to the browser's own `controllerchange` and not to `registerSW` of the plugin, which needs another library,
+  and hears of a new version only after the page has registered the worker.
+- **A version is installed as a whole or not at all.** If a file is missing, breaks off, or isn't the one of this build,
+  the old version goes on, and the next visit tries again. GitHub Pages lets browsers and its own servers keep files for
+  10 minutes. Browsers ask for `sw.js` itself every time, but the page that comes with it may still be the old one, whose
+  script no longer exists. So the worker has a hash of every file (`integrity`), except of `manifest.webmanifest`, which
+  the plugin adds later. An old one can stay until the manifest changes again: at worst an old name or icon.
+- **A page that loads while a new version takes over** has the old `index.html`, but its script is gone. An inline script
+  in `index.html` then reloads it:
+  - It reacts only to files in `assets/`, and only until the app has started. So neither what a browser extension adds,
+    nor anything that fails while the app is in use, reloads the page.
+  - It reloads at most once for each file: a mark with the file's address stays in `sessionStorage` until the tab is
+    closed, so there can't be a loop. The next version has files with other names, so a later takeover in the same tab
+    is no problem.
+  - Without a worker, as in the iPhone app, or where storage is refused, it doesn't reload.
+  - A content security policy, if the site ever gets one, has to allow this script by its hash.
+- `public/sw-cache-errors.js` is a part of the worker. Without it, Firefox installs a version whose download broke off.
+- `tests/e2e/offline.spec.ts` tests all this with the site as it was built, on a server that can deploy, fail and go away
+  (`tests/support/site.ts`). To try it by hand, also in the simulator's Safari: `npm run build`, then
+  `node tests/support/site.ts 4185`. To deploy a new version, stop it, and start it again with a name for the version at
+  the end. The page then has that name in `data-version` of `<html>`. Without the server, the app is offline.
+- **`vite preview` serves another `sw.js`**, `scripts/pass-through-worker.js`, which does nothing. Otherwise a browser that
+  keeps its data, such as Safari in the simulator, would show an old build at first. So `npm run e2e` and `npm run qa`
+  always test the files on disk. The dev server has no worker at all.
+
+### If a bad version is deployed
+
+Browsers look for a new `sw.js` whenever the app is opened, also if its page doesn't work anymore. So usually it is
+enough to fix the bug, or to revert the commit, and to deploy. Users get it with the second launch after that. Two
+things to mind:
+
+- **Don't go back to an older version of the [stored data](ui.md#stored-data)**: old code ignores newer data, and then
+  saves over it. Keep `parse-state.ts` as it is when you revert.
+- **Never delete or rename `sw.js`.** Without it, browsers keep the worker that they have, and the old app with it.
+
+If the worker itself is wrong, or the site shouldn't have one anymore, deploy the one that does nothing in its place:
+
+1. In `package.json`, change `build`:
+
+   ```json
+   "build": "vite build && cp scripts/pass-through-worker.js dist/web/sw.js"
+   ```
+
+2. Run `npm run build`, then `npm run e2e -- offline.spec.ts`. The tests that need the real worker are skipped, and
+   nothing fails.
+3. Open a PR and merge it. No test has to change for CI to deploy it.
+4. Once the real worker is repaired, restore `build`. The tests then run again by themselves.
+
+It deletes our cache, but nothing of the other sites on this host, and everything comes from the network again. While
+the site has the real worker, an end-to-end test checks that this one can take over. Don't use `selfDestroying` of the
+plugin: it deletes the caches of the whole host, and reloads windows that are in use.
 
 ## Icons
 

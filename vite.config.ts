@@ -1,12 +1,91 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import type { Plugin } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
+import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
 
+const BASE = '/xenharmonic-calculator/';
+
+/** See docs/ux/app-icon.md#manifest. */
+const MANIFEST: VitePWAOptions['manifest'] = {
+  name: 'Xenharmonic Calculator',
+  short_name: 'Xen Calc',
+  description: 'A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords.',
+  lang: 'en',
+  start_url: '.',
+  scope: '.',
+  display: 'standalone',
+  theme_color: '#DDE9E3',
+  background_color: '#DDE9E3',
+  icons: [
+    { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+};
+
+/** See docs/architecture/tooling.md#pwa. */
+const SERVICE_WORKER: VitePWAOptions['workbox'] = {
+  cacheId: 'xenharmonic-calculator', // all sites of calinburloiu.github.io share their caches
+  // A new version doesn't wait until all windows are closed. When they reload is up to src/app/update.ts
+  skipWaiting: true,
+  clientsClaim: true,
+  importScripts: ['sw-cache-errors.js'],
+  globPatterns: ['**/*.{js,css,html,woff2,json,svg,png}'],
+  globIgnores: ['sw*.js'], // the worker itself
+  navigateFallback: null, // the app has only one address
+  inlineWorkboxRuntime: true,
+  manifestTransforms: [
+    // So a version is installed only if every file is the one of this build, and not one that some server still had.
+    // Only the manifest gets no hash: the plugin adds it later
+    (entries) => ({
+      manifest: entries.map((entry) => ({ ...entry, integrity: integrityOf(join(builtInto, entry.url)) })),
+    }),
+  ],
+};
+
+const integrityOf = (path: string): string =>
+  `sha256-${createHash('sha256').update(readFileSync(path)).digest('base64')}`;
+
+/** Not `build.outDir` below, because `--outDir` can replace it. */
+let builtInto: string;
+const outDirPlugin: Plugin = {
+  name: 'out-dir',
+  configResolved({ root, build }) {
+    builtInto = resolve(root, build.outDir);
+  },
+};
+
+/** Browsers keep a service worker, so the next build on the same port would first show this one. */
+const previewWithoutWorker: Plugin = {
+  name: 'preview-without-worker',
+  configurePreviewServer(server) {
+    server.middlewares.use(`${BASE}sw.js`, (_, response) => {
+      response.setHeader('Content-Type', 'text/javascript');
+      response.end(readFileSync(join(import.meta.dirname, 'scripts/pass-through-worker.js')));
+    });
+  },
+};
+
 export default defineConfig(({ mode }) => ({
-  base: mode === 'native' ? './' : '/xenharmonic-calculator/',
+  base: mode === 'native' ? './' : BASE,
   build: {
     outDir: mode === 'native' ? 'dist/native' : 'dist/web',
     target: 'baseline-widely-available',
   },
+  plugins: [
+    outDirPlugin,
+    previewWithoutWorker,
+    VitePWA({
+      disable: mode === 'native', // a web view doesn't support workers for local files
+      injectRegister: null, // src/app/main.ts does it
+      includeManifestIcons: false, // they are in `globPatterns`
+      manifest: MANIFEST,
+      workbox: SERVICE_WORKER,
+    }),
+  ],
   test: {
     projects: [
       {
