@@ -23,6 +23,7 @@ import './xc-stepper-field.ts';
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   document.body.replaceChildren();
 });
 
@@ -374,6 +375,123 @@ describe('the steppers of xc-stepper-field (RAT-3)', () => {
       await vi.advanceTimersByTimeAsync(5000);
 
       expect(values).toEqual([]);
+    });
+
+    // iOS doesn't report the end of a touch near its selection handles, only the click of a short one
+    it.each<[string, () => void]>([
+      ['its click', () => increase().dispatchEvent(new MouseEvent('click', { detail: 1 }))],
+      ['a touch elsewhere', () => point('pointerdown', document.body, { pointerId: 2 })],
+      ['the window losing the focus', () => window.dispatchEvent(new Event('blur'))],
+    ])('stop on %s, if the end of the touch is lost', async (_, end) => {
+      const { values } = await show({ value: '5' });
+      point('pointerdown', increase());
+      await vi.advanceTimersByTimeAsync(500);
+
+      end();
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(values).toEqual(['6', '7']);
+    });
+
+    it('add 1 for a tap whose end is lost', async () => {
+      const { values } = await show({ value: '5' });
+
+      point('pointerdown', increase());
+      increase().dispatchEvent(new MouseEvent('click', { detail: 1 }));
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(values).toEqual(['6']);
+    });
+
+    it('stop when the app is hidden', async () => {
+      const { values } = await show({ value: '5' });
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      point('pointerdown', increase());
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(values).toEqual([]);
+    });
+
+    it('stop when the on-screen keyboard opens or closes', async () => {
+      const { field, values, openKeyboard, closeKeyboard } = await show({ value: '5' });
+
+      for (const change of [openKeyboard, closeKeyboard]) {
+        point('pointerdown', increase());
+        change();
+        await field.updateComplete;
+        await vi.advanceTimersByTimeAsync(5000);
+      }
+
+      expect(values).toEqual([]);
+    });
+
+    describe('by a finger while a box has the focus', () => {
+      const touch = (type: string, stepper: Element, init: PointerEventInit = {}) => {
+        const { x, y, width, height } = stepper.getBoundingClientRect();
+        point(type, stepper, { pointerType: 'touch', clientX: x + width / 2, clientY: y + height / 2, ...init });
+      };
+
+      it('step only once near its number, because the end of the touch can be lost', async () => {
+        const { values } = await show({ value: '5' }, 114);
+        input().focus();
+
+        touch('pointerdown', increase());
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(values).toEqual(['6']);
+
+        touch('pointerdown', increase()); // the number isn't selected any more, but iOS still takes the touch
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(values).toEqual(['6', '7']);
+      });
+
+      it('step only once beside a number that fills its box', async () => {
+        const { values } = await show({ value: '8'.repeat(16) }, 390);
+        input().focus();
+
+        touch('pointerdown', increase());
+        await vi.advanceTimersByTimeAsync(5000);
+
+        expect(values).toHaveLength(1);
+      });
+
+      it('step only once near the number of another field', async () => {
+        const { parent, values } = await show({ value: '5' }, 114);
+        const other = Object.assign(document.createElement('xc-stepper-field'), { label: 'Other', value: '7' });
+        parent.prepend(other);
+        await other.updateComplete;
+        other.focus();
+
+        touch('pointerdown', increase());
+        await vi.advanceTimersByTimeAsync(5000);
+
+        expect(values).toEqual(['6']);
+      });
+
+      it.each<[string, number, PointerEventInit]>([
+        ['far from its number', 390, {}],
+        ['near it with the mouse', 114, { pointerType: 'mouse' }],
+      ])('repeat %s', async (_, width, init) => {
+        const { values } = await show({ value: '5' }, width);
+        input().focus();
+
+        touch('pointerdown', increase(), init);
+        await vi.advanceTimersByTimeAsync(500);
+
+        expect(values).toEqual(['6', '7']);
+      });
+
+      it('repeat once the focus has left the box', async () => {
+        const { values } = await show({ value: '5' }, 114);
+        input().focus();
+        input().blur();
+
+        touch('pointerdown', increase());
+        await vi.advanceTimersByTimeAsync(500);
+
+        expect(values).toEqual(['6', '7']);
+      });
     });
 
     it('do nothing with the other buttons of the mouse', async () => {

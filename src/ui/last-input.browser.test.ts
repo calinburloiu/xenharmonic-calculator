@@ -105,6 +105,20 @@ describe('pressEnd', () => {
     expect(onEnd).toHaveBeenCalledOnce();
   });
 
+  it('comes after the click of a tap whose release is never reported, as near the selection handles of iOS', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    input('pointerdown');
+    const onEnd = vi.fn();
+    void pressEnd().then(onEnd);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    input('click');
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
   it('also waits for the next press, if that begins before the wait is over', async () => {
     vi.useFakeTimers();
     onTestFinished(() => void vi.useRealTimers());

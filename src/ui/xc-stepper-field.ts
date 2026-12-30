@@ -22,6 +22,7 @@ import { live } from 'lit/directives/live.js';
 import { changeSign, stepInteger } from '../core/input.ts';
 import { keyboardContext } from './contexts.ts';
 import { emit } from './emit.ts';
+import { mayLoseEnd } from './lost-touch.ts';
 import { SelectOnFocus } from './select-on-focus.ts';
 import { showBox, showNewError } from './show-box.ts';
 import { baseStyles, numberBoxStyles, VERY_LOW } from './styles.ts';
@@ -250,21 +251,30 @@ export class XcStepperField extends LitElement {
       button.releasePointerCapture(event.pointerId);
     }
     this.#holdPointer = event.pointerId;
-    this.#waitForStep(by, 0);
+    window.addEventListener('pointerdown', this.#stopHold, { capture: true });
+    window.addEventListener('blur', this.#stopHold);
+    document.addEventListener('visibilitychange', this.#stopHold);
+    this.#waitForStep(by, 0, !mayLoseEnd(event));
   };
 
-  #waitForStep(by: Direction, steps: number): void {
+  #waitForStep(by: Direction, steps: number, repeats: boolean): void {
     this.#holdTimer = setTimeout(() => {
       if (this.#step(by)) {
         this.#hasSteppedWhileHeld = true;
-        this.#waitForStep(by, steps + 1);
+        if (repeats) {
+          this.#waitForStep(by, steps + 1, repeats);
+        }
       }
     }, holdDelay(steps));
   }
 
-  #stopHold(): void {
+  /** Not only when the finger is lifted: the page may never hear of that. */
+  readonly #stopHold = (): void => {
     clearTimeout(this.#holdTimer);
-  }
+    window.removeEventListener('pointerdown', this.#stopHold, { capture: true });
+    window.removeEventListener('blur', this.#stopHold);
+    document.removeEventListener('visibilitychange', this.#stopHold);
+  };
 
   /** Another finger, which was on a stepper before, doesn't stop the hold. */
   readonly #onPointerEnd = (event: PointerEvent): void => {
@@ -275,6 +285,7 @@ export class XcStepperField extends LitElement {
 
   /** A tap steps when it ends, so that scrolling with a finger on a stepper changes nothing. */
   readonly #onStepperClick = (event: MouseEvent, by: Direction): void => {
+    this.#stopHold();
     const isKey = event.detail === 0;
     if (isKey || !this.#hasSteppedWhileHeld) {
       this.#step(by);
@@ -306,8 +317,11 @@ export class XcStepperField extends LitElement {
     showBox(this._input);
   };
 
-  override willUpdate(changed: PropertyValues<this>): void {
+  override willUpdate(changed: PropertyValues): void {
     this.#isErrorNew = this.hasUpdated && changed.has('error') && changed.get('error') === undefined;
+    if (changed.has('_isKeyboardOpen')) {
+      this.#stopHold();
+    }
   }
 
   /** A new error may come outside of what is visible. One that the field has from the start changes nothing. */
