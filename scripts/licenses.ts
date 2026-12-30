@@ -14,7 +14,7 @@
  *    limitations under the License.
  */
 
-// Makes licenses.html while the app is built. See docs/architecture/tooling.md#licenses-of-the-libraries
+// The license texts of what the app ships, collected while it is built. See docs/architecture/tooling.md#licenses-of-the-libraries
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -29,6 +29,12 @@ export interface Library {
   readonly parts?: readonly Part[];
   /** Only if the text isn't simply what the folder of the package has. `file` is a path in `node_modules`. */
   readonly license?: { readonly file: string; readonly until?: string; readonly note?: string };
+}
+
+/** One license text, and all libraries that have it. */
+export interface LicenseText {
+  readonly libraries: readonly string[];
+  readonly text: string;
 }
 
 /** Everything of others that the web app or the iPhone app ships. A build fails if it ships anything else. */
@@ -61,108 +67,6 @@ export const LIBRARIES: readonly Library[] = [
   },
 ];
 
-const TITLE = 'Licenses of the libraries in Xenharmonic Calculator';
-
-/** The colors are those of src/ui/tokens.css. The page has no script and needs no other file. */
-const HEAD = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${TITLE}</title>
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#DDE9E3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F2520">
-<style>
-  :root {
-    --ground: #dde9e3;
-    --ink: #10302a;
-    --accent: #0a5b49;
-    color-scheme: light dark;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --ground: #0f2520;
-      --ink: #e6f2ed;
-      --accent: #86d9bc;
-    }
-  }
-  /* iOS only: 1rem follows the text size set in the system */
-  @supports (-webkit-touch-callout: none) {
-    html {
-      font: -apple-system-body;
-    }
-  }
-  body {
-    margin: 0;
-    background: var(--ground);
-    color: var(--ink);
-    font-family: system-ui, sans-serif;
-    line-height: 1.4;
-  }
-  nav,
-  main {
-    --side: calc((100% - 45rem) / 2); /* the text is at most 45rem wide */
-    padding: 0 max(16px, env(safe-area-inset-right), var(--side)) 0 max(16px, env(safe-area-inset-left), var(--side));
-  }
-  main {
-    padding-top: 16px;
-    padding-bottom: max(24px, env(safe-area-inset-bottom));
-  }
-  /* In a browser, the page has a tab of its own. The installed app shows it in place of itself, without a way back */
-  nav {
-    display: none;
-  }
-  @media (display-mode: standalone) {
-    nav {
-      display: block;
-      position: sticky;
-      top: 0;
-      padding-top: env(safe-area-inset-top);
-      background: var(--ground);
-    }
-  }
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin: 0 -8px; /* room for the focus ring */
-    padding: 0 8px;
-    color: var(--accent);
-    font-weight: 600;
-  }
-  a:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: -3px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 1.25rem;
-  }
-  h2 {
-    margin: 32px 0 8px;
-    font-size: 1rem;
-  }
-  h1,
-  h2,
-  pre {
-    overflow-wrap: anywhere;
-  }
-  pre {
-    margin: 0;
-    font: inherit;
-    font-size: 0.8125rem;
-    white-space: pre-wrap;
-  }
-</style>
-</head>
-<body>
-<nav><a href="./">Back to the calculator</a></nav>
-<main>
-<h1>${TITLE}</h1>
-<p>The web app and the iPhone app contain code and a font of others, under the licenses below.</p>
-`;
 const EVERYWHERE: readonly Part[] = ['web', 'native'];
 const WHERE: Readonly<Record<Part, string>> = {
   web: 'the web app',
@@ -219,7 +123,7 @@ export function checkLibraries(part: Part, shipped: ReadonlySet<string>, librari
   const listed = new Set(libraries.filter(({ parts = EVERYWHERE }) => parts.includes(part)).map(({ name }) => name));
   const problems = [
     ['ships', 'without their licenses', [...shipped].filter((name) => !listed.has(name))],
-    ["doesn't ship", 'but licenses.html says so', [...listed].filter((name) => !shipped.has(name))],
+    ["doesn't ship", 'but the list says so', [...listed].filter((name) => !shipped.has(name))],
   ] as const;
   const messages = problems
     .filter(([, , names]) => names.length > 0)
@@ -229,39 +133,29 @@ export function checkLibraries(part: Part, shipped: ReadonlySet<string>, librari
   }
 }
 
-/** The content of licenses.html. Throws if a library has no text. */
-export function licensesPage(libraries: readonly Library[], modules: string): string {
+/** What the app has to show for its libraries. Throws if one has no text. */
+export function licenseTexts(
+  app: Exclude<Part, 'swift'>,
+  libraries: readonly Library[],
+  modules: string,
+): readonly LicenseText[] {
+  const parts: readonly Part[] = app === 'native' ? ['native', 'swift'] : ['web'];
   const namesOf = new Map<string, string[]>();
   const missing: string[] = [];
-  for (const library of libraries) {
+  for (const library of libraries.filter(({ parts: own = EVERYWHERE }) => own.some((part) => parts.includes(part)))) {
     const text = textOf(library, modules);
     if (text === undefined) {
       missing.push(library.name);
       continue;
     }
     const names = namesOf.get(text) ?? [];
-    names.push(library.name + whereOnly(library));
+    names.push(library.name);
     namesOf.set(text, names);
   }
   if (missing.length > 0) {
     throw new Error(`Licenses: No license text for ${missing.join(', ')}.\n${HOW_TO_FIX}`);
   }
-  const sections = [...namesOf].map(
-    ([text, names]) => `<h2>${escaped(names.join(', '))}</h2>\n<pre>${escaped(text)}</pre>\n`,
-  );
-  return `${HEAD}${sections.join('')}</main>\n</body>\n</html>\n`;
-}
-
-/** For the content of an element, not for an attribute. */
-function escaped(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-}
-
-function whereOnly({ parts = EVERYWHERE }: Library): string {
-  if (!parts.includes('web')) {
-    return ' (only in the iPhone app)';
-  }
-  return parts.length === 1 ? ' (only in the web app)' : '';
+  return [...namesOf].map(([text, names]) => ({ libraries: names, text }));
 }
 
 function textOf({ name, license }: Library, modules: string): string | undefined {

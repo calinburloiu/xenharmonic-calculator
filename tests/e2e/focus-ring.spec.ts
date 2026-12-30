@@ -20,18 +20,23 @@ import { expect, storeState, test } from './fixtures.ts';
 const recentEdos = [5, 7, 12, 19, 22, 24, 31, 41, 53, 72];
 const ratios = [17, 18, 19, 20, 21, 22, 24, 26, 28].map((n) => ({ numerator: `${n}`, denominator: '16' }));
 
-/** The scrolling areas, the tab and the button that lead there, and a control in the area to start from. */
-const AREAS: readonly (readonly [name: string, hash: string, opener: string | undefined, last: string])[] = [
-  ['From Ratio', '#/from', undefined, 'xc-from-tab .find'],
-  ['To Ratio', '#/to', undefined, 'xc-to-tab li:last-child xc-size-button button'],
-  ['an open candidate', '#/to', '5/4, error −13.7 cents', 'xc-candidate-details [aria-haspopup]'],
-  ['Operations', '#/operations', undefined, 'xc-result-ratio .menu'],
-  ['Chord', '#/chord', undefined, 'xc-chord-tab li:last-child xc-size-button button'],
-  ['an open ratio of a chord', '#/chord', '28/16', 'xc-chord-tab li:last-child xc-ratio .menu'],
-  ['the ratio menu', '#/from', 'Ratio menu', 'xc-ratio-sheet .targets button:last-child'],
-  ['the unit sheet', '#/from', 'Interval size unit: cents', 'xc-unit-sheet li:last-child button'],
-  ['the settings', '#/from', 'Settings', 'xc-settings-sheet .external'],
+/** The scrolling areas, the tab and the buttons that lead there, and a control in the area to start from. */
+const AREAS: readonly (readonly [name: string, hash: string, openers: readonly string[], last: string])[] = [
+  ['From Ratio', '#/from', [], 'xc-from-tab .find'],
+  ['To Ratio', '#/to', [], 'xc-to-tab li:last-child xc-size-button button'],
+  ['an open candidate', '#/to', ['5/4, error −13.7 cents'], 'xc-candidate-details [aria-haspopup]'],
+  ['Operations', '#/operations', [], 'xc-result-ratio .menu'],
+  ['Chord', '#/chord', [], 'xc-chord-tab li:last-child xc-size-button button'],
+  ['an open ratio of a chord', '#/chord', ['28/16'], 'xc-chord-tab li:last-child xc-ratio .menu'],
+  ['the ratio menu', '#/from', ['Ratio menu'], 'xc-ratio-sheet .targets button:last-child'],
+  ['the unit sheet', '#/from', ['Interval size unit: Cents'], 'xc-unit-sheet li:last-child button'],
+  ['the menu', '#/from', ['Menu'], 'xc-menu-sheet li:last-child button'],
+  ['the settings', '#/from', ['Menu', 'Settings'], 'xc-settings-sheet section:last-child input:checked'],
+  ['the licenses', '#/from', ['Menu', 'Credits and licenses'], 'xc-licenses-sheet [role=region]'],
 ];
+
+/** It is taller than its area, so the upper and the lower side of its ring can't always be visible. */
+const TALL = 'SECTION License texts';
 
 interface Focused {
   readonly name: string;
@@ -96,7 +101,7 @@ for (const [width, height] of [
   [844, 390],
   [1280, 800],
 ] as const) {
-  for (const [area, hash, opener, last] of AREAS) {
+  for (const [area, hash, openers, last] of AREAS) {
     test(`${width}×${height}, larger text: the whole focus ring is visible in ${area} (GEN-1)`, async ({
       page,
       press,
@@ -104,8 +109,8 @@ for (const [width, height] of [
     }) => {
       const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
       await open(page, width, height, hash);
-      if (opener !== undefined) {
-        await press(page.getByRole('button', { name: opener }).first());
+      for (const name of openers) {
+        await press(page.getByRole('button', { name, exact: true }).first());
       }
       const wrong: Record<string, unknown> = {};
       const names = new Set<string>();
@@ -118,8 +123,9 @@ for (const [width, height] of [
             return;
           }
           names.add(name);
-          if (Object.keys(cutOff).length > 0) {
-            wrong[`${key}, ${name}`] = cutOff;
+          const sides = Object.entries(cutOff).filter(([side]) => name !== TALL || side === 'left' || side === 'right');
+          if (sides.length > 0) {
+            wrong[`${key}, ${name}`] = Object.fromEntries(sides);
           }
         }
       };

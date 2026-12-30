@@ -75,7 +75,7 @@ export class XcTabBar extends LitElement {
         a {
           min-height: var(--xc-touch);
           padding: 0 14px;
-          font-size: var(--xc-text-m);
+          font-size: min(var(--xc-text-m), 2.4cqi); /* so that the last button of the toolbar stays visible */
         }
 
         a:focus-visible {

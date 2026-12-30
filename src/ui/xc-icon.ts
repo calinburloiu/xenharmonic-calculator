@@ -28,6 +28,7 @@ export type IconName =
   | 'close'
   | 'copy'
   | 'external'
+  | 'main-menu'
   | 'menu'
   | 'minus'
   | 'plus'
@@ -75,6 +76,7 @@ const ICONS: Record<Exclude<IconName, TabId | SolidIconName>, SVGTemplateResult>
     <rect x="9" y="9" width="11" height="11" rx="2" />
     <path d="M5 15V6a2 2 0 0 1 2-2h8" />`,
   external: svg`<path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-8 8" />`,
+  'main-menu': svg`<path d="M4 6.5h16M4 12h16M4 17.5h16" />`,
   menu: svg`<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.4" />`,
   minus: svg`<path d="M5 12h14" />`,
   plus: svg`<path d="M5 12h14M12 5v14" />`,

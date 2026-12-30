@@ -185,6 +185,39 @@ describe('a sheet', () => {
     expect(onTabChange).not.toHaveBeenCalled();
   });
 
+  it('gives its history entry to the sheet that takes its place, and Back closes that one', () => {
+    const { navigation, sheet, back } = openSheet();
+    const pushState = vi.spyOn(history, 'pushState');
+    pushState.mockClear();
+    const next = { close: vi.fn(() => navigation.sheetClosed()) };
+
+    navigation.replaceSheet(() => navigation.sheetOpened(next));
+
+    expect(sheet.close).toHaveBeenCalledTimes(1);
+    expect(pushState).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
+
+    goBack();
+
+    expect(next.close).toHaveBeenCalledTimes(1);
+    expect(sheet.close).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('leaves no entry when it has replaced another one, and the next one has its own', () => {
+    const { navigation, back } = openSheet();
+    const next = { close: vi.fn(() => navigation.sheetClosed()) };
+    navigation.replaceSheet(() => navigation.sheetOpened(next));
+
+    next.close();
+
+    expect(back).toHaveBeenCalledTimes(1);
+    const pushState = vi.spyOn(history, 'pushState');
+    pushState.mockClear();
+    navigation.sheetOpened(next);
+    expect(pushState).toHaveBeenCalledTimes(1);
+  });
+
   it('is only closed when a ratio is sent to its own tab', () => {
     const { store, navigation, sheet, back } = openSheet();
 

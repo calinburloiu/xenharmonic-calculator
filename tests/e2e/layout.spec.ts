@@ -14,7 +14,8 @@
  *    limitations under the License.
  */
 
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect, fontsLoaded, storeState, test } from './fixtures.ts';
 
 const TABS = ['From Ratio', 'To Ratio', 'Operations', 'Chord'];
 
@@ -88,6 +89,8 @@ test.describe('the layout holds (PLT-5)', () => {
       [640, 360, 48, false],
       [844, 390, 48, false],
       [840, 1000, 64, false],
+      [999, 800, 64, false],
+      [1000, 800, 64, true],
       [1280, 800, 64, true],
     ] as const) {
       test(`${width}×${height}, text at ${textSize}: tabs at the top`, async ({ page }) => {
@@ -99,11 +102,38 @@ test.describe('the layout holds (PLT-5)', () => {
         expect(main.y).toBeCloseTo(barHeight, 0);
         expect(main.y + main.height).toBeCloseTo(height, 0);
         expect(tabs.y + tabs.height).toBeLessThanOrEqual(main.y);
-        await expect(page.getByText('Xenharmonic Calculator')).toBeVisible({ visible: hasAppName });
+        const appName = page.getByRole('banner').getByText('Xenharmonic Calculator');
+        await expect(appName).toBeVisible({ visible: hasAppName });
       });
     }
   }
 });
+
+for (const [width, height] of [
+  [320, 640],
+  [640, 360],
+  [667, 375],
+  [844, 390],
+  [840, 1000],
+  [960, 800],
+  [1000, 800],
+  [1280, 800],
+] as const) {
+  test(`${width}×${height}, larger text: the menu button is completely visible, with its margin (PLT-5)`, async ({
+    page,
+  }) => {
+    await storeState(page, { settings: { unit: { kind: 'edo', edo: 9999 } } });
+    await open(page, width, height, '135%');
+    await expect(page.getByRole('button', { name: 'Interval size unit: 9999-EDO' })).toBeVisible();
+    await fontsLoaded(page);
+
+    const button = page.getByRole('button', { name: 'Menu', exact: true });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const { x, width: own } = await boxOf(button);
+    expect(own).toBeGreaterThanOrEqual(44);
+    expect(width - x - own).toBeCloseTo(width < 640 ? 8 : 24, 0);
+  });
+}
 
 /** Without the limits, the text would be 27 px and 16.2 px at 320 px, and the names of the tabs wouldn't fit. */
 for (const [width, textSize, headingSize, tabSize] of [
@@ -146,7 +176,7 @@ for (const [width, height] of [
       });
 
       const main = await boxOf(page.getByRole('main'));
-      const end = await boxOf(page.getByText('The end'));
+      const end = await boxOf(page.getByText('The end', { exact: true }));
       expect(end.y).toBeGreaterThanOrEqual(main.y);
       expect(end.y + end.height).toBeLessThanOrEqual(main.y + main.height);
       expect(await boxOf(tabs)).toEqual(before);
@@ -161,7 +191,8 @@ for (const [width, height] of [
       await open(page, width, height, '100%');
 
       const links = TABS.map((name) => page.getByRole('link', { name }));
-      const buttons = ['Interval size unit', 'Settings'].map((name) => page.getByRole('button', { name }));
+      const names = ['Interval size unit: Cents', 'Menu'];
+      const buttons = names.map((name) => page.getByRole('button', { name, exact: true }));
       for (const control of [...links, ...buttons]) {
         await control.focus();
         const ring = await control.evaluate((element) => {

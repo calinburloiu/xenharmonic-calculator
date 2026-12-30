@@ -91,7 +91,7 @@ export class XcToolbar extends LitElement {
         }
       }
 
-      @container app (width >= 960px) {
+      @container app (width >= 1000px) {
         strong {
           display: block;
           margin-right: 16px;
@@ -126,7 +126,7 @@ export class XcToolbar extends LitElement {
 
   /** Both come from the button itself, because the focus returns there when the sheet closes. */
   readonly #openUnit = (event: Event): void => emit(event.currentTarget!, 'xc-open-unit');
-  readonly #openSettings = (event: Event): void => emit(event.currentTarget!, 'xc-open-settings');
+  readonly #openMenu = (event: Event): void => emit(event.currentTarget!, 'xc-open-menu');
 
   override render() {
     const unit = unitName(this._settings.unit);
@@ -147,12 +147,12 @@ export class XcToolbar extends LitElement {
         </button>
         <button
           type="button"
-          aria-label="Settings"
+          aria-label="Menu"
           aria-haspopup="dialog"
           @keydown=${ignoreHeldEnter}
-          @click=${this.#openSettings}
+          @click=${this.#openMenu}
         >
-          <xc-icon name="settings"></xc-icon>
+          <xc-icon name="main-menu"></xc-icon>
         </button>
       </header>
     `;

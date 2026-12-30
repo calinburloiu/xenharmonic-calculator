@@ -202,7 +202,7 @@ export class XcSheet extends LitElement {
 
   /** Only while the sheet is open. */
   #opener: HTMLElement | undefined;
-  /** The second click of a double click on `opener` lands on the dialog, or on what the sheet has in that place. */
+  /** The second click of a double click lands on the dialog, or on what the sheet has in that place. */
   readonly #doubleClick = new DoubleClickGuard();
   #isPressedOutside = false;
 
@@ -211,9 +211,8 @@ export class XcSheet extends LitElement {
     this.addEventListener('click', this.#doubleClick, this.#doubleClick);
   }
 
-  /** The focus returns to `opener`. */
-  show(opener: HTMLElement): void {
-    const place = opener.getBoundingClientRect();
+  /** The focus returns to `opener`. `place` is where the tap was that opens the sheet, if it wasn't on `opener`. */
+  show(opener: HTMLElement, place = opener.getBoundingClientRect()): void {
     this.#opener = opener;
     // WebKit always shows the focus that a dialog moves. So don't let it return the focus, and focus Close once more
     opener.blur();

@@ -16,7 +16,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openKeyboard, storeState, styleAsInstalled, test } from './fixtures.ts';
+import { expect, openFromMenu, openKeyboard, storeState, test } from './fixtures.ts';
 
 /** What `GEN-1` asks for. Without the last one, axe skips the size of touch targets. */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -98,7 +98,6 @@ const VIEWS: readonly View[] = [
 
 /** What to scan: the name of a sheet and of its button in From Ratio, a text to search, its buttons with a fraction. */
 const SHEETS: readonly (readonly [name: string, opener: string, search?: string, withFraction?: Path])[] = [
-  ['Settings', 'Settings'],
   ['Find an interval', 'Find by name, ratio, number or prime factor', '', FOUND_NAMES],
   ['Find an interval', 'Find by name, ratio, number or prime factor', '7', FOUND_NAMES],
   ['Find an interval', 'Find by name, ratio, number or prime factor', '6/4', FOUND_NAMES],
@@ -136,11 +135,30 @@ for (const [name, opener, search = '', withFraction] of SHEETS) {
   }
 }
 
+for (const name of ['Settings', 'Help', 'About', 'Credits and licenses'] as const) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the menu and its sheet "${name}", ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({
+      page,
+      press,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('./');
+      await press(page.getByRole('button', { name: 'Menu', exact: true }));
+      await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+      await expectNoViolations(page);
+
+      await press(page.getByRole('button', { name, exact: true }));
+      await expect(page.getByRole('dialog', { name })).toBeVisible();
+      await expectNoViolations(page);
+    });
+  }
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the settings with wrong values, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page, press }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto('./');
-    await press(page.getByRole('button', { name: 'Settings' }));
+    await openFromMenu(page, press, 'Settings');
     await page.getByRole('textbox', { name: 'A4 in Hz' }).fill('9');
     await expect(page.getByRole('alert')).toHaveText('Enter 200 to 1000 Hz.');
     await expectNoViolations(page);
@@ -210,17 +228,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await openKeyboard(page, 474);
     await expect(page.getByRole('button', { name: 'Play chord' })).toHaveAttribute('aria-pressed', 'true');
     await expectNoViolations(page, IN_CHORD);
-  });
-}
-
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the licenses of the libraries, ${colorScheme}: axe finds nothing (GEN-1, GEN-2)`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme });
-    await page.goto('./licenses.html');
-    await styleAsInstalled(page);
-    await expect(page.getByRole('link', { name: 'Back to the calculator' })).toBeVisible();
-
-    await expectNoViolations(page);
   });
 }
 
