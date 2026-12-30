@@ -34,17 +34,35 @@ export function schedule(request: PlayRequest): readonly NoteEvent[];
 
 | Mode, and its name in the app | Start of note i | Duration | Gain of each of N notes |
 | ----------------------------- | --------------- | -------- | ----------------------- |
-| `together`, Harmonic | 0 | 3 s | 0.8 / N |
+| `together`, Harmonic | 0 | 3 s | 0.8 / N, at most 0.68 |
 | `oneAtATime`, Melodic | i × 0.6 s | 0.55 s | 0.4 |
 
-The gains can't clip, so there is no compressor: it would change the beating that the user listens for. Two sounds
+With the timbre below, these gains can't clip, so there is no compressor: it would change the beating that the user
+listens for. The limit of 0.68 is for a note alone, such as `1/1`, which could reach 1.14 without it. Two or more notes
+stay below 1 even where all their waves are highest, or lowest, at once, whatever their frequencies. If you change a
+gain, or the harmonics, their amplitudes or their phases, calculate this again. Two sounds
 together could clip, so a sound that replaces another one starts only when that one has faded out.
 
 ## Timbre
 
-In `src/platform/sound.ts`: one `OscillatorNode` per note with a shared `PeriodicWave`, 24 sine partials with amplitudes
-`1 / k`, those above the 8th faded further by `8 / k`. Strong low partials make beating audible; the fade keeps high
-notes soft. The browser leaves out partials above half the sample rate.
+In `src/platform/sound.ts`: one `OscillatorNode` per note, each with its own `PeriodicWave` of 19 harmonics.
+
+| Of harmonic k of note j | Value |
+| ----------------------- | ----- |
+| Amplitude, times the gain of the note | `0.87 / k^1.5` |
+| Phase, in radians | `π k² / 19 + j × π (3 − √5)` |
+
+- The owner chose this sound by ear. Louder high harmonics, such as `1 / k`, sounded distorted in chords. The strong low
+  ones make beating audible.
+- **Nothing starts in phase**, or the peaks of all notes would add up to a buzz. The notes are the golden angle apart,
+  about 2.4 radians, which spreads any number of them.
+- **j is the place of the note in the request**, from 0, in both play modes. The frequencies ascend, so the lowest note
+  is note 0. A chord that changes stops, and the next one is counted from 0 again. So the same ratio or chord always
+  sounds the same.
+- **The browser must not scale the wave** (`disableNormalization`): it would divide it by its peak, which depends on the
+  phases, so each note would have another loudness. 0.87 is the level that the owner heard, and there is no room for
+  much more: at 0.89, two notes could clip.
+- The browser leaves out harmonics above half the sample rate, and can soften those above some 14 kHz.
 
 Envelope with a `GainNode`: attack 10 ms, decay to 70% in 200 ms, release 150 ms. Stopping early uses a 30 ms release,
 or it clicks. It is applied to one more `GainNode` that all notes go through, so it doesn't matter where in its envelope
@@ -83,5 +101,5 @@ iPhones with a Dynamic Island show the audio indicator, and other apps' music pa
 | `schedule`, `chordFrequencies`, `audibility` | Unit tests |
 | Player state, one sound at a time, resume, suspend | Browser tests with `FakeAudioContext` from `tests/support/`: the test controls its state and time, and can render what was scheduled. The constructor takes the function that creates contexts |
 | Play buttons: what they ask for, when they stop | Component tests with `FakePlayer` from `tests/support/`, which plays nothing |
-| Timbre: partials at multiples of the frequency, no sample above 1, no click at the end | Browser tests that render with `OfflineAudioContext` |
+| Timbre: amplitudes and phases of the harmonics, beating, no sample above 1, no click at the end | Browser tests that render with `OfflineAudioContext` |
 | Whether it sounds good; mute switch, phone call, headphones | The owner, on a phone. No agent can check these |

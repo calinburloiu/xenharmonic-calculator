@@ -26,15 +26,20 @@ export interface NoteEvent {
   readonly gain: number;
 }
 
-const TOGETHER = { duration: 3, totalGain: 0.8 };
+/**
+ * In `Sound`, the peak of the first note can be 1.43 times its gain, so a note alone needs a limit. Several notes don't:
+ * their phases differ, so even where all their waves are highest at once, the sum stays below 1.
+ */
+const TOGETHER = { duration: 3, totalGain: 0.8, maxGain: 0.68 };
 /** The gain is for two notes, because the release of one overlaps the start of the next. */
 const ONE_AT_A_TIME = { interval: 0.6, duration: 0.55, gain: 0.4 };
 
 /** When and how loud each note sounds. What sounds at the same time never adds up to more than 1. */
 export function schedule({ frequencies, mode }: PlayRequest): readonly NoteEvent[] {
   if (mode === 'together') {
-    const { duration, totalGain } = TOGETHER;
-    return frequencies.map((frequency) => ({ frequency, start: 0, duration, gain: totalGain / frequencies.length }));
+    const { duration, totalGain, maxGain } = TOGETHER;
+    const gain = Math.min(totalGain / frequencies.length, maxGain);
+    return frequencies.map((frequency) => ({ frequency, start: 0, duration, gain }));
   }
   const { interval, duration, gain } = ONE_AT_A_TIME;
   return frequencies.map((frequency, i) => ({ frequency, start: i * interval, duration, gain }));

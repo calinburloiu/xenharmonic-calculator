@@ -18,9 +18,10 @@ import type { NoteEvent } from './schedule.ts';
 
 /** To be tuned by ear. Times are in seconds. */
 const TIMBRE = {
-  partials: 24,
-  /** The amplitudes are 1/k. Above this partial they fade faster, which keeps high notes soft. */
-  lastStrongPartial: 8,
+  harmonics: 19,
+  /** The amplitude of the 1st harmonic. That of harmonic k is this / k^fade. */
+  level: 0.87,
+  fade: 1.5,
   attack: 0.01,
   decay: 0.2,
   /** The part of the gain that is left after the decay. */
@@ -29,6 +30,9 @@ const TIMBRE = {
   /** When the sound is stopped early. Without it there is a click. */
   shortRelease: 0.03,
 };
+
+/** In radians. Any number of notes that are this far apart are spread evenly. */
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 /** The notes of one interval or chord, from the first to the last. */
 export class Sound {
@@ -40,8 +44,7 @@ export class Sound {
   constructor(context: BaseAudioContext, notes: readonly NoteEvent[], start: number, onEnded: () => void) {
     this.#output = new GainNode(context);
     this.#output.connect(context.destination);
-    const wave = waveOf(context);
-    this.#oscillators = notes.map((note) => playNote(context, wave, note, start, this.#output));
+    this.#oscillators = notes.map((note, i) => playNote(context, waveOf(context, i), note, start, this.#output));
     const last = this.#oscillators.at(-1);
     if (last !== undefined) {
       last.onended = onEnded;
@@ -66,12 +69,22 @@ export class Sound {
   }
 }
 
-/** Its peak is 1: the browser scales the amplitudes. It also leaves out partials that are too high for it. */
-function waveOf(context: BaseAudioContext): PeriodicWave {
-  const amplitudes = Array.from({ length: TIMBRE.partials + 1 }, (_, partial) =>
-    partial === 0 ? 0 : Math.min(1, TIMBRE.lastStrongPartial / partial) / partial,
-  );
-  return new PeriodicWave(context, { imag: amplitudes });
+/**
+ * The timbre, for the note with this index. Neither its harmonics nor the notes start in phase, or their peaks would
+ * add up to a buzz. The browser leaves out harmonics that are too high for it. It must not scale the wave, because its
+ * peak depends on the phases, and so would the loudness.
+ */
+function waveOf(context: BaseAudioContext, noteIndex: number): PeriodicWave {
+  const { harmonics, level, fade } = TIMBRE;
+  const real = [0];
+  const imag = [0];
+  for (let k = 1; k <= harmonics; k++) {
+    const amplitude = level / k ** fade;
+    const phase = (Math.PI * k ** 2) / harmonics + noteIndex * GOLDEN_ANGLE;
+    real.push(amplitude * Math.sin(phase));
+    imag.push(amplitude * Math.cos(phase));
+  }
+  return new PeriodicWave(context, { real, imag, disableNormalization: true });
 }
 
 function playNote(
