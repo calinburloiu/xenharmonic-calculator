@@ -38,10 +38,10 @@ export interface Candidate {
 /** For a ratio, only simpler ones are found: numerator × denominator smaller than that of the reduced target. */
 export type SearchTarget = { readonly cents: number } | { readonly ratio: Ratio };
 
-export const SEARCH_PRIMES: readonly number[] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31];
+export const SEARCH_PRIMES: readonly number[] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
 
 export const DEFAULT_SEARCH: SearchSettings = {
-  tolerance: 15,
+  tolerance: 16,
   primes: [2, 3, 5, 7, 11, 13],
   maximum: 128,
   sort: 'simplest',

@@ -227,8 +227,36 @@ test('the search settings apply at once, are there after a reload, and can be re
   await expect(kind(page, 'Closest first')).toBeChecked();
 
   await press(button(page, 'Restore defaults'));
-  await expect(page.getByText('±15¢, primes 2–13, up to 128')).toBeVisible();
+  await expect(page.getByText('±16¢, primes 2–13, up to 128')).toBeVisible();
   await expect(candidate(page, 0)).toHaveAccessibleName('Play 5/4, 386.3 cents');
+});
+
+test('prime 37 is used, and is there after a reload; the primes are two rows of six at 390 px (TO-4, SET-1)', async ({
+  page,
+  press,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/to');
+  await press(settingsButton(page));
+  const primes = page.getByRole('group', { name: 'Primes allowed as factors' }).getByRole('button');
+  const rowSizes = () =>
+    primes.evaluateAll((buttons) => {
+      const tops = buttons.map((each) => each.getBoundingClientRect().top);
+      return [...new Set(tops)].map((top) => tops.filter((each) => each === top).length);
+    });
+  expect(await rowSizes()).toEqual([6, 6]);
+
+  await box(page, 'Cents').fill('251');
+  await press(button(page, '37'));
+  const inUse = page.getByText('±16¢, primes 2, 3, 5, 7, 11, 13, 37, up to 128');
+  await expect(inUse).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Play 37\/32, / })).toBeVisible();
+
+  await page.waitForTimeout(400); // until it is saved
+  await page.reload();
+  await expect(inUse).toBeVisible();
+  await press(settingsButton(page));
+  await expect(button(page, '37')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the search settings are used with the keyboard (TO-4, GEN-1)', async ({ page, browserName }) => {
@@ -240,7 +268,7 @@ test('the search settings are used with the keyboard (TO-4, GEN-1)', async ({ pa
   for (const next of [
     box(page, 'Tolerance ±¢'),
     box(page, 'Maximum number'),
-    ...[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31].map((prime) => button(page, `${prime}`)),
+    ...[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37].map((prime) => button(page, `${prime}`)),
     kind(page, 'Simplest first'),
     button(page, 'Restore defaults'),
     opener(page, 0),

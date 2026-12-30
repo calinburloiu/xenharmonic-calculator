@@ -39,7 +39,7 @@ describe('INITIAL_STATE', () => {
         steps: '10',
         edo: '31',
         ratio: { numerator: '729', denominator: '512' },
-        search: { tolerance: 15, primes: [2, 3, 5, 7, 11, 13], maximum: 128, sort: 'simplest' },
+        search: { tolerance: 16, primes: [2, 3, 5, 7, 11, 13], maximum: 128, sort: 'simplest' },
       },
       operations: {
         first: { numerator: '3', denominator: '2' },

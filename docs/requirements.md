@@ -86,8 +86,9 @@ Finds just intonation ratios that approximate an input.
 - **TO-2** It lists several candidate ratios, each with its error in cents: the candidate's size minus the input's.
 - **TO-3** Each candidate expands to show its factorization and its names, if any.
 - **TO-4** The search settings are hidden until the user opens them:
-    - **Tolerance**: the largest error allowed, ±15¢ by default, so that 400¢ still finds `5/4`.
-    - **Primes**: the primes allowed as factors.
+    - **Tolerance**: the largest error allowed, ±16¢ by default, so that each step of 12-EDO finds its usual
+      ratio, such as `6/5` for 300¢.
+    - **Primes**: the primes allowed as factors, from 2 to 37.
     - **Maximum**: the largest numerator or denominator allowed.
     - **Sort**: simplest first or closest first.
 - **TO-5** The input and each candidate can be played, so that they can be compared by ear.

@@ -177,8 +177,8 @@ export interface Candidate {
 /** For a ratio, only simpler ones are returned: numerator × denominator smaller than that of the reduced target. */
 export type SearchTarget = { readonly cents: number } | { readonly ratio: Ratio };
 
-export const SEARCH_PRIMES: readonly number[]; // 2 to 31
-export const DEFAULT_SEARCH: SearchSettings; // 15, [2, 3, 5, 7, 11, 13], 128, 'simplest'
+export const SEARCH_PRIMES: readonly number[]; // 2 to 37
+export const DEFAULT_SEARCH: SearchSettings; // 16, [2, 3, 5, 7, 11, 13], 128, 'simplest'
 export function findCandidates(target: SearchTarget, settings: SearchSettings): readonly Candidate[];
 ```
 
@@ -195,7 +195,7 @@ Algorithm, on plain numbers because the maximum is small:
    that differ by less than 1e-9¢ are equal, as those of `81/58` and `116/81` for 600¢, which rounding makes unequal.
 
 With S numbers and C matches the cost is O(S + matches before the gcd test + C log C). S is 73 with the defaults and
-1778 in the worst case. All candidates are returned; the UI shows 50 at a time. A target ratio is never its own
+1958 in the worst case. All candidates are returned; the UI shows 50 at a time. A target ratio is never its own
 candidate, and `1/1` has none. For a target in cents, an error below 1e-9¢ is set to 0. For a target ratio it is
 calculated from the two ratios with `centsOf`, so it is never 0 and has the right sign.
 
@@ -205,10 +205,10 @@ calculated from the two ratios with `centsOf`, so it is never 0 and has the righ
 | `7\31` (271.0¢) | 9 | `7/6` −4.1, `33/28` +13.5, `64/55` −8.6, `65/56` −13.0, `75/64` +3.6 | `117/100` +0.8, `90/77` −0.9, `75/64` |
 | `729/512` (611.7¢) | 9 | `10/7` +5.8, `56/39` +14.6, `63/44` +9.7, `64/45` −2.0, `77/54` +2.5 | `64/45`, `91/64` −2.4, `77/54` |
 | `45/32` (590.2¢) | 1 | `7/5` −7.7 | The same |
-| `531441/524288` (23.5¢) | 15 | `49/48` +12.2, `50/49` +11.5, `55/54` +8.3, `56/55` +7.7, `64/63` +3.8 | `78/77` −1.1, `81/80` −2.0, `66/65` +3.0 |
+| `531441/524288` (23.5¢) | 16 | `45/44` +15.4, `49/48` +12.2, `50/49` +11.5, `55/54` +8.3, `56/55` +7.7 | `78/77` −1.1, `81/80` −2.0, `66/65` +3.0 |
 
-Measured in WebKit, Chromium and Firefox on an Apple silicon Mac: 0.1 ms with the defaults, at most 14 ms in the worst
-case (all 11 primes, maximum 10000, ±100¢: about 19,900 candidates). So it runs on every key press, on the main
+Measured in WebKit, Chromium and Firefox on an Apple silicon Mac: 0.1 ms with the defaults, at most 17 ms in the worst
+case (all 12 primes, maximum 10000, ±100¢: about 26,900 candidates). So it runs on every key press, on the main
 thread, without a Web Worker.
 
 ## To Ratio input: `search-target.ts`
@@ -271,8 +271,8 @@ export function formatEdoSize(cents: number, edo: number): string; // "18\31 +5.
 export function speakEdoSize(cents: number, edo: number): string; // "18 steps of 31-EDO, +5.2 cents"
 export function speakSteps(steps: number, edo: number): string; // "18 steps of 31-EDO"
 export function formatFrequency(frequency: number): string; // "261.63 Hz"
-export function formatSearch(settings: SearchSettings): string; // "±15¢, primes 2–13, up to 128"
-export function speakSearch(settings: SearchSettings): string; // "tolerance 15 cents, primes 2 to 13, up to 128"
+export function formatSearch(settings: SearchSettings): string; // "±16¢, primes 2–13, up to 128"
+export function speakSearch(settings: SearchSettings): string; // "tolerance 16 cents, primes 2 to 13, up to 128"
 export function unitName(unit: SizeUnit): string; // "Cents", "31-EDO"
 export function formatSize(cents: number, unit: SizeUnit): string; // formatCents or formatEdoSize
 export function speakSize(cents: number, unit: SizeUnit): string;

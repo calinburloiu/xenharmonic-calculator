@@ -21,9 +21,9 @@ Taken in December 2026. The first group was set by the project owner.
 | Plain functions on `{ numerator, denominator }` | Easy to test and to put in state | A class hierarchy like Microtonalist's: this app computes only with ratios |
 | Factorization by trial division up to 1,000,000 | Milliseconds, and always the same answer | Pollard's rho: more code, and unpredictable time for numbers nobody has |
 | For a ratio, To Ratio lists only simpler ones | It is what `TO-1` asks for, decided by the Manager | All candidates: the input itself would be the closest |
-| To Ratio lists all products of the allowed primes and walks two indexes over them | Complete, and at most 16 ms | Continued fractions: they can't be restricted to primes. A Web Worker: not needed |
+| To Ratio lists all products of the allowed primes and walks two indexes over them | Complete, and at most 17 ms | Continued fractions: they can't be restricted to primes. A Web Worker: not needed |
 | Simplest = smallest numerator × denominator | Tenney height, the usual measure in just intonation | Sum, or largest number |
-| Maximum 128, primes 2 to 13, ±15¢ | 3 to 16 results between 0 and 1200¢ (8 on average) | Maximum 1000: 42 results for 400¢, most of them of little use |
+| Maximum 128, primes 2 to 13, ±16¢ | 3 to 18 results between 0 and 1200¢ (9 on average), and each step of 12-EDO finds its usual ratio | Maximum 1000: 44 results for 400¢, most of them of little use. ±15¢: 300¢ doesn't find `6/5`, nor 900¢ `5/3` |
 
 ## UI and platform
 

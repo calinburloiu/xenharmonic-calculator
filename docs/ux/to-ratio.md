@@ -29,7 +29,7 @@ for its size and use Invert on the result, or enter it as a ratio.
 - The number of candidates and the input as the user typed it, whatever the interval size unit is:
   `10 ratios near 400¢`, `1 ratio near 400¢`, `8 ratios near 10\31`. For a ratio: `9 simpler ratios near 729/512`,
   `1 simpler ratio near 45/32`.
-- Below it, 13 px, the settings in use: `±15¢, primes 2–13, up to 128`. Primes that are not a full run from 2 are
+- Below it, 13 px, the settings in use: `±16¢, primes 2–13, up to 128`. Primes that are not a full run from 2 are
   listed: `primes 3, 5, 7`. A single prime is in the singular: `prime 2`.
 - At the right, **Search settings** opens and closes the settings panel between the header and the list
   (`aria-expanded`). It is closed when the tab opens.
@@ -40,16 +40,16 @@ Changes apply at once. A wrong value shows its error under the field, and the se
 
 | Setting | Control | Default | Valid | Error text |
 | ------- | ------- | ------- | ----- | ---------- |
-| Tolerance ±¢ | Decimal field | `15` | 0.1 to 100 | `Enter 0.1 to 100 cents.` |
+| Tolerance ±¢ | Decimal field | `16` | 0.1 to 100 | `Enter 0.1 to 100 cents.` |
 | Maximum number | Integer field | `128` | 2 to 10000 | `Enter 2 to 10000.` |
-| Primes allowed as factors | A 44 px toggle for each prime from 2 to 31 | 2, 3, 5, 7, 11, 13 | At least one | The last one can't be turned off |
+| Primes allowed as factors | A 44 px toggle for each prime from 2 to 37 | 2, 3, 5, 7, 11, 13 | At least one | The last one can't be turned off |
 | Sort | **Simplest first**, **Closest first** | Simplest first | | |
 
 - **Simplest first** orders by numerator × denominator. **Closest first** orders by the absolute error, then by
   simplicity.
 - **Restore defaults** resets all four.
 - 2 can be turned off, for music without octaves.
-- With these defaults, every input from 0 to 1200¢ in steps of 10¢ finds 3 to 16 ratios, 8 on average (computed).
+- With these defaults, every input from 0 to 1200¢ in steps of 10¢ finds 3 to 18 ratios, 9 on average (computed).
 
 ## Candidates
 

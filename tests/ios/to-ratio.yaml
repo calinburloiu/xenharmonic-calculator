@@ -72,7 +72,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - scrollUntilVisible:
     element: "Restore defaults"
 - tapOn: "Restore defaults"
-- assertVisible: "tolerance 15 cents, primes 2 to 13, up to 128"
+- assertVisible: "tolerance 16 cents, primes 2 to 13, up to 128"
 - tapOn: "From Ratio"
 - tapOn: "Ratio menu"
 - tapOn: "Send to To Ratio"

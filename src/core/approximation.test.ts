@@ -70,8 +70,8 @@ describe('findCandidates (TO-1, TO-2)', () => {
     {
       name: '531441/524288',
       target: { ratio: ratio(531441, 524288) },
-      count: 15,
-      simplest: ['49/48 12.2', '50/49 11.5', '55/54 8.3', '56/55 7.7', '64/63 3.8'],
+      count: 16,
+      simplest: ['45/44 15.4', '49/48 12.2', '50/49 11.5', '55/54 8.3', '56/55 7.7'],
       closest: ['78/77 -1.1', '81/80 -2.0', '66/65 3.0'],
     },
   ])('finds the ratios near $name', ({ target, count, simplest, closest }) => {
@@ -104,11 +104,11 @@ describe('precision', () => {
   const MAJOR_THIRD = 386.3137138648348;
 
   it('includes the tolerance itself, with some slack for rounding errors', () => {
-    expect(ratiosOf({ cents: 1215 })).toContain('2/1');
-    expect(ratiosOf({ cents: MAJOR_THIRD + 15 + 5e-10 })).toContain('5/4');
-    expect(ratiosOf({ cents: MAJOR_THIRD - 15 - 5e-10 })).toContain('5/4');
-    expect(ratiosOf({ cents: MAJOR_THIRD + 15 + 2e-9 })).not.toContain('5/4');
-    expect(ratiosOf({ cents: MAJOR_THIRD - 15 - 2e-9 })).not.toContain('5/4');
+    expect(ratiosOf({ cents: 1216 })).toContain('2/1');
+    expect(ratiosOf({ cents: MAJOR_THIRD + 16 + 5e-10 })).toContain('5/4');
+    expect(ratiosOf({ cents: MAJOR_THIRD - 16 - 5e-10 })).toContain('5/4');
+    expect(ratiosOf({ cents: MAJOR_THIRD + 16 + 2e-9 })).not.toContain('5/4');
+    expect(ratiosOf({ cents: MAJOR_THIRD - 16 - 2e-9 })).not.toContain('5/4');
   });
 
   it('gives no error to a target in cents that is the size of the candidate', () => {
@@ -143,6 +143,28 @@ describe('order (TO-4)', () => {
 });
 
 describe('search settings (TO-4)', () => {
+  it.each([
+    [100, '16/15'],
+    [200, '9/8'],
+    [300, '6/5'],
+    [400, '5/4'],
+    [500, '4/3'],
+    [600, '45/32'],
+    [700, '3/2'],
+    [800, '8/5'],
+    [900, '5/3'],
+    [1000, '16/9'],
+    [1100, '15/8'],
+  ])('find the usual ratio of a step of 12-EDO by default: %i cents, %s', (cents, usual) => {
+    expect(ratiosOf({ cents })).toContain(usual);
+  });
+
+  it('allow the primes from 2 to 37', () => {
+    expect(SEARCH_PRIMES).toEqual([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]);
+    expect(ratiosOf({ cents: 251 }, { primes: SEARCH_PRIMES })).toContain('37/32');
+    expect(ratiosOf({ cents: 251 })).not.toContain('37/32');
+  });
+
   /** The rules of the search, checked on every pair of numbers. */
   const checkEveryPair = (cents: number, { tolerance, primes, maximum }: SearchSettings) => {
     const allowed = Array.from({ length: maximum }, (_, i) => BigInt(i + 1)).filter((n) =>
@@ -176,7 +198,7 @@ describe('search settings (TO-4)', () => {
     // The fastest of some runs, because a busy machine can slow down any one of them
     const times = Array.from({ length: 10 }, () => {
       const start = performance.now();
-      expect(find({ cents: 0 }, widest)).toHaveLength(19891);
+      expect(find({ cents: 0 }, widest)).toHaveLength(26875);
       return performance.now() - start;
     });
     expect(Math.min(...times)).toBeLessThan(100);
