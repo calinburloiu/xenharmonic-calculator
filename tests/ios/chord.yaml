@@ -72,7 +72,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Play 3/2, 702\\.0 cents"
 - waitForAnimationToEnd
 - takeScreenshot: chord-sent
-- swipe: { from: "9/1", direction: LEFT }
+- swipe: { from: "Play 9/1, 3803\\.9 cents", direction: LEFT } # its fraction is too close to the left edge
 - assertVisible: "Removed 9/1"
 - waitForAnimationToEnd
 - takeScreenshot: chord-swiped
