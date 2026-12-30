@@ -23,7 +23,8 @@ import { SEARCH_PRIMES, type SearchSettings } from './approximation.ts';
 import type { ChordRatio } from './chord.ts';
 import { parseInteger, type RatioText } from './input.ts';
 import { edoSizeOf } from './interval-size.ts';
-import type { Ratio } from './ratio.ts';
+import type { Move } from './operations.ts';
+import { formatRatio, type Ratio } from './ratio.ts';
 import type { SizeUnit } from './state/app-state.ts';
 
 const MINUS = '\u2212';
@@ -37,6 +38,8 @@ const MAX_SHORT_DIGITS = 9;
 const MAX_WHOLE_DIGITS = 60;
 const MAX_SPOKEN_DIGITS = 12;
 const MAX_QUOTED_CHARACTERS = 20;
+const MAX_SHORT_CHARACTERS = 24;
+const TOO_LONG = 10n ** BigInt(MAX_SHORT_CHARACTERS);
 
 /** A size: "386.3¢". It has a plus sign only if it isn't zero but rounds to it: "+0.0¢". */
 export function formatCents(cents: number): string {
@@ -148,6 +151,27 @@ export function speakRatioText(t: RatioText): string {
   return ratioText(t, speakInteger);
 }
 
+/** Whether the ratio has at most 24 characters, not counting spaces. A longer one doesn't fit in a line of text. */
+export function isShort(r: Ratio): boolean {
+  // First by value, because writing the digits of the largest results takes many milliseconds
+  const isLong = [r.numerator, r.denominator].some((n) => n >= TOO_LONG);
+  return !isLong && formatRatio(r).length <= MAX_SHORT_CHARACTERS;
+}
+
+/** "9/4 moved down 1 octave.", or without the ratio if it is long: "Moved down 584 octaves." */
+export function formatMove(move: Move): string {
+  return moveText(move, formatInteger);
+}
+
+export function speakMove(move: Move): string {
+  return moveText(move, speakInteger);
+}
+
+/** "−1 oct.", where there is little room. */
+export function formatOctaves(octaves: number): string {
+  return `${octaves > 0 ? '+' : MINUS}${formatInteger(BigInt(Math.abs(octaves)))} oct.`;
+}
+
 /** "4 to 5 to 6, 1/1 is 4" */
 export function speakChordRatio({ terms, rootIndex }: ChordRatio): string {
   return `${terms.map(speakInteger).join(' to ')}, 1/1 is ${speakInteger(terms[rootIndex]!)}`;
@@ -180,6 +204,12 @@ function primesText(primes: readonly number[], to: string): string {
 
 function ratioText({ numerator, denominator }: RatioText, format: (n: bigint) => string): string {
   return [numerator, denominator].map((text) => formatTyped(text, format)).join('/');
+}
+
+function moveText({ from, octaves }: Move, format: (n: bigint) => string): string {
+  const moved = isShort(from) ? `${format(from.numerator)}/${format(from.denominator)} moved` : 'Moved';
+  const count = Math.abs(octaves);
+  return `${moved} ${octaves > 0 ? 'up' : 'down'} ${format(BigInt(count))} ${count === 1 ? 'octave' : 'octaves'}.`;
 }
 
 function sizeText(cents: number): string {

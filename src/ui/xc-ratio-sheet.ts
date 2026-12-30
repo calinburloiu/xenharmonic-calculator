@@ -18,7 +18,7 @@ import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import { quote, speakRatio } from '../core/format.ts';
+import { isShort, quote, speakRatio } from '../core/format.ts';
 import { parsePastedRatio, parseRatioText, type RatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
 import { canBeInput, MAX_CHORD_RATIOS } from '../core/limits.ts';
@@ -39,9 +39,6 @@ import type { XcSheet } from './xc-sheet.ts';
 export type XcRatioSheetChange = CustomEvent<{ readonly value: RatioText }>;
 export type XcRatioSheetSend = CustomEvent<{ readonly ratio: Ratio; readonly target: TabId }>;
 export type XcRatioSheetPlay = CustomEvent<{ readonly mode: PlayRequest['mode'] }>;
-
-/** A longer ratio doesn't fit in its line and is left out. */
-const MAX_SHOWN_CHARACTERS = 24;
 
 /** How long "Copied" is shown before the sheet closes, in ms. */
 const COPIED_FOR = 900;
@@ -383,8 +380,7 @@ function readRatio(read: ClipboardRead): RatioText | string {
 
 /** Nothing if the ratio isn't valid, or too long. */
 function shownRatio(ratio: Ratio | undefined): string {
-  const text = ratio === undefined ? '' : formatRatio(ratio);
-  return text.length <= MAX_SHOWN_CHARACTERS ? text : '';
+  return ratio !== undefined && isShort(ratio) ? formatRatio(ratio) : '';
 }
 
 /** What a screen reader says for an item: the ratio is spoken if it is shown. */

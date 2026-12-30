@@ -52,6 +52,8 @@ export interface AppState {
     readonly operation: 'multiply' | 'divide' | 'power';
     readonly second: RatioText;
     readonly exponent: string;
+    /** Whether the result is brought inside an octave. */
+    readonly normalize: boolean;
   };
   readonly chord: { readonly ratios: readonly RatioText[] };
 }
@@ -80,6 +82,7 @@ export const INITIAL_STATE: AppState = {
     operation: 'multiply',
     second: { numerator: '5', denominator: '4' },
     exponent: '2',
+    normalize: false,
   },
   chord: { ratios: [] },
 };

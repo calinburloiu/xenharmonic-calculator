@@ -21,6 +21,7 @@ import { focusedElement } from '../../tests/support/focus.ts';
 import { INITIAL_STATE, type AppState } from '../core/state/app-state.ts';
 import './xc-operations-tab.ts';
 import type { XcOperationsTabChange } from './xc-operations-tab.ts';
+import type { XcRatioSheetSend } from './xc-ratio-sheet.ts';
 
 type Operations = AppState['operations'];
 
@@ -50,7 +51,12 @@ const press = (locator: ReturnType<typeof group>) => (locator.element() as HTMLE
 const choose = (name: RegExp) => press(page.getByRole('radio', { name }));
 const result = () => group('Result').getByRole('button', { name: /^Play/ });
 const exponent = () => page.getByRole('textbox', { name: 'Exponent' });
+/** The visible one: the other one is for screen readers. */
+const meaning = (text: string) => page.getByText(text).first();
 const swapButton = () => button('Swap the ratios');
+/** Not a locator: one in the group of the result doesn't find what is in a slot, and the menus have such an item, too. */
+const normalizeButton = () =>
+  document.querySelector('xc-operations-tab')!.shadowRoot!.querySelector<HTMLButtonElement>('.normalize')!;
 const size = (operand: string) => group(operand).getByRole('button', { name: /^Play/ });
 const isPressed = (locator: ReturnType<typeof group>) => locator.element().getAttribute('aria-pressed') === 'true';
 
@@ -71,15 +77,15 @@ describe('xc-operations-tab', () => {
 
   it('calculates with each operation, says what it does, and keeps the operands (OPS-2)', async () => {
     const { tab } = await show({ exponent: '3' });
-    await expect.element(page.getByText('Multiplying adds the intervals.')).toBeVisible();
+    await expect.element(meaning('Multiplying adds the intervals.')).toBeVisible();
 
     choose(/^Divide/);
     await expect.element(result()).toHaveAccessibleName('Play 6/5, 315.6 cents');
-    await expect.element(page.getByText('Dividing subtracts the second interval from the first.')).toBeVisible();
+    await expect.element(meaning('Dividing subtracts the second interval from the first.')).toBeVisible();
 
     choose(/^Power/);
     await expect.element(result()).toHaveAccessibleName('Play 27/8, 2105.9 cents');
-    await expect.element(page.getByText('A power repeats the interval, downward if negative.')).toBeVisible();
+    await expect.element(meaning('A power repeats the interval, downward if negative.')).toBeVisible();
     await expect.element(exponent()).toHaveValue('3');
     expect(group('Second ratio').elements()).toEqual([]);
 
@@ -159,7 +165,7 @@ describe('xc-operations-tab', () => {
 
   it('leaves out what the operation does while the keyboard is open', async () => {
     const { openKeyboard } = await show();
-    const text = page.getByText('Multiplying adds the intervals.');
+    const text = meaning('Multiplying adds the intervals.');
     await expect.element(text).toBeVisible();
 
     openKeyboard();
@@ -177,7 +183,7 @@ describe('swapping the ratios (OPS-4)', () => {
 
     press(swapButton());
 
-    expect(tab.value).toEqual({ first: second, operation, second: first, exponent: '7' });
+    expect(tab.value).toEqual({ first: second, operation, second: first, exponent: '7', normalize: false });
     const swapped = { multiply: /^Play 15\/8,/, divide: /^Play 5\/6,/ };
     await expect.element(result()).toHaveAccessibleName(swapped[operation]);
   });
@@ -212,6 +218,7 @@ describe('swapping the ratios (OPS-4)', () => {
       'xc-segmented',
       'button',
       'xc-ratio',
+      'button', // Normalize
     ]);
   });
 
@@ -266,6 +273,205 @@ describe('swapping the ratios (OPS-4)', () => {
   });
 });
 
+describe('normalizing the result (OPS-5)', () => {
+  const isOn = () => normalizeButton().getAttribute('aria-pressed') === 'true';
+  const THREE_HALVES = { numerator: '3', denominator: '2' };
+  const FIVE_FOURTHS = { numerator: '5', denominator: '4' };
+  const NINE_FOURTHS = { second: THREE_HALVES };
+  /** The line under the operands, as it is seen, with plain spaces. */
+  const line = (tab: Element) =>
+    tab.shadowRoot!.querySelector('.meaning [aria-hidden="true"]')!.textContent.trim().replace(/\s+/g, ' ');
+
+  it('is switched on and off with a button, and changes nothing else', async () => {
+    const { tab } = await show(NINE_FOURTHS);
+    const before = tab.value;
+    await expect.poll(isOn).toBe(false);
+    expect(normalizeButton()).toHaveAccessibleName('Normalize');
+    await expect.element(result()).toHaveAccessibleName('Play 9/4, 1403.9 cents');
+
+    normalizeButton().click();
+
+    await expect.poll(isOn).toBe(true);
+    await expect.element(result()).toHaveAccessibleName('Play 9/8, 203.9 cents');
+    expect(tab.value).toEqual({ ...before, normalize: true });
+
+    normalizeButton().click();
+
+    await expect.element(result()).toHaveAccessibleName('Play 9/4, 1403.9 cents');
+    expect(tab.value).toEqual(before);
+  });
+
+  it.each<[Partial<Operations>, RegExp, string]>([
+    [NINE_FOURTHS, /^Play 9\/8,/, '9/4 moved down 1 octave.'],
+    [{ first: FIVE_FOURTHS, operation: 'divide', second: THREE_HALVES }, /^Play 5\/3,/, '5/6 moved up 1 octave.'],
+    [{ operation: 'power', exponent: '12' }, /^Play 531441\/524288,/, '531 441/4096 moved down 7 octaves.'],
+    [{ operation: 'power', exponent: '999' }, /^Play 477-digit number\/477-digit number,/, 'Moved down 584 octaves.'],
+    [
+      { first: { numerator: '2', denominator: '1' }, second: { numerator: '1', denominator: '1' } },
+      /^Play 1\/1,/,
+      '2/1 moved down 1 octave.',
+    ],
+    [{}, /^Play 15\/8,/, 'Multiplying adds the intervals.'],
+    [{ operation: 'power', exponent: '1' }, /^Play 3\/2,/, 'A power repeats the interval, downward if negative.'],
+  ])('says how the result was moved, in place of the usual line: %o', async (changed, name, text) => {
+    const { tab } = await show({ ...changed, normalize: true });
+
+    await expect.element(result()).toHaveAccessibleName(name);
+    expect(line(tab)).toBe(text);
+  });
+
+  it('speaks long numbers in that line by their length (GEN-1)', async () => {
+    const { tab } = await show({
+      first: { numerator: '1234567890123', denominator: '4' },
+      second: { numerator: '1', denominator: '1' },
+      normalize: true,
+    });
+
+    expect(line(tab)).toBe('1 234 567 890 123/4 moved down 38 octaves.');
+    expect(tab.shadowRoot!.querySelector('.meaning .spoken')).toHaveTextContent(
+      '13-digit number/4 moved down 38 octaves.',
+    );
+  });
+
+  it('only gets new text in the nodes of that line, or a phone would scroll: see docs/architecture/ui.md', async () => {
+    const { tab } = await show(NINE_FOURTHS);
+    const nodes = () => {
+      const paragraph = tab.shadowRoot!.querySelector('.meaning')!;
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      const all: Node[] = [paragraph];
+      while (walker.nextNode() !== null) {
+        all.push(walker.currentNode);
+      }
+      return all;
+    };
+    const before = nodes();
+    const expectSameNodes = () => {
+      const after = nodes();
+      expect(after.length).toBe(before.length);
+      expect(after.every((node, i) => node === before[i])).toBe(true);
+    };
+
+    normalizeButton().click();
+    await expect.poll(() => line(tab)).toBe('9/4 moved down 1 octave.');
+    expectSameNodes();
+
+    tab.value = { ...tab.value, operation: 'power', exponent: '999' };
+    await expect.poll(() => line(tab)).toBe('Moved down 584 octaves.');
+    expectSameNodes();
+
+    normalizeButton().click();
+    await expect.poll(() => line(tab)).toBe('A power repeats the interval, downward if negative.');
+    expectSameNodes();
+  });
+
+  it('gives screen readers that line as one text, also when nothing was moved (GEN-1)', async () => {
+    const { tab } = await show();
+    const spoken = () => tab.shadowRoot!.querySelector('.meaning > :not([aria-hidden])')!;
+    expect(spoken().childElementCount).toBe(0);
+    expect(spoken().textContent).toBe('Multiplying adds the intervals.');
+
+    tab.value = { ...tab.value, ...NINE_FOURTHS, normalize: true };
+
+    await expect.poll(() => spoken().textContent).toBe('9/4 moved down 1 octave.');
+    expect(spoken().childElementCount).toBe(0);
+  });
+
+  it('can be used while an operand is not valid, and the line is the usual one', async () => {
+    const { tab } = await show({ second: { numerator: '3', denominator: '' }, normalize: true });
+    await expect.element(group('Result').getByText('Complete the second ratio.')).toBeVisible();
+    expect(line(tab)).toBe('Multiplying adds the intervals.');
+
+    normalizeButton().click();
+
+    await expect.poll(isOn).toBe(false);
+    expect(tab.value.normalize).toBe(false);
+  });
+
+  it.each([1, 1.35])('keeps the button in its place when an operand gets invalid, with text × %d', async (scale) => {
+    const { tab } = await show(NINE_FOURTHS);
+    tab.parentElement!.style.cssText = `width: 390px; --xc-touch: 44px; --xc-u: ${scale}px; font: ${15 * scale}px Arial`;
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(true);
+    const top = () =>
+      normalizeButton().getBoundingClientRect().top - group('Result').element().getBoundingClientRect().top;
+    const before = top();
+
+    tab.value = { ...tab.value, second: { numerator: '3', denominator: '' } };
+    await expect.element(group('Result').getByText('Complete the second ratio.')).toBeVisible();
+
+    expect(Math.abs(top() - before)).toBeLessThan(0.5);
+  });
+
+  it('comes after the numbers of the result and before play (GEN-1)', async () => {
+    await show();
+    await expect.element(result()).toBeVisible();
+    const parts = group('Result').element().querySelectorAll('.number, slot, xc-size-button, .menu');
+
+    expect(Array.from(parts, ({ localName }) => localName)).toEqual(['div', 'div', 'slot', 'xc-size-button', 'button']);
+  });
+
+  it('copies and sends the ratio that is shown (RAT-7)', async () => {
+    await show({ ...NINE_FOURTHS, normalize: true });
+    const menuButton = group('Result').getByRole('button', { name: 'Ratio menu' });
+    await expect.element(menuButton).toBeVisible();
+    let sent: unknown;
+    document.body.addEventListener('xc-send', (event) => (sent = (event as XcRatioSheetSend).detail), { once: true });
+
+    press(menuButton);
+
+    await expect.element(page.getByRole('dialog', { name: 'Ratio 9/8' })).toBeVisible();
+    await expect.element(button('Copy 9/8')).toBeVisible();
+    const item = page
+      .getByRole('button', { name: 'Send to From Ratio' })
+      .elements()
+      .find((element) => element.checkVisibility()) as HTMLElement;
+    item.click();
+    expect(sent).toEqual({ ratio: { numerator: 9n, denominator: 8n }, target: 'from' });
+  });
+
+  it('stops the sound only when the ratio that is shown changes (SND-2)', async () => {
+    const { tab, player } = await show({ ...NINE_FOURTHS, normalize: true });
+    await expect.element(result()).toHaveAccessibleName(/^Play 9\/8,/);
+    press(result());
+
+    tab.value = { ...tab.value, first: { numerator: '3', denominator: '1' } };
+    await expect.poll(() => line(tab)).toBe('9/2 moved down 2 octaves.');
+    expect(isPressed(result())).toBe(true);
+
+    normalizeButton().click();
+    await expect.poll(() => player.current).toBeUndefined();
+  });
+
+  it('goes on sounding when the switch changes nothing (SND-2)', async () => {
+    await show();
+    await expect.element(result()).toBeVisible();
+    press(result());
+
+    normalizeButton().click();
+
+    await expect.poll(isOn).toBe(true);
+    expect(isPressed(result())).toBe(true);
+  });
+
+  it('leaves the focus in the box in use, and is pressed once while Enter is held (GEN-1)', async () => {
+    await show();
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(true);
+    const element = normalizeButton();
+    const repeated = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+
+    expect(element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))).toBe(false);
+    expect(element.dispatchEvent(repeated)).toBe(false);
+  });
+
+  it('is hidden while the keyboard is open, also for screen readers', async () => {
+    const { openKeyboard } = await show();
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(true);
+
+    openKeyboard();
+
+    await expect.poll(() => normalizeButton().checkVisibility()).toBe(false);
+  });
+});
+
 /** The texts in all live regions, also in nested shadow roots. */
 function announced(root: ParentNode): string[] {
   return Array.from(root.querySelectorAll('*')).flatMap((element) => {
@@ -314,6 +520,15 @@ describe('a swap for screen readers (OPS-4, GEN-1)', () => {
       { second: { numerator: NINES, denominator: '6' } },
       'Swapped. First ratio: 39-digit number/6. Result 39-digit number/4, 153066.2 cents.',
     ],
+    [
+      {
+        first: { numerator: '3', denominator: '2' },
+        operation: 'divide',
+        second: { numerator: '5', denominator: '4' },
+        normalize: true,
+      },
+      'Swapped. First ratio: 5/4. Result 5/3, 884.4 cents. 5/6 moved up 1 octave.',
+    ],
   ])('is announced once, at once: %o', async (changed, text) => {
     const { swap, said, wait } = await showWithTimers(changed);
 
@@ -336,6 +551,25 @@ describe('a swap for screen readers (OPS-4, GEN-1)', () => {
     await wait(1000);
 
     expect(said()).toEqual(['Swapped. First ratio: 5/4. Result 5/3, 884.4 cents.']);
+  });
+
+  it('is not repeated when Normalize is pressed after it: only the new result is announced (OPS-5)', async () => {
+    const { swap, said, wait } = await showWithTimers({ second: { numerator: '3', denominator: '2' } });
+    const pressNormalize = async () => {
+      normalizeButton().click();
+      await wait(0);
+      await wait(500);
+    };
+
+    await pressNormalize();
+    expect(said()).toEqual(['Result 9/8, 203.9 cents. 9/4 moved down 1 octave.']);
+    await pressNormalize();
+    expect(said()).toEqual(['Result 9/4, 1403.9 cents']);
+
+    await swap();
+    expect(said()).toEqual(['Swapped. First ratio: 3/2. Result 9/4, 1403.9 cents.']);
+    await pressNormalize();
+    expect(said()).toEqual(['Result 9/8, 203.9 cents. 9/4 moved down 1 octave.']);
   });
 
   it('is announced again when the text is the same: in a new element, in a region that stays', async () => {

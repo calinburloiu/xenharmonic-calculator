@@ -22,6 +22,7 @@ import {
   formatRatio,
   invert,
   isSameInterval,
+  moveIntoOctave,
   multiply,
   normalize,
   power,
@@ -123,6 +124,41 @@ describe('normalize (RAT-7)', () => {
         expect(octaves.numerator * octaves.denominator).toSatisfy(isPowerOfTwo);
       }),
     );
+  });
+});
+
+describe('moveIntoOctave (OPS-5)', () => {
+  it.each([
+    [ratio(9, 4), ratio(9, 8), -1],
+    [ratio(5, 6), ratio(5, 3), 1],
+    [ratio(531441, 4096), ratio(531441, 524288), -7],
+    [ratio(2, 1), UNISON, -1],
+    [ratio(1, 2), UNISON, 1],
+    [ratio(1, 3), ratio(4, 3), 2],
+    [ratio(3, 4), ratio(3, 2), 1],
+    [ratio(15, 8), ratio(15, 8), 0],
+    [UNISON, UNISON, 0],
+  ])('moves %o to %o, by %i octaves', (r, moved, octaves) => {
+    expect(moveIntoOctave(r)).toEqual({ ratio: moved, octaves });
+  });
+
+  it('gives a reduced ratio inside the octave, and by how many octaves it was moved', async () => {
+    await fc.assert(
+      fc.property(anyRatio, fc.integer({ min: -4, max: 4 }), (r, exponent) => {
+        const result = power(r, exponent);
+        const { ratio: moved, octaves } = moveIntoOctave(result);
+        expect(moved.numerator >= moved.denominator && moved.numerator < 2n * moved.denominator).toBe(true);
+        expect(gcd(moved.numerator, moved.denominator)).toBe(1n);
+        expect(moved).toEqual(multiply(result, power(ratio(2, 1), octaves)));
+      }),
+    );
+  });
+
+  it.each([999, -999])('is fast for the largest inputs raised to %i', (exponent) => {
+    const result = power(ratio(LARGEST_INPUT, LARGEST_INPUT - 1n), exponent);
+    const start = performance.now();
+    moveIntoOctave(result);
+    expect(performance.now() - start).toBeLessThan(100); // it takes about 1 ms, and seconds with a common divisor
   });
 });
 

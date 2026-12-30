@@ -43,6 +43,7 @@ const STORED: AppState = {
     operation: 'power',
     second: { numerator: '7', denominator: '6' },
     exponent: '−',
+    normalize: true,
   },
   chord: {
     ratios: [
@@ -137,6 +138,8 @@ describe('parseState (SET-1)', () => {
     ['operations.operation', '+'],
     ['operations.second', []],
     ['operations.exponent', 2],
+    ['operations.normalize', 'true'],
+    ['operations.normalize', 1],
     ['chord', []],
     ['chord.ratios', { length: 1 }],
   ])('gives %s its initial value instead of %j, and keeps the rest', (path, damaged) => {
@@ -190,7 +193,7 @@ describe('parseState (SET-1)', () => {
   });
 
   it('takes the play mode of version 1 as not chosen, and keeps everything else (SND-2)', () => {
-    const { settings, ...rest } = STORED;
+    const { settings, ...rest } = withValue(STORED, 'operations.normalize', false);
     const { baseNote } = INITIAL_STATE.settings;
 
     expect(parseState(VERSION_1)).toEqual({ ...rest, settings: { ...settings, baseNote, playMode: 'oneAtATime' } });
@@ -207,6 +210,15 @@ describe('parseState (SET-1)', () => {
     expect(parseState(JSON.stringify({ ...STORED, version: 1, settings }))).toEqual({
       ...STORED,
       settings: INITIAL_STATE.settings,
+    });
+  });
+
+  it('does not normalize for a state saved before that could be chosen, and keeps everything else (OPS-5)', () => {
+    const before = withValue(STORED, 'operations.normalize', undefined);
+
+    expect(parseState(JSON.stringify(before))).toEqual({
+      ...before,
+      operations: { ...before.operations, normalize: false },
     });
   });
 

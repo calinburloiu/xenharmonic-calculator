@@ -36,20 +36,25 @@ export function reduce(r: Ratio): Ratio {
   return { numerator: r.numerator / divisor, denominator: r.denominator / divisor };
 }
 
+export interface Moved {
+  readonly ratio: Ratio;
+  /** Positive if it was moved up. */
+  readonly octaves: number;
+}
+
+/** Brings a reduced ratio inside an octave, 1/1 <= result < 2/1. The result is reduced, too. */
+export function moveIntoOctave(reduced: Ratio): Moved {
+  const { numerator, denominator } = reduced;
+  // Moved by the difference of the bits, the ratio is between 1/2 and 2/1
+  const difference = bitLength(denominator) - bitLength(numerator);
+  const moved = moveUp(reduced, difference);
+  const octaves = moved.numerator < moved.denominator ? difference + 1 : difference;
+  return { ratio: octaves === difference ? moved : moveUp(reduced, octaves), octaves };
+}
+
 /** Brings the ratio inside an octave, 1/1 <= result < 2/1, and reduces it. */
 export function normalize(r: Ratio): Ratio {
-  let { numerator, denominator } = r;
-  // With equally many bits, the ratio is between 1/2 and 2/1
-  const shift = bitLength(numerator) - bitLength(denominator);
-  if (shift > 0) {
-    denominator <<= BigInt(shift);
-  } else {
-    numerator <<= BigInt(-shift);
-  }
-  if (numerator < denominator) {
-    numerator *= 2n;
-  }
-  return reduce({ numerator, denominator });
+  return moveIntoOctave(reduce(r)).ratio;
 }
 
 /** Swaps the two numbers and doesn't reduce: 6/4 becomes 4/6. */
@@ -91,6 +96,19 @@ export function compareRatios(a: Ratio, b: Ratio): number {
 /** "5/4", for the clipboard. */
 export function formatRatio(r: Ratio): string {
   return `${r.numerator}/${r.denominator}`;
+}
+
+/**
+ * By a number of octaves, down if it is negative. A reduced ratio stays reduced: only factors of 2 can be common then.
+ * To look for any other takes seconds for large numbers.
+ */
+function moveUp({ numerator, denominator }: Ratio, octaves: number): Ratio {
+  if (octaves < 0) {
+    return invert(moveUp({ numerator: denominator, denominator: numerator }, -octaves));
+  }
+  const twos = bitLength(denominator & -denominator) - 1;
+  const cancelled = Math.min(octaves, twos);
+  return { numerator: numerator << BigInt(octaves - cancelled), denominator: denominator >> BigInt(cancelled) };
 }
 
 function greatestCommonDivisor(a: bigint, b: bigint): bigint {

@@ -18,6 +18,11 @@ export const UNISON: Ratio;
 export function ratio(numerator: bigint | number, denominator: bigint | number): Ratio; // checks that both are > 0
 export function reduce(r: Ratio): Ratio;
 export function normalize(r: Ratio): Ratio; // 1/1 <= result < 2/1, reduced
+export interface Moved {
+  readonly ratio: Ratio;
+  readonly octaves: number; // positive if it was moved up
+}
+export function moveIntoOctave(reduced: Ratio): Moved; // as normalize, only for a reduced ratio, but fast
 export function invert(r: Ratio): Ratio; // swaps the two numbers, doesn't reduce: 6/4 -> 4/6
 export function multiply(a: Ratio, b: Ratio): Ratio; // reduced
 export function divide(a: Ratio, b: Ratio): Ratio; // reduced
@@ -28,8 +33,10 @@ export function formatRatio(r: Ratio): string; // "5/4", for the clipboard
 export function bitLength(n: bigint): number; // also for the sizes below
 ```
 
-- `normalize` never uses logarithms. With `k = bitLength(n) − bitLength(d)`, shift `d` left by `k` (or `n` by `−k`),
-  then double `n` if it is still less than `d`. Bit length is `x.toString(2).length`.
+- `moveIntoOctave` never uses logarithms. It moves by `bitLength(d) − bitLength(n)` octaves, and by one more if `n` is
+  still less than `d`. Bit length is `x.toString(2).length`. Only factors of 2 can be common then, so it cancels those
+  and doesn't look for others: a gcd takes seconds for the largest power, and this under 1 ms.
+- `normalize` reduces first, and is for ratios of at most 60 digits. For a result, use `moveIntoOctave`.
 - `power` reduces first. The powers of two coprime numbers are coprime, so the result needs no gcd.
 
 ## Sizes: `interval-size.ts`
@@ -66,8 +73,16 @@ export function centsOfSteps(steps: number, edo: number): number;
 
 ```ts
 export type Operand = 'first' | 'second' | 'exponent';
-/** The result, reduced, or the first operand in use that isn't valid. */
-export function calculate(operations: AppState['operations']): Parsed<Ratio, Operand>;
+export interface Move {
+  readonly from: Ratio;
+  readonly octaves: number; // positive if it was moved up, never 0
+}
+export interface Result {
+  readonly ratio: Ratio; // reduced
+  readonly moved: Move | undefined; // only if normalizing has changed the result
+}
+/** The result, normalized if that is chosen, or the first operand in use that isn't valid. */
+export function calculate(operations: AppState['operations']): Parsed<Result, Operand>;
 ```
 
 ## Limits: `limits.ts`
@@ -267,6 +282,10 @@ export function formatLongInteger(n: bigint): string; // of a result; over 60 di
 export function speakInteger(n: bigint): string; // over 12 digits "39-digit number"
 export function speakRatio(r: Ratio): string; // "5/4", "39-digit number/38-digit number"
 export function speakChordRatio(c: ChordRatio): string; // "4 to 5 to 6, 1/1 is 4"
+export function isShort(r: Ratio): boolean; // at most 24 characters: a longer ratio is left out of a line of text
+export function formatMove(move: Move): string; // "9/4 moved down 1 octave.", or "Moved down 584 octaves."
+export function speakMove(move: Move): string;
+export function formatOctaves(octaves: number): string; // "−1 oct."
 export function quote(text: string): string; // “hello”, at most 20 characters, for a message about a pasted text
 ```
 

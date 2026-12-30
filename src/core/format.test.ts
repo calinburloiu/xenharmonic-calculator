@@ -38,11 +38,15 @@ import {
   speakSize,
   speakSteps,
   unitName,
+  formatMove,
+  formatOctaves,
+  isShort,
+  speakMove,
 } from './format.ts';
 import { DEFAULT_SEARCH } from './approximation.ts';
 import { chordRatioOf } from './chord.ts';
 import { centsOf, centsOfSteps } from './interval-size.ts';
-import { ratio } from './ratio.ts';
+import { power, ratio } from './ratio.ts';
 
 const TINY_COMMA = centsOf(ratio(10n ** 60n - 1n, 10n ** 60n - 2n));
 
@@ -269,5 +273,52 @@ describe('a chord ratio (CHD-3)', () => {
     [[ratio(long + 1n, long)], '39-digit number to 39-digit number, 1/1 is 39-digit number'],
   ])('is spoken with the number of 1/1, and long numbers by their length: %#', (ratios, spoken) => {
     expect(speakChordRatio(chordRatioOf(ratios))).toBe(spoken);
+  });
+});
+
+describe('a result that was moved into the octave (OPS-5)', () => {
+  it.each([
+    [ratio(9, 4), -1, '9/4 moved down 1 octave.'],
+    [ratio(5, 6), 1, '5/6 moved up 1 octave.'],
+    [ratio(1, 3), 2, '1/3 moved up 2 octaves.'],
+  ])('says from where, and by how many octaves: %o', (from, octaves, text) => {
+    expect(formatMove({ from, octaves })).toBe(text);
+    expect(speakMove({ from, octaves })).toBe(text);
+  });
+
+  it('has long numbers in groups on the screen, and their length for screen readers', () => {
+    const move = { from: ratio(531441, 4096), octaves: -7 };
+    expect(formatMove(move)).toBe('531\u2009441/4096 moved down 7 octaves.');
+    expect(speakMove(move)).toBe('531441/4096 moved down 7 octaves.');
+
+    expect(speakMove({ from: ratio(1234567890123, 4), octaves: -38 })).toBe('13-digit number/4 moved down 38 octaves.');
+  });
+
+  it('leaves out a ratio of more than 24 characters, not counting the spaces', () => {
+    const longest = ratio(123456789013, 12345678901);
+    expect(isShort(longest)).toBe(true);
+    expect(formatMove({ from: longest, octaves: -3 })).toBe(
+      '123\u2009456\u2009789\u2009013/12\u2009345\u2009678\u2009901 moved down 3 octaves.',
+    );
+
+    const tooLong = { from: power(ratio(3, 2), 999), octaves: -584 };
+    expect(isShort(tooLong.from)).toBe(false);
+    expect(formatMove(tooLong)).toBe('Moved down 584 octaves.');
+    expect(speakMove(tooLong)).toBe('Moved down 584 octaves.');
+  });
+
+  it('has the octaves in groups, too, from 5 digits on', () => {
+    const move = { from: power(ratio(10n ** 60n - 1n, 1), 999), octaves: -199116 };
+    expect(formatMove(move)).toBe('Moved down 199\u2009116 octaves.');
+    expect(speakMove(move)).toBe('Moved down 199116 octaves.');
+  });
+
+  it.each([
+    [-1, '\u22121 oct.'],
+    [1, '+1 oct.'],
+    [-584, '\u2212584 oct.'],
+    [199117, '+199\u2009117 oct.'],
+  ])('has a short form: %d', (octaves, text) => {
+    expect(formatOctaves(octaves)).toBe(text);
   });
 });

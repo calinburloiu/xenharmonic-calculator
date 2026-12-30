@@ -22,7 +22,7 @@ import { parseDecimalInRange, parseIntegerInRange } from '../core/input.ts';
 import { SEARCH_MAXIMUM_RANGE, TOLERANCE_RANGE } from '../core/limits.ts';
 import { emit } from './emit.ts';
 import { keepFocusInBox } from './keep-focus.ts';
-import { baseStyles } from './styles.ts';
+import { baseStyles, toggleStyles } from './styles.ts';
 import './xc-segmented.ts';
 import type { SegmentedOption, XcSegmentedChange } from './xc-segmented.ts';
 import './xc-text-field.ts';
@@ -45,6 +45,7 @@ const SORTS: readonly (SegmentedOption & { readonly value: SearchSettings['sort'
 export class XcSearchSettings extends LitElement {
   static override styles = [
     baseStyles,
+    toggleStyles,
     css`
       :host {
         display: grid;
@@ -99,14 +100,6 @@ export class XcSearchSettings extends LitElement {
       .primes button {
         width: var(--xc-touch);
         height: var(--xc-touch);
-        border: 1px solid var(--xc-line);
-        font-weight: 600;
-      }
-
-      .primes [aria-pressed='true'] {
-        border-color: var(--xc-accent);
-        background: var(--xc-accent);
-        color: var(--xc-on-accent);
       }
 
       .restore {
@@ -221,6 +214,7 @@ export class XcSearchSettings extends LitElement {
             (prime) => html`
               <button
                 type="button"
+                class="toggle"
                 aria-pressed=${primes.includes(prime)}
                 aria-disabled=${this.#isLast(prime) ? 'true' : nothing}
                 @mousedown=${this.#keepFocus}
