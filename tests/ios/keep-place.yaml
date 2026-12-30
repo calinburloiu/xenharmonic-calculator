@@ -1,0 +1,27 @@
+# Operations is scrolled to its end. Then + is tapped at one point of the screen: the prime factors and names get shorter, and
+# if the page moved, the taps would miss (OPS-3)
+appId: org.calinburloiu.xenharmoniccalculator
+---
+- launchApp:
+    clearState: true
+- setOrientation: PORTRAIT # in case another flow has failed on its side
+- tapOn: "Operations"
+- assertVisible: "Play 15/8, 1088\\.3 cents"
+- tapOn: { text: "Numerator", index: 1 }
+- inputText: "7"
+- runFlow: shared/after-typing.yaml
+- tapOn: { text: "Denominator", index: 1 }
+- inputText: "6"
+- runFlow: shared/after-typing.yaml
+- tapOn: "Done"
+- waitForAnimationToEnd
+- assertVisible: "Play 7/4, 968\\.8 cents"
+- swipe: { start: "50%,75%", end: "50%,40%", duration: 600 }
+- waitForAnimationToEnd
+- takeScreenshot: keep-place-before
+- repeat:
+    times: 8
+    commands:
+      - tapOn: { point: "86%,18%", waitToSettleTimeoutMs: 100 }
+- takeScreenshot: keep-place-after
+- assertVisible: "Play 7/14, −1200\\.0 cents"

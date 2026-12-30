@@ -30,6 +30,7 @@ export function power(r: Ratio, exponent: number): Ratio; // reduced; exponent i
 export function isSameInterval(a: Ratio, b: Ratio): boolean; // 6/4 and 3/2 are
 export function compareRatios(a: Ratio, b: Ratio): number; // by cross-multiplication, exact
 export function formatRatio(r: Ratio): string; // "5/4", for the clipboard
+export function twosIn(n: bigint): number; // how often 2 is a factor
 export function bitLength(n: bigint): number; // also for the sizes below
 ```
 
@@ -83,6 +84,8 @@ export interface Result {
 }
 /** The result, normalized if that is chosen, or the first operand in use that isn't valid. */
 export function calculate(operations: AppState['operations']): Parsed<Result, Operand>;
+/** The prime factors of the ratio that `calculate` has given for these operations. */
+export function factorizeResult(operations: AppState['operations'], ratio: Ratio): RatioFactorization;
 ```
 
 ## Limits: `limits.ts`
@@ -147,9 +150,20 @@ export interface PrimePower {
 }
 export interface Factorization {
   readonly factors: readonly PrimePower[]; // ascending; empty for 1
-  readonly rest?: bigint; // a composite number whose prime factors are all above 1,000,000
+  readonly rest?: UnfactoredPower;
+}
+export interface UnfactoredPower {
+  readonly number: bigint; // composite, and its prime factors are all above 1,000,000
+  readonly exponent: number; // above 1 only in a power of a ratio
+}
+export interface RatioFactorization {
+  readonly numerator: Factorization;
+  readonly denominator: Factorization;
 }
 export function factorize(n: bigint): Factorization;
+export function factorizeRatio(r: Ratio): RatioFactorization; // doesn't reduce
+/** Of `result`, which is `base` to the power of `exponent`, reduced, and maybe moved by octaves. */
+export function factorizePower(base: Ratio, exponent: number, result: Ratio): RatioFactorization;
 ```
 
 Trial division by a sieve of the primes under 1,000,000, built on first use, stopping when `p² > n`. What remains is
@@ -159,6 +173,11 @@ behind it: numbers in just intonation have small factors, and every number under
 
 Measured in WebKit, Chromium and Firefox on an Apple silicon Mac: at most 18 ms the first time, with the sieve, and then
 at most 4 ms for a number of 60 digits. So it runs on every key press, on the main thread.
+
+**The factors of a power come from its operand**: `factorizePower` factors the reduced base, multiplies the exponents, and
+counts the factors of 2 in the result itself, because normalizing adds or removes some. Factoring the largest results
+directly takes seconds, or minutes if their prime factors are large. The factors of `×` and `÷` are found directly, from
+at most 120 digits. So `1000003 × 1000003` isn't factored, while `1000003²` is: this is a known limit.
 
 ## To Ratio search: `approximation.ts`
 
@@ -290,4 +309,6 @@ export function quote(text: string): string; // “hello”, at most 20 characte
 ```
 
 For the clipboard there are `formatRatio` and `formatChordRatio`. Components never format numbers themselves.
+The module remembers the digits of the last four long numbers, because writing 60,000 digits takes 3 ms or more, and a
+result is shown and spoken in several places.
 Superscripts are markup (`<sup>`), so a factorization is rendered from its data, not from a string.

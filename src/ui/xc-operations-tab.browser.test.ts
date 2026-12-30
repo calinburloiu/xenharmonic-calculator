@@ -612,3 +612,81 @@ describe('a swap for screen readers (OPS-4, GEN-1)', () => {
     expect(said()).toEqual(['Swapped. First ratio: 5/4. Result 5/6, \u22123 steps of 12-EDO, \u221215.6 cents.']);
   });
 });
+
+describe('the prime factors and the names of the result (OPS-3)', () => {
+  const headings = () =>
+    page
+      .getByRole('heading', { level: 2 })
+      .elements()
+      .map((it) => it.textContent);
+  const spoken = (tab: HTMLElement) =>
+    Array.from(
+      tab.shadowRoot!.querySelector('xc-factorization')?.shadowRoot?.querySelectorAll('.spoken') ?? [],
+      (it) => it.textContent,
+    );
+  const names = (tab: HTMLElement) =>
+    Array.from(
+      tab.shadowRoot!.querySelector('xc-interval-names')?.shadowRoot?.querySelectorAll('li') ?? [],
+      (it) => it.textContent,
+    );
+
+  it('follow the result, and belong to it', async () => {
+    const { tab } = await show({ second: { numerator: '5', denominator: '6' } });
+
+    await expect.poll(headings).toEqual(['Prime factors', 'Names']);
+    expect(spoken(tab)).toEqual(['5 is prime', '4 = 2 to the power of 2']);
+    expect(names(tab)[0]).toBe('red step');
+    const parts = tab.shadowRoot!.querySelectorAll('xc-result-ratio, xc-factorization, xc-interval-names');
+    expect(Array.from(parts, ({ localName }) => localName)).toEqual([
+      'xc-result-ratio',
+      'xc-factorization',
+      'xc-interval-names',
+    ]);
+  });
+
+  it('are those of the ratio that is shown, also after Normalize (OPS-5)', async () => {
+    const { tab } = await show({
+      first: { numerator: '3', denominator: '1' },
+      second: { numerator: '1', denominator: '1' },
+    });
+    await expect.poll(() => spoken(tab)).toEqual(['3 is prime', '1 has no prime factors']);
+
+    normalizeButton().click();
+
+    await expect.poll(() => spoken(tab)).toEqual(['3 is prime', '2 is prime']);
+    await expect.poll(() => names(tab)[0]).toBe('wide green step');
+  });
+
+  it('of a power come from its ratio', async () => {
+    const { tab } = await show({
+      first: { numerator: '1000003', denominator: '2' }, // over the limit of the trial division
+      operation: 'power',
+      exponent: '-3',
+    });
+
+    await expect
+      .poll(() => spoken(tab))
+      .toEqual(['8 = 2 to the power of 3', '19-digit number = 1000003 to the power of 3']);
+  });
+
+  it('are missing with their headings while there is no result', async () => {
+    const { tab } = await show();
+    await expect.poll(headings).toEqual(['Prime factors', 'Names']);
+
+    tab.value = { ...tab.value, first: { numerator: '', denominator: '2' } };
+
+    await expect.poll(headings).toEqual([]);
+  });
+
+  it('are hidden while the on-screen keyboard is open, and are right when it closes (PLT-5)', async () => {
+    const { tab, openKeyboard, closeKeyboard } = await show();
+    await expect.poll(headings).toEqual(['Prime factors', 'Names']);
+
+    openKeyboard();
+    await expect.poll(headings).toEqual([]);
+    tab.value = { ...tab.value, operation: 'divide' };
+    closeKeyboard();
+
+    await expect.poll(() => spoken(tab)).toEqual(['6 = 2 · 3', '5 is prime']);
+  });
+});

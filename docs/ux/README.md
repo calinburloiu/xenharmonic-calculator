@@ -70,11 +70,17 @@ size of `xc-app`, not media queries. The ratio component and the rows have their
 
 The orientation is never locked (`GEN-1`).
 
+**When the parts under a ratio get shorter, the page doesn't move.** This is for the prime factors and the names in From
+Ratio and Operations. At most, there is empty space at the end of the page. So a stepper stays under the finger. Only
+where the results [scroll in a column of their own](#on-screen-keyboard) can that column move: the steppers are in the
+other one.
+
 ### On-screen keyboard
 
 While it is open, the app is as tall as the visible area. The tab bar is hidden, and two tabs get one line that is
 pinned to the bottom of the visible area, while the rest scrolls above it: the result in Operations (without its
-Normalize button), and the chord ratio with ▶ and `+` (Add ratio) in Chord. Sheets end above the keyboard.
+Normalize button, its prime factors and its names), and the chord ratio with ▶ and `+` (Add ratio) in Chord. Sheets end
+above the keyboard.
 
 How much stays visible is in [the architecture](../architecture/ui.md#on-screen-keyboard). The sketches leave as much as
 the iPhone app: 474 px upright and 155 px on its side. In Safari it is less: 395 px upright and about 90 px on its side,

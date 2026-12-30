@@ -15,12 +15,22 @@
  */
 
 import { html } from 'lit';
-import { ratio } from '../src/core/ratio.ts';
+import { factorizePower } from '../src/core/factorization.ts';
+import { power, ratio, type Ratio } from '../src/core/ratio.ts';
 import '../src/ui/xc-factorization.ts';
 import type { ComponentState } from './component-state.ts';
 
 const factorization = (numerator: bigint | number, denominator: bigint | number) =>
   html`<xc-factorization .ratio=${ratio(numerator, denominator)}></xc-factorization>`;
+
+/** As Operations shows it. */
+function factorizationOfPower(base: Ratio, exponent: number) {
+  const result = power(base, exponent);
+  return html`<xc-factorization
+    .ratio=${result}
+    .factors=${factorizePower(base, exponent, result)}
+  ></xc-factorization>`;
+}
 
 export const factorizationStates: readonly ComponentState[] = [
   { title: 'Prime and a power', width: 358, isOnGround: true, template: factorization(7, 4) },
@@ -39,4 +49,16 @@ export const factorizationStates: readonly ComponentState[] = [
     template: factorization((10n ** 18n + 3n) * (10n ** 41n + 109n), 1),
   },
   { title: 'Prime of 60 digits', width: 288, isOnGround: true, template: factorization(10n ** 60n - 161n, 1) },
+  {
+    title: 'Powers over 60 digits',
+    width: 288,
+    isOnGround: true,
+    template: factorizationOfPower(ratio(1_000_003n * 1_000_033n, 45), 99),
+  },
+  {
+    title: 'The largest power',
+    width: 288,
+    isOnGround: true,
+    template: factorizationOfPower(ratio((10n ** 18n + 3n) * (10n ** 41n + 109n), 10n ** 60n - 161n), 999),
+  },
 ];

@@ -16,7 +16,7 @@ or Firefox, on a phone or a computer. It is free and has no account and no serve
 | --- | --------- |
 | **From Ratio** | See the size of a ratio, its prime factors and its names, or find an interval by its name, its ratio, a number or a prime factor |
 | **To Ratio** | Find simple ratios near a size in cents, near a step of an EDO, or near a more complex ratio. You choose the tolerance, the prime factors and the largest number |
-| **Operations** | Multiply or divide two ratios, which adds or subtracts the intervals, or raise a ratio to a power, which repeats the interval. **Normalize** brings the result inside an octave |
+| **Operations** | Multiply or divide two ratios, which adds or subtracts the intervals, or raise a ratio to a power, which repeats the interval. **Normalize** brings the result inside an octave. You also see the prime factors and names of the result |
 | **Chord** | Build a chord from ratios and get its chord ratio: `5/4` and `3/2` over `1/1` give `4:5:6` |
 
 Good to know:

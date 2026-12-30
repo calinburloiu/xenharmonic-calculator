@@ -111,8 +111,7 @@ function moveUp({ numerator, denominator }: Ratio, octaves: number): Ratio {
   if (octaves < 0) {
     return invert(moveUp({ numerator: denominator, denominator: numerator }, -octaves));
   }
-  const twos = bitLength(denominator & -denominator) - 1;
-  const cancelled = Math.min(octaves, twos);
+  const cancelled = Math.min(octaves, twosIn(denominator));
   return { numerator: numerator << BigInt(octaves - cancelled), denominator: denominator >> BigInt(cancelled) };
 }
 
@@ -121,6 +120,11 @@ function greatestCommonDivisor(a: bigint, b: bigint): bigint {
     [a, b] = [b, a % b];
   }
   return a;
+}
+
+/** How often 2 is a factor of a positive number. Fast, also for the largest results. */
+export function twosIn(n: bigint): number {
+  return bitLength(n & -n) - 1;
 }
 
 export function bitLength(n: bigint): number {

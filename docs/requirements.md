@@ -102,7 +102,8 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
     - **Multiplication** (adds the intervals): the second operand is a ratio.
     - **Division** (subtracts the intervals): the second operand is a ratio.
     - **Power** (multiplies the interval by an integer): the second operand is an integer, −999 to 999.
-- **OPS-3** The result is shown below as a read-only ratio.
+- **OPS-3** The result is shown below as a read-only ratio, with its prime factors and its names, if any, as in From
+  Ratio (`FROM-2`, `FROM-3`).
 - **OPS-4** When both operands are ratios, a button swaps them, exactly as they were typed.
 - **OPS-5** An option, off by default, normalizes the result (see `RAT-7`). When that changes the result, the app shows
   by how many octaves it was moved.

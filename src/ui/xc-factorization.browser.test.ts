@@ -16,14 +16,16 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { ratio } from '../core/ratio.ts';
+import { factorizePower, type RatioFactorization } from '../core/factorization.ts';
+import { power, ratio } from '../core/ratio.ts';
 import './xc-factorization.ts';
 
 afterEach(() => document.body.replaceChildren());
 
-async function show(numerator: bigint | number, denominator: bigint | number) {
+async function show(numerator: bigint | number, denominator: bigint | number, factors?: RatioFactorization) {
   const factorization = Object.assign(document.createElement('xc-factorization'), {
     ratio: ratio(numerator, denominator),
+    factors,
   });
   document.body.append(factorization);
   await factorization.updateComplete;
@@ -77,6 +79,26 @@ describe('xc-factorization (FROM-2)', () => {
 
     expect(lines.shown).toEqual(shown.map((line) => line.replaceAll('_', '\u2009')));
     expect(lines.spoken).toEqual(spoken);
+  });
+
+  it('takes the factors of a power that it is given, and shortens numbers over 60 digits (OPS-3)', async () => {
+    const base = ratio(COMPOSITE ** 5n, 3n ** 20n); // 61 digits
+    const result = power(base, 999);
+    const start = performance.now();
+
+    const { shown, spoken } = await show(result.numerator, result.denominator, factorizePower(base, 999, result));
+
+    expect(performance.now() - start).toBeLessThan(1000);
+    const number = `${COMPOSITE ** 5n}`;
+    const digits = number.length;
+    expect(shown[0]).toMatch(/^[\d\u2009]+ … [\d\u2009]+ \(\d+\u00a0digits\) = /);
+    expect(shown[0]).toContain(`${number.slice(0, 1)}\u2009`);
+    expect(shown[0]).toMatch(new RegExp(`\\(${digits}\u00a0digits\\)\\^999 \\(not factored\\)$`));
+    expect(shown[1]).toMatch(/\(9533\u00a0digits\) = 3\^19980$/);
+    expect(spoken[0]).toMatch(
+      new RegExp(`^\\d+-digit number = ${digits}-digit number to the power of 999 \\(not factored\\)$`),
+    );
+    expect(spoken[1]).toBe('9533-digit number = 3 to the power of 19980');
   });
 
   it('breaks long lines, so that nothing is wider than its place', async () => {

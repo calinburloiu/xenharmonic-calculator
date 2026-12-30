@@ -3,7 +3,8 @@
 Covers `OPS-1` to `OPS-5`. The requirements call it Ratio Operations. The tab and its heading say **Operations**, which
 fits at 320 px.
 
-Tags: `xc-operations-tab`, `xc-ratio`, `xc-stepper-field` (exponent), `xc-result-ratio`.
+Tags: `xc-operations-tab`, `xc-ratio`, `xc-stepper-field` (exponent), `xc-result-ratio`, `xc-factorization`,
+`xc-interval-names`.
 
 Sketches: [`operations`](sketches/operations.html), [`operations-typing`](sketches/operations-typing.html),
 [`operations-power`](sketches/operations-power.html), [`operations-large`](sketches/operations-large.html),
@@ -23,6 +24,8 @@ layout where it is hidden. No sketch shows a moved result while typing. It is on
   Multiplying adds the intervals.
 =  15 / 8, read-only, full width
 [Normalize]  ▶ 1088.3¢      ⋮
+Prime factors
+Names
 ```
 
 - Columns: `1fr 48px 1fr`, 6 px apart. That gives each ratio 149 px at 390 px and 114 px at 320 px, so both use the
@@ -113,6 +116,16 @@ order:
 Numbers of octaves with 5 or 6 digits are condensed (`font-stretch` 75%). With `Too low to play` or `Too high to play`
 under the size, the line may get higher.
 
+## Prime factors and names
+
+Under the result, as in [From Ratio](from-ratio.md#prime-factors) and always in one column: **Prime factors**, then
+**Names**. They belong to the ratio that is shown, so also after Normalize.
+
+- Without a result, both are missing, with their headings.
+- While the on-screen keyboard is open, both are hidden, also for screen readers.
+- The factors of a power are those of its ratio, with their exponents multiplied.
+- When they get shorter, [the page doesn't move](README.md#layout).
+
 ## Accessibility
 
 Groups are labelled `First ratio`, `Operation`, `Second ratio` or `Exponent`, and `Result`. The result is a polite live
@@ -132,3 +145,5 @@ again, and it is emptied by the next other change.
 live region says that too: `Result 9/8, 203.9 cents. 9/4 moved down 1 octave.` The same sentence follows the result in
 the announcement of a swap. While the keyboard is open, the short form is read as that whole sentence. Long numbers are
 read by their length, and a ratio that is left out on the screen is left out here too: `Moved down 584 octaves.`
+
+The prime factors and the names follow the menu of the result, with headings of level 2. They are not announced.

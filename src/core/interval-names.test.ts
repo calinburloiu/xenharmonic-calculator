@@ -126,6 +126,25 @@ describe('looking up the names of a ratio', () => {
     expect(lookUp(INDEX, `${10n ** 59n + 1n}/7`)).toBeUndefined();
   });
 
+  it('finds a ratio of long numbers that are not reduced (NAME-3)', () => {
+    const factor = 3n ** 100n; // the numbers of the first one are over every number in the list
+    expect(lookUp(INDEX, '1594323/1062882')).toBe('3/2 +0');
+    expect(lookUp(INDEX, `${3n * factor}/${2n * factor}`)).toBe('3/2 +0');
+  });
+
+  it('finds a power of 2 of any length (NAME-6)', () => {
+    expect(INDEX.lookUp(power(ratio(2, 1), 999))).toMatchObject({ octaves: 999, descending: false });
+    expect(INDEX.lookUp(power(ratio(2, 1), -999))).toMatchObject({ octaves: 999, descending: true });
+  });
+
+  it('needs no time to find nothing for the largest results (OPS-3)', () => {
+    const result = power(ratio(10n ** 60n - 161n, 10n ** 60n - 3n), 999);
+    const start = performance.now();
+
+    expect(INDEX.lookUp(result)).toBeUndefined();
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
   it('gives a match that leads back to the ratio (NAME-6)', async () => {
     const listed = fc.constantFrom(ratio(1, 1), ratio(5, 4), ratio(3, 2), ratio(27, 16));
     await fc.assert(

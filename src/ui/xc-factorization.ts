@@ -16,6 +16,7 @@
 
 import { css, html, LitElement, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { factorizeRatio, type Factorization, type RatioFactorization } from '../core/factorization.ts';
 import type { Ratio } from '../core/ratio.ts';
 import { powerStyles, renderFactors, speakFactors } from './prime-factors.ts';
 import { baseStyles, VISUALLY_HIDDEN } from './styles.ts';
@@ -57,20 +58,29 @@ export class XcFactorization extends LitElement {
   ];
 
   @property({ attribute: false }) ratio!: Ratio;
+  /** Those of the ratio, if they are known already: finding them takes too long for a large power. */
+  @property({ attribute: false }) factors: RatioFactorization | undefined;
   /** The level of its heading. */
   @property({ type: Number }) level: 2 | 3 = 2;
 
   override render() {
+    const { numerator, denominator } = this.ratio;
+    const factors = this.factors ?? factorizeRatio(this.ratio);
     return html`
       ${this.level === 2 ? html`<h2>Prime factors</h2>` : html`<h3>Prime factors</h3>`}
-      ${[this.ratio.numerator, this.ratio.denominator].map(renderLine)}
+      ${renderLine(numerator, factors.numerator)}${renderLine(denominator, factors.denominator)}
     `;
   }
 }
 
 /** One text for the eye, and one for screen readers, which don't read powers and long numbers well. */
-function renderLine(n: bigint): TemplateResult {
-  return html`<p><span aria-hidden="true">${renderFactors(n)}</span><span class="spoken">${speakFactors(n)}</span></p>`;
+function renderLine(n: bigint, factorization: Factorization): TemplateResult {
+  return html`
+    <p>
+      <span aria-hidden="true">${renderFactors(n, factorization)}</span
+      ><span class="spoken">${speakFactors(n, factorization)}</span>
+    </p>
+  `;
 }
 
 declare global {

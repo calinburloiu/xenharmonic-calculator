@@ -15,7 +15,7 @@
  */
 
 import { consume } from '@lit/context';
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { parseRatioText } from '../core/input.ts';
@@ -23,6 +23,7 @@ import type { AppState } from '../core/state/app-state.ts';
 import { keyboardContext, servicesContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
+import { keepPlace, keepPlaceStyles } from './keep-place.ts';
 import { baseStyles, columnStyles, LOW, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
 import { targetsFrom } from './tabs.ts';
 import './xc-factorization.ts';
@@ -43,6 +44,7 @@ export class XcFromTab extends LitElement {
     baseStyles,
     tabStyles,
     columnStyles,
+    keepPlaceStyles,
     css`
       p {
         margin: 0;
@@ -169,6 +171,10 @@ export class XcFromTab extends LitElement {
     const ratio = { numerator: `${numerator}`, denominator: `${denominator}` };
     emit(this, 'xc-change', { value: { ...this.value, ratio } });
   };
+
+  override willUpdate(changed: PropertyValues): void {
+    keepPlace(this.renderRoot, changed.has('_isKeyboardOpen'));
+  }
 
   override render() {
     const ratio = parseRatioText(this.value.ratio);

@@ -38,6 +38,10 @@ One line for the numerator and one for the denominator, of the ratio as typed (`
 | 1 | `1 has no prime factors` |
 | Too hard to finish | `… = 2³ · 7 · 1 000 … 003 (not factored)`: the found factors, then the rest |
 
+Every number over 60 digits, also a rest, is shortened as in a [result](ratio-component.md). Only Operations has such
+numbers. There, a rest can also have an exponent, as a superscript before `(not factored)`. Screen readers get, for
+example, `120-digit number = 60-digit number to the power of 2 (not factored)`.
+
 ## Names
 
 - Looked up by the reduced ratio, so `6/4` shows the names of `3/2`.
@@ -56,8 +60,9 @@ One line for the numerator and one for the denominator, of the ratio as typed (`
   | `8/27` | `27/16 and an octave, going down:` |
   | `4/27` | `27/16 and 2 octaves, going down:` |
 
-- No name: `No name in the Xenharmonic Wiki’s gallery.` in the secondary colour. The heading stays, so nothing jumps
-  while stepping. The link still appears if there is a page (`51/41`).
+- No name: `No name in the Xenharmonic Wiki’s gallery.` in the secondary colour. The heading stays. The link still
+  appears if there is a page (`51/41`).
+- When the names get shorter, [the page doesn't move](README.md#layout).
 
 While the ratio is invalid, both sections are replaced by `Prime factors and names appear when the ratio is valid.`
 

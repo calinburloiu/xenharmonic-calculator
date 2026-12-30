@@ -14,6 +14,7 @@
  *    limitations under the License.
  */
 
+import { factorizePower, factorizeRatio, type RatioFactorization } from './factorization.ts';
 import { parseIntegerInRange, parseRatioText, type Parsed } from './input.ts';
 import { MAX_EXPONENT } from './limits.ts';
 import { divide, moveIntoOctave, multiply, power, type Ratio } from './ratio.ts';
@@ -45,6 +46,21 @@ export function calculate(operations: AppState['operations']): Parsed<Result, Op
   const from = result.value;
   const { ratio, octaves } = operations.normalize ? moveIntoOctave(from) : { ratio: from, octaves: 0 };
   return { ok: true, value: { ratio, moved: octaves === 0 ? undefined : { from, octaves } } };
+}
+
+/** The prime factors of the ratio that `calculate` has given for these operations. Fast, also for the largest powers. */
+export function factorizeResult(
+  { first, operation, exponent }: AppState['operations'],
+  ratio: Ratio,
+): RatioFactorization {
+  if (operation === 'power') {
+    const base = parseRatioText(first);
+    const n = parseIntegerInRange(exponent, -MAX_EXPONENT, MAX_EXPONENT);
+    if (base.ok && n.ok) {
+      return factorizePower(base.value, n.value, ratio);
+    }
+  }
+  return factorizeRatio(ratio);
 }
 
 /** Reduced. */

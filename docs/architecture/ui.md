@@ -28,7 +28,7 @@ Every event bubbles and is composed. Its detail type is exported next to the com
 | `xc-number-field` | Large box for a number without steppers, with its unit inside | `value: string`, `label`, `mode: 'numeric' \| 'decimal'`, `unit`, `error?` | `xc-change` `{ value: string }` |
 | `xc-text-field` | Plain field with label, unit and error, and a slot for what stands beside the box, such as a button. `select()` goes to the box and selects its text. The CSS part `error` lets the parent place its error | `value: string`, `label`, `label-hidden`, `label-optional`: in a very low app its error takes the place of the label, `mode: 'numeric' \| 'decimal' \| 'text'`, `placeholder`, `error?` | `xc-change` `{ value: string }` |
 | `xc-segmented` | Radio group that looks like buttons, one below the other or beside each other | `options: SegmentedOption[]`: what each shows and its name, `value`, `label`, `horizontal` | `xc-change` `{ value: string }` |
-| `xc-factorization` | Prime factors of a ratio | `ratio: Ratio`, `level`: of its heading, 2 or 3 | |
+| `xc-factorization` | Prime factors of a ratio | `ratio: Ratio`, `factors?: RatioFactorization`: if they are known already, as for a power, `level`: of its heading, 2 or 3 | |
 | `xc-interval-names` | Names, with the wiki link | `ratio`, `level` as above | |
 | `xc-name-search-sheet` | Find an interval by its name, its ratio, a number or a prime factor. Methods `show(opener)`, `close()` | `query` | `xc-select` `{ ratio: Ratio }`, `xc-change` `{ value: string }` |
 | `xc-search-settings` | To Ratio settings panel | `value: SearchSettings` | `xc-change` `{ value: SearchSettings }`, `xc-restore` when Restore defaults is pressed, also if nothing changes |
@@ -337,6 +337,14 @@ browser's top layer, so they work inside any component.
 - **A changed search setting stays under the finger.** The line above the settings may then break in another way, and
   the list below them may get too short for the scroll position. `xc-to-tab` scrolls by as much as they moved, and where
   that isn't enough, it makes the header higher or lets the end be scrolled further, until the next change.
+- **The page keeps its height while it is scrolled**, in From Ratio and Operations, so that it doesn't move when the prime
+  factors and the names get shorter. `keepPlace`, from `src/ui/keep-place.ts`, runs in `willUpdate`: before the update,
+  because correcting the scroll position afterwards would be too late for an iPhone. It gives an invisible `::before` of
+  the scroller the height that reaches the bottom of what is visible, and at most the one that the page has. At the top,
+  and in the update in which the on-screen keyboard opens or closes, that is 0. It then reads the height back, which lays
+  out the page at once: without that, iOS scrolls all the same, because it lays out the shorter content before the new
+  height. Only `tests/ios/keep-place.yaml` notices that. Where the results scroll in a column of their own, with the
+  keyboard open on a phone on its side, nothing is kept: the steppers are in the other column.
 - Don't use `position: sticky` inside a scroller: it covers the focused box, unless `scroll-padding-bottom` is set to
   its height.
 - `xc-stepper-field`, `xc-number-field` and `xc-text-field` call `showBox`, from `src/ui/show-box.ts`, on their box when
