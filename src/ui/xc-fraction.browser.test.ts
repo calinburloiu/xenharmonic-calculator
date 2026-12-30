@@ -68,6 +68,18 @@ describe('xc-fraction (RAT-1)', () => {
     },
   );
 
+  it('can stress one of the numbers', async () => {
+    const fraction = await show('28', '27');
+    const weights = () =>
+      [...fraction.shadowRoot!.querySelectorAll('[aria-hidden="true"]')].map((it) => getComputedStyle(it).fontWeight);
+    expect(weights()).toEqual(['600', '600']);
+
+    fraction.stressed = 27n;
+    await fraction.updateComplete;
+
+    expect(weights()).toEqual(['400', '700']);
+  });
+
   it.each([
     ['12345', '4', '100%'],
     ['123456', '4', '75%'],

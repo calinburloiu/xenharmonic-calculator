@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { findMatch, NameIndex, type NamedInterval } from './interval-names.ts';
+import { findMatch, NameIndex, type SearchResult } from './interval-names.ts';
 import { formatRatio, invert, isSameInterval, multiply, power, ratio, type Ratio } from './ratio.ts';
 
 // The names in these tests are invented: the real ones have another license than the code
@@ -46,8 +46,16 @@ function lookUp(index: NameIndex, text: string): string | undefined {
   return match && `${formatRatio(match.interval.ratio)} +${match.octaves}${match.descending ? ' down' : ''}`;
 }
 
-const textOf = (intervals: readonly NamedInterval[]): readonly string[] =>
-  intervals.map((interval) => formatRatio(interval.ratio));
+/** The ratios that were found, in their groups: "5/4", or "number: 5/4, 5/1". */
+function found(index: NameIndex, query: string): readonly string[] {
+  const result = index.search(query);
+  if (result.kind === 'integer') {
+    return result.groups.map(({ reason, intervals }) => `${reason}: ${intervals.map(textOf).join(', ')}`);
+  }
+  return result.kind === 'text' ? result.intervals.map(textOf) : [];
+}
+
+const textOf = ({ ratio }: { readonly ratio: Ratio }): string => formatRatio(ratio);
 
 describe('parsing the names file', () => {
   it('gives an interval its names and its page (NAME-2)', () => {
@@ -135,19 +143,102 @@ describe('looking up the names of a ratio', () => {
   });
 });
 
-describe('searching by name (FROM-4)', () => {
+describe('searching a text in the names (FROM-4)', () => {
   it('finds all intervals with a name that contains the text, by ascending size', () => {
-    expect(textOf(INDEX.search('step'))).toEqual(['5/4', '3/2', '5/1']);
-    expect(textOf(INDEX.search('wide'))).toEqual(['3/2']);
-    expect(textOf(INDEX.search('blue'))).toEqual([]);
+    expect(found(INDEX, 'step')).toEqual(['5/4', '3/2', '5/1']);
+    expect(found(INDEX, 'wide')).toEqual(['3/2']);
+    expect(found(INDEX, 'blue')).toEqual([]);
   });
 
   it('looks in each name on its own', () => {
-    expect(textOf(INDEX.search('step narrow'))).toEqual([]);
+    expect(found(INDEX, 'step narrow')).toEqual([]);
   });
 
   it.each(['', '  '])('lists all intervals that have a name for "%s"', (query) => {
-    expect(textOf(INDEX.search(query))).toEqual(['1/1', '5/4', '3/2', '27/16', '2/1', '5/1']);
+    expect(found(INDEX, query)).toEqual(['1/1', '5/4', '3/2', '27/16', '2/1', '5/1']);
+  });
+
+  it.each(['7t', '2/3-', '3/2/', '3//2', '4:5:6', '1.5', '3/0', '0/5', '-7', '/2', '7 5'])(
+    'takes "%s" for a text',
+    (query) => {
+      expect(INDEX.search(query)).toEqual({ kind: 'text', text: query, intervals: [] });
+    },
+  );
+});
+
+describe('searching an integer (FROM-4)', () => {
+  const NUMBERS = NameIndex.parse({
+    intervals: [
+      ['1/1', true, ['zero']],
+      ['15/14', true, ['step 7']],
+      ['7/6', true, ['green', 'the 7 cats']],
+      ['49/41', true, []], // has no name, so it isn't found
+      ['5/4', true, ['17 cats']],
+      ['9/7', true, ['red']],
+      ['3/2', true, ['blue']],
+      ['49/32', true, ['wide']],
+      ['12/7', true, ['long']],
+      ['35/16', true, ['odd']],
+      ['17/1', true, ['0 cats']],
+    ],
+  });
+
+  it('finds it as a number, then as a prime factor, then in a name, each interval once', () => {
+    expect(found(NUMBERS, '7')).toEqual(['number: 7/6, 9/7, 12/7', 'prime: 15/14, 49/32, 35/16', 'name: 5/4']);
+  });
+
+  it('has no group for the prime factor if it is not prime, and none that is empty', () => {
+    expect(found(NUMBERS, '6')).toEqual(['number: 7/6']);
+    expect(found(NUMBERS, '1')).toEqual(['number: 1/1, 17/1', 'name: 5/4']);
+    expect(found(NUMBERS, '8')).toEqual([]);
+    expect(found(NUMBERS, '11')).toEqual([]);
+    expect(found(NUMBERS, `${10n ** 59n}`)).toEqual([]);
+  });
+
+  it('finds zero only in names', () => {
+    expect(found(NUMBERS, '0')).toEqual(['name: 17/1']);
+  });
+
+  it.each(['7/', '7:', ' 7 ', '7 /', ' 7 : ', '007'])('takes "%s" for a 7', (query) => {
+    expect(NUMBERS.search(query)).toEqual(NUMBERS.search('7'));
+  });
+
+  it('gives the integer', () => {
+    expect(NUMBERS.search('8/')).toEqual({ kind: 'integer', integer: 8n, groups: [] });
+  });
+});
+
+describe('searching a ratio (FROM-4)', () => {
+  /** For example "27/8: 27/16 +1". */
+  const describeRatio = (result: SearchResult): string | undefined =>
+    result.kind === 'ratio'
+      ? `${formatRatio(result.ratio)}: ${result.match && `${textOf(result.match.interval)} +${result.match.octaves}`}`
+      : undefined;
+
+  it.each([
+    ['3/2', '3/2: 3/2 +0'],
+    ['3:2', '3/2: 3/2 +0'],
+    [' 3 / 2 ', '3/2: 3/2 +0'],
+    ['03/2', '3/2: 3/2 +0'],
+    ['6/4', '6/4: 3/2 +0'],
+    ['2/3', '2/3: 3/2 +0'],
+    ['27/8', '27/8: 27/16 +1'],
+    ['41/35', '41/35: undefined'],
+    ['51/41', '51/41: undefined'], // is listed, but has no name
+  ])('finds for "%s" the interval whose names the tab shows (NAME-6)', (query, expected) => {
+    expect(describeRatio(INDEX.search(query))).toBe(expected);
+  });
+});
+
+describe('searching a number over 60 digits (FROM-4)', () => {
+  const longest = '9'.repeat(60);
+
+  it('says that it is too long', () => {
+    expect(INDEX.search(`${longest}9`)).toEqual({ kind: 'tooLong', typed: 'integer' });
+    expect(INDEX.search(`${longest}9/`)).toEqual({ kind: 'tooLong', typed: 'integer' });
+    expect(INDEX.search(`3/${longest}9`)).toEqual({ kind: 'tooLong', typed: 'ratio' });
+    expect(INDEX.search(longest).kind).toBe('integer');
+    expect(INDEX.search(`${longest}/${longest}`).kind).toBe('ratio');
   });
 });
 
@@ -200,6 +291,15 @@ describe('the names of the wiki (NAME-1)', () => {
   });
 
   it('has a name for 426 of the 427 intervals', () => {
-    expect(index.search('')).toHaveLength(426);
+    expect(found(index, '')).toHaveLength(426);
+  });
+
+  it.each([
+    ['7', [23, 113, 8]],
+    ['6', [9, 7]],
+    ['2', [9, 325, 5]],
+  ])('has a number, a prime factor or a name with %s in %j intervals (FROM-4)', (query, counts) => {
+    const result = index.search(query);
+    expect(result.kind === 'integer' && result.groups.map(({ intervals }) => intervals.length)).toEqual(counts);
   });
 });

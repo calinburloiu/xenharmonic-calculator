@@ -1,12 +1,12 @@
-# An interval is found by its name while the on-screen keyboard is open, upright and with the phone on its side, and a
-# link opens the browser without changing the app (FROM-3, FROM-4, NAME-4, NAME-5). The names have another license than
-# the code, so none is written here.
+# An interval is found by its name, by a number and by a ratio while the on-screen keyboard is open, upright and with the
+# phone on its side, and a link opens the browser without changing the app (FROM-3, FROM-4, NAME-4, NAME-5). The names
+# have another license than the code, so none is written here.
 appId: org.calinburloiu.xenharmoniccalculator
 ---
 - launchApp:
     clearState: true
 - setOrientation: PORTRAIT # in case another flow has failed on its side
-- tapOn: "Find an interval by name"
+- tapOn: "Find by name, ratio, number or prime factor"
 - assertVisible: "426 intervals"
 - inputText: "third" # without a tap: the field has the focus
 - assertVisible: "67 intervals"
@@ -18,14 +18,26 @@ appId: org.calinburloiu.xenharmoniccalculator
 - waitForAnimationToEnd
 - takeScreenshot: names-found
 - setOrientation: LANDSCAPE_LEFT
-- tapOn: "Find an interval by name"
+- tapOn: "Find by name, ratio, number or prime factor"
 - assertVisible: "67 intervals" # the text is kept
 - waitForAnimationToEnd
 - takeScreenshot: names-search-on-its-side
-- inputText: "zzz" # replaces the text, which is selected
+- inputText: "7" # replaces the text, which is selected
+- assertVisible: "144 intervals"
+- waitForAnimationToEnd
+- takeScreenshot: names-integer-on-its-side
+- eraseText: 1
+- inputText: "zzz"
 - assertVisible: "No interval is named “zzz”\\. Try a shorter word\\."
 - tapOn: "Close"
 - setOrientation: PORTRAIT
+- tapOn: "Find by name, ratio, number or prime factor"
+- inputText: "27/8"
+- assertVisible: "27/8 is an octave above 27/16\\."
+- waitForAnimationToEnd
+- takeScreenshot: names-ratio
+- tapOn: "Use 27/8"
+- assertVisible: "Play 27/8, 2105\\.9 cents"
 - tapOn: "Settings"
 - assertVisible: "About"
 - waitForAnimationToEnd
@@ -39,4 +51,4 @@ appId: org.calinburloiu.xenharmoniccalculator
     stopApp: false
 - assertVisible: "About" # the app is as it was
 - tapOn: "Close"
-- assertVisible: "Play 26/25, 67\\.9 cents"
+- assertVisible: "Play 27/8, 2105\\.9 cents"

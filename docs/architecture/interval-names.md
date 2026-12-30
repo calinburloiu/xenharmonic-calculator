@@ -72,7 +72,17 @@ export interface NameMatch {
 export class NameIndex {
   static parse(json: unknown): NameIndex; // throws if the shape is wrong
   lookUp(ratio: Ratio): NameMatch | undefined;
-  search(query: string): readonly NamedInterval[]; // by ascending size; all named intervals for a blank query
+  search(query: string): SearchResult;
+}
+/** What is typed decides what is searched. Finds only intervals that have a name, by ascending size. */
+export type SearchResult =
+  | { readonly kind: 'text'; readonly text: string; readonly intervals: readonly NamedInterval[] } // blank: all
+  | { readonly kind: 'integer'; readonly integer: bigint; readonly groups: readonly SearchGroup[] }
+  | { readonly kind: 'ratio'; readonly ratio: Ratio; readonly match: NameMatch | undefined } // as typed
+  | { readonly kind: 'tooLong'; readonly typed: 'integer' | 'ratio' };
+export interface SearchGroup {
+  readonly reason: 'number' | 'prime' | 'name'; // in this order, and an interval only in the first that fits
+  readonly intervals: readonly NamedInterval[]; // never empty
 }
 ```
 
@@ -94,9 +104,15 @@ export class NameIndex {
 
 A lookup is a `Map` keyed by `"n/d"`.
 
-`search` returns the intervals with a name that contains the query. Both sides are compared in lower case, with
+`search` reads the query as [From Ratio](../ux/from-ratio.md#search) says. A ratio is looked up with `lookUp`, but a
+listed interval without names is no match. A listed ratio is reduced, so only one of its numbers can have a given prime
+factor: `numberWithPrime(ratio, integer)` returns it. What the sheet says about a result is in
+`src/core/search-status.ts`.
+
+A name matches if it contains the text. Both sides are compared in lower case, with
 diacritics removed (`normalize('NFD')`), curly quotes turned into straight ones (`‘’‚‛` into `'`, `“”„‟` into `"`),
 because the keyboard of an iPhone types curly ones, and runs of spaces turned into one. Spaces around the query are
 ignored, because the keyboard of a phone adds one after a word. The UI finds the part to highlight with the same
 function, `findMatch(name, query): { start: number; end: number } | undefined`. A linear scan over 635 names runs on
-every key press: it takes at most 4 ms in WebKit, Chromium and Firefox on an Apple silicon Mac.
+every key press: it takes at most 4 ms in WebKit, Chromium and Firefox on an Apple silicon Mac. From a key
+to the drawn list, `2` (339 rows) and an empty field (426) take 45 to 95 ms there, WebKit the longest.

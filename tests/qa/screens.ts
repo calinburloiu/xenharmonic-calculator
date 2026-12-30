@@ -96,7 +96,12 @@ export const AREAS: readonly Area[] = [
   { name: 'From Ratio', boxes: ['Numerator', 'Denominator'], sketch: 'from-ratio.html' },
   { name: 'ratio menu', opener: 'Ratio menu', boxes: [], sketch: 'ratio-menu.html' },
   { name: 'unit sheet', opener: 'Interval size unit: cents', boxes: ['Another EDO'], sketch: 'unit-picker.html' },
-  { name: 'name search', opener: 'Find an interval by name', boxes: ['Interval name'], sketch: 'name-search.html' },
+  {
+    name: 'search',
+    opener: 'Find by name, ratio, number or prime factor',
+    boxes: ['Name, ratio, number or prime factor'],
+    sketch: 'name-search.html',
+  },
   { name: 'settings', opener: 'Settings', boxes: ['A4 in Hz'], sketch: 'settings.html' },
   { name: 'To Ratio', hash: '#/to', boxes: ['Cents'], sketch: 'to-ratio.html' },
   { name: 'Operations', hash: '#/operations', boxes: ['Numerator', 'Denominator'], sketch: 'operations.html' },

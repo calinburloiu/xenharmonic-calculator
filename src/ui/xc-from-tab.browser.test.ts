@@ -80,8 +80,8 @@ describe('xc-from-tab', () => {
     expect(page.getByRole('heading', { name: /^(Prime factors|Names)$/ }).elements()).toEqual([]);
   });
 
-  describe('the search by name (FROM-4)', () => {
-    const button = page.getByRole('button', { name: 'Find an interval by name' });
+  describe('the search (FROM-4)', () => {
+    const button = page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' });
 
     async function openSearch() {
       const parent = show('6', '4');
@@ -89,13 +89,13 @@ describe('xc-from-tab', () => {
       parent.addEventListener('xc-change', onChange);
       await expect.element(button).toHaveAttribute('aria-haspopup', 'dialog');
       (button.element() as HTMLElement).click();
-      await expect.element(page.getByRole('dialog', { name: 'Find an interval by name' })).toBeVisible();
+      await expect.element(page.getByRole('dialog', { name: 'Find an interval' })).toBeVisible();
       return onChange;
     }
 
     it('starts with the last text, and keeps a new one', async () => {
       const onChange = await openSearch();
-      const field = page.getByRole('textbox', { name: 'Interval name' });
+      const field = page.getByRole('textbox', { name: 'Name, ratio, number or prime factor' });
       await expect.element(field).toHaveValue('step');
 
       await field.fill('leap');
@@ -112,6 +112,29 @@ describe('xc-from-tab', () => {
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveReturnedWith({ ratio: { numerator: '5', denominator: '4' }, nameSearch: 'step' });
       await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('puts a ratio that was typed into the tab as it is, also without a name (RAT-6)', async () => {
+      const parent = show('3', '2');
+      const onChange = vi.fn((event: Event) => (event as XcFromTabChange).detail.value);
+      parent.addEventListener('xc-change', onChange);
+      const tab = parent.querySelector('xc-from-tab')!;
+      tab.value = { ...tab.value, nameSearch: '82/70' };
+      await expect.element(button).toBeInTheDocument();
+      (button.element() as HTMLElement).click();
+      await expect.element(page.getByRole('dialog', { name: 'Find an interval' })).toBeVisible();
+
+      (page.getByRole('button', { name: 'Use 82/70' }).element() as HTMLElement).click();
+
+      expect(onChange).toHaveReturnedWith({ ratio: { numerator: '82', denominator: '70' }, nameSearch: '82/70' });
+    });
+
+    it('comes before the ratio for the keyboard and screen readers', async () => {
+      const parent = show('6', '4');
+      await expect.element(button).toBeInTheDocument();
+
+      const ratio = parent.querySelector('xc-from-tab')!.shadowRoot!.querySelector('xc-ratio')!;
+      expect(button.element().compareDocumentPosition(ratio)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('opens once while Enter is held', async () => {

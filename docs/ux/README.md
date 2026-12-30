@@ -14,7 +14,7 @@ How the app looks and behaves. What it must do is in [`../requirements.md`](../r
 | Document | Covers | Sketches |
 | -------- | ------ | -------- |
 | [Ratio component](ratio-component.md) | The fraction, its ruler, steppers, menu, rows, playback | [`ratio-component`](sketches/ratio-component.html), [`ratio-menu`](sketches/ratio-menu.html), [`-paste-error`](sketches/ratio-menu-paste-error.html), [`-copied`](sketches/ratio-menu-copied.html), [`-copy-error`](sketches/ratio-menu-copy-error.html) |
-| [From Ratio](from-ratio.md) | Tab, name search | [`from-ratio`](sketches/from-ratio.html) (working prototype), [`-typing`](sketches/from-ratio-typing.html), [`-edo`](sketches/from-ratio-edo.html), [`-error`](sketches/from-ratio-error.html), [`-unnamed`](sketches/from-ratio-unnamed.html), [`-octave`](sketches/from-ratio-octave.html), [`name-search`](sketches/name-search.html), [`name-search-none`](sketches/name-search-none.html) |
+| [From Ratio](from-ratio.md) | Tab, search | [`from-ratio`](sketches/from-ratio.html) (working prototype), [`-typing`](sketches/from-ratio-typing.html), [`-edo`](sketches/from-ratio-edo.html), [`-error`](sketches/from-ratio-error.html), [`-unnamed`](sketches/from-ratio-unnamed.html), [`-octave`](sketches/from-ratio-octave.html), [`name-search`](sketches/name-search.html), [`name-search-none`](sketches/name-search-none.html) |
 | [To Ratio](to-ratio.md) | Tab, search settings, candidates | [`to-ratio`](sketches/to-ratio.html), [`-typing`](sketches/to-ratio-typing.html), [`-settings`](sketches/to-ratio-settings.html), [`-from-ratio`](sketches/to-ratio-from-ratio.html), [`-no-simpler`](sketches/to-ratio-no-simpler.html), [`-none`](sketches/to-ratio-none.html) |
 | [Operations](ratio-operations.md) | Tab, operation picker, exponent | [`operations`](sketches/operations.html), [`-typing`](sketches/operations-typing.html), [`-power`](sketches/operations-power.html), [`-large`](sketches/operations-large.html), [`-error`](sketches/operations-error.html) |
 | [Chord](chord.md) | Tab, chord ratio pane | [`chord`](sketches/chord.html), [`-edit`](sketches/chord-edit.html), [`-long`](sketches/chord-long.html), [`-below`](sketches/chord-below.html), [`-error`](sketches/chord-error.html), [`-empty`](sketches/chord-empty.html) |
@@ -39,7 +39,7 @@ How the app looks and behaves. What it must do is in [`../requirements.md`](../r
 - Four tabs: **From Ratio**, **To Ratio**, **Operations**, **Chord**. On a phone they are a bar at the bottom, with an
   icon above each label.
 - The toolbar at the top has the tab's name, the interval size unit and the settings. It is the same in every tab.
-- Secondary views (menu, unit, settings, name search) are **sheets**: they slide up from the bottom on a phone and are
+- Secondary views (menu, unit, settings, search) are **sheets**: they slide up from the bottom on a phone and are
   centred dialogs on desktop. Close, Escape, the browser's Back and a tap outside dismiss them. Focus moves into the
   sheet, stays in it, and returns to the control that opened it.
 - When the tab changes without a tap on a tab (**Send to**, the browser's Back), the focus goes to the heading in the
@@ -55,7 +55,7 @@ How the app looks and behaves. What it must do is in [`../requirements.md`](../r
 | Default | One column, 16 px side margins, tabs at the bottom |
 | 840 px wide, or 640 px wide and under 440 px high (a phone on its side) | Tabs in the top bar, two columns, at most 1040 px in all |
 | 960 px wide | Also the app's name in the top bar |
-| Under 440 px high | Top bar 48 px, 8 px above and below the content |
+| Under 440 px high | Top bar 48 px, 8 px above and below the content. In From Ratio, the search bar isn't above the ratio while the keyboard is closed |
 | Under 300 px high with the keyboard open (a phone on its side) | See [On-screen keyboard](#on-screen-keyboard) |
 
 | Tab | Two columns |
@@ -84,12 +84,12 @@ high) there is room for one box and one line:
 - The top bar is hidden. Number rows and pinned lines are 44 px high, rulers 22 px.
 - **From Ratio, To Ratio**: the two columns scroll separately, and the left one is as tall as the visible area. The
   numbers of the ratio shrink to at least 44 px and scroll, so the line with its size stays visible under them. The
-  control for the kind of input and the search button are hidden.
+  control for the kind of input and the search bar are hidden.
 - **Operations**: as upright, except that the swap button is hidden, and the [exponent](ratio-operations.md#exponent) is
   one row with `±` at the right, where the ratios are wide.
 - **Chord**: as upright, with one column.
-- **Sheets**: the title is visually hidden, and Close is at the top right beside the content. The name search has the
-  field at the left and the list at the right.
+- **Sheets**: the title is visually hidden, and Close is at the top right beside the content. The search has the field at
+  the left and the list at the right, or the text above the list if nothing is under it.
 - **Another EDO** in the unit sheet, under 100 px: the label is visually hidden, and the error takes its place, above
   the box. Under 88 px, the error is shown as far as there is room beside the box.
 - **The fields of the settings**, under 100 px: the labels may be scrolled out of view (see

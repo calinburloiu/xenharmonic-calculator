@@ -86,6 +86,11 @@ export function isSameInterval(a: Ratio, b: Ratio): boolean {
   return compareRatios(a, b) === 0;
 }
 
+/** Compares the numbers: 6/4 and 3/2 differ. */
+export function hasSameNumbers(a: Ratio, b: Ratio): boolean {
+  return a.numerator === b.numerator && a.denominator === b.denominator;
+}
+
 /** Orders by size, for `sort`: negative if `a` is smaller than `b`, 0 if they are the same interval. */
 export function compareRatios(a: Ratio, b: Ratio): number {
   const left = a.numerator * b.denominator;

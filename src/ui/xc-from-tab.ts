@@ -23,7 +23,7 @@ import type { AppState } from '../core/state/app-state.ts';
 import { keyboardContext, servicesContext, type Services } from './contexts.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
-import { baseStyles, columnStyles, tabStyles, VERY_LOW, VISUALLY_HIDDEN } from './styles.ts';
+import { baseStyles, columnStyles, LOW, tabStyles, VERY_LOW, VISUALLY_HIDDEN, WIDE } from './styles.ts';
 import { targetsFrom } from './tabs.ts';
 import './xc-factorization.ts';
 import './xc-icon.ts';
@@ -49,20 +49,72 @@ export class XcFromTab extends LitElement {
         color: var(--xc-ink-2);
       }
 
+      .columns {
+        grid-template-areas:
+          'find'
+          'input'
+          'results';
+        row-gap: 16px;
+        position: relative; /* for the search bar while it is visually hidden */
+      }
+
+      .input {
+        grid-area: input;
+      }
+
+      .results {
+        grid-area: results;
+        margin-top: 4px;
+      }
+
+      /* A button that looks like a field */
       .find {
         display: flex;
+        grid-area: find;
         align-items: center;
-        justify-content: center;
         gap: 8px;
         min-height: var(--xc-touch);
-        padding: 4px 14px;
-        background: var(--xc-control);
-        font-weight: 600;
+        padding: 8px 12px;
+        border: 1px solid var(--xc-line);
+        background: var(--xc-surface);
+        color: var(--xc-ink-2);
         line-height: 1.15;
+        text-align: left;
       }
 
       .find:disabled {
         opacity: 0.4;
+      }
+
+      @container app ${WIDE} {
+        .columns {
+          grid-template-areas:
+            'find results'
+            'input results';
+          grid-template-rows: auto 1fr;
+        }
+
+        .results {
+          margin-top: 0;
+        }
+      }
+
+      /* The bar isn't above the ratio, so that the size stays visible. It stays there while the user types */
+      @container app ${LOW} {
+        .scroller:not(.keyboard) .columns {
+          grid-template-areas:
+            'input'
+            'find'
+            'results';
+        }
+
+        @container app ${WIDE} {
+          .scroller:not(.keyboard) .columns {
+            grid-template-areas:
+              'input find'
+              'input results';
+          }
+        }
       }
 
       /* Hidden only from the eye: the search may close while the keyboard is open, and the focus returns here */
@@ -71,6 +123,19 @@ export class XcFromTab extends LitElement {
           ${VISUALLY_HIDDEN}
           min-height: 0;
           padding: 0;
+          border: 0;
+        }
+
+        .keyboard .columns {
+          grid-template-areas:
+            'input'
+            'results';
+        }
+
+        @container app ${WIDE} {
+          .keyboard .columns {
+            grid-template-areas: 'input results';
+          }
         }
       }
     `,
@@ -110,18 +175,18 @@ export class XcFromTab extends LitElement {
     return html`
       <div class=${classMap({ scroller: true, keyboard: this._isKeyboardOpen })}>
         <div class="columns">
+          <button
+            type="button"
+            class="find"
+            aria-haspopup="dialog"
+            ?disabled=${this._services.names === undefined}
+            @keydown=${ignoreHeldEnter}
+            @click=${this.#openSearch}
+          >
+            <xc-icon name="search"></xc-icon>Find by name, ratio, number or prime factor
+          </button>
           <div class="input">
             <xc-ratio .value=${this.value.ratio} .targets=${TARGETS} @xc-change=${this.#onRatioChange}></xc-ratio>
-            <button
-              type="button"
-              class="find"
-              aria-haspopup="dialog"
-              ?disabled=${this._services.names === undefined}
-              @keydown=${ignoreHeldEnter}
-              @click=${this.#openSearch}
-            >
-              <xc-icon name="search"></xc-icon>Find an interval by name
-            </button>
           </div>
           <div class="results">
             ${

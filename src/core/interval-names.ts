@@ -14,6 +14,9 @@
  *    limitations under the License.
  */
 
+import { factorize } from './factorization.ts';
+import { parsePastedRatio } from './input.ts';
+import { MAX_INPUT_DIGITS } from './limits.ts';
 import { bitLength, divide, formatRatio, invert, normalize, ratio, reduce, type Ratio } from './ratio.ts';
 
 const WIKI_PAGES = 'https://en.xen.wiki/w/';
@@ -34,6 +37,23 @@ export interface NameMatch {
   readonly octaves: number;
   readonly descending: boolean;
 }
+
+/** Intervals that an integer finds, and why: it is one of the two numbers, a prime factor of one, or in a name. */
+export interface SearchGroup {
+  readonly reason: 'number' | 'prime' | 'name';
+  /** By ascending size. Never empty. */
+  readonly intervals: readonly NamedInterval[];
+}
+
+/** What is typed decides what is searched. See docs/ux/from-ratio.md */
+export type SearchResult =
+  /** Any text, in the names. A blank one finds all intervals that have a name. By ascending size. */
+  | { readonly kind: 'text'; readonly text: string; readonly intervals: readonly NamedInterval[] }
+  /** An interval is only in the first group that fits. */
+  | { readonly kind: 'integer'; readonly integer: bigint; readonly groups: readonly SearchGroup[] }
+  /** The ratio as it was typed, and the interval whose names it has, if any. */
+  | { readonly kind: 'ratio'; readonly ratio: Ratio; readonly match: NameMatch | undefined }
+  | { readonly kind: 'tooLong'; readonly typed: 'integer' | 'ratio' };
 
 /** The interval names of the Xenharmonic Wiki. See docs/architecture/interval-names.md */
 export class NameIndex {
@@ -70,13 +90,68 @@ export class NameIndex {
     return { interval, octaves, descending };
   }
 
-  /** The intervals with a name that contains the query, by ascending size. For a blank query, all that have a name. */
-  search(query: string): readonly NamedInterval[] {
+  search(query: string): SearchResult {
+    const integer = /^\s*(\d+)\s*[/:]?\s*$/.exec(query)?.[1]; // "3/" is on the way to "3/2"
+    if (integer !== undefined) {
+      return this.#searchInteger(integer);
+    }
+    const typed = parsePastedRatio(query);
+    if (typed.ok) {
+      const ratio = { numerator: BigInt(typed.value.numerator), denominator: BigInt(typed.value.denominator) };
+      const match = this.lookUp(ratio);
+      return { kind: 'ratio', ratio, match: match?.interval.names.length === 0 ? undefined : match };
+    }
+    if (typed.error === 'tooLong') {
+      return { kind: 'tooLong', typed: 'ratio' };
+    }
     const isBlank = query.trim() === '';
-    return [...this.#intervals.values()].filter(({ names }) =>
-      names.some((name) => isBlank || findMatch(name, query) !== undefined),
-    );
+    const intervals = this.#named().filter((interval) => isBlank || hasInName(interval, query));
+    return { kind: 'text', text: query, intervals };
   }
+
+  #searchInteger(digits: string): SearchResult {
+    if (digits.length > MAX_INPUT_DIGITS) {
+      return { kind: 'tooLong', typed: 'integer' };
+    }
+    const integer = BigInt(digits);
+    const groups: Record<SearchGroup['reason'], NamedInterval[]> = { number: [], prime: [], name: [] };
+    for (const interval of this.#named()) {
+      const { numerator, denominator } = interval.ratio;
+      if (numerator === integer || denominator === integer) {
+        groups.number.push(interval);
+      } else if (numberWithPrime(interval.ratio, integer) !== undefined) {
+        groups.prime.push(interval);
+      } else if (hasInName(interval, `${integer}`)) {
+        groups.name.push(interval);
+      }
+    }
+    const reasons = ['number', 'prime', 'name'] as const;
+    return {
+      kind: 'integer',
+      integer,
+      groups: reasons
+        .map((reason) => ({ reason, intervals: groups[reason] }))
+        .filter(({ intervals }) => intervals.length > 0),
+    };
+  }
+
+  #named(): readonly NamedInterval[] {
+    return [...this.#intervals.values()].filter(({ names }) => names.length > 0);
+  }
+}
+
+/** The numerator or the denominator, whichever has the integer as a prime factor. In a reduced ratio, only one can. */
+export function numberWithPrime({ numerator, denominator }: Ratio, integer: bigint): bigint | undefined {
+  if (integer < 2n) {
+    return undefined;
+  }
+  const multiple = [numerator, denominator].find((n) => n % integer === 0n);
+  // Only now, because it is slow for a large integer, and no listed number is large
+  return multiple !== undefined && factorize(integer).factors[0]?.prime === integer ? multiple : undefined;
+}
+
+function hasInName({ names }: NamedInterval, text: string): boolean {
+  return names.some((name) => findMatch(name, text) !== undefined);
 }
 
 function parseInterval(json: unknown): NamedInterval {

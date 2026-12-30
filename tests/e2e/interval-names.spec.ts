@@ -55,7 +55,7 @@ test('the app works without the names', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: 'Play 5/2, 1586.3 cents' })).toBeVisible();
   await expect(page.getByText('The interval names could not be loaded. Open the app again to retry.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Find an interval by name' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' })).toBeDisabled();
 });
 
 test('the app credits the wiki, links to the license, and says that the data was changed (NAME-5)', async ({
@@ -87,9 +87,9 @@ test('an interval is found by its name, and the text is there the next time (FRO
   page,
   press,
 }) => {
-  const dialog = page.getByRole('dialog', { name: 'Find an interval by name' });
-  const button = page.getByRole('button', { name: 'Find an interval by name' });
-  const field = page.getByRole('textbox', { name: 'Interval name' });
+  const dialog = page.getByRole('dialog', { name: 'Find an interval' });
+  const button = page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' });
+  const field = page.getByRole('textbox', { name: 'Name, ratio, number or prime factor' });
   const names = namesOf('45/32');
   await page.goto('./');
 
@@ -116,6 +116,42 @@ test('an interval is found by its name, and the text is there the next time (FRO
   await expect(page.getByRole('heading', { name: 'From Ratio' })).toBeAttached();
 });
 
+test('an integer finds numbers, prime factors and names, and a ratio can be used as it was typed (FROM-4, RAT-6)', async ({
+  page,
+  press,
+}) => {
+  const button = page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' });
+  const status = page.getByRole('status');
+  await page.goto('./');
+  await press(button);
+
+  await page.keyboard.type('7');
+  await expect(status).toHaveText('144 intervals');
+  await expect(page.locator('xc-name-search-sheet h3')).toHaveText([
+    '23 with 7 as numerator or denominator',
+    '113 more with 7 as a prime factor',
+    '8 more with “7” in a name',
+  ]);
+  await expect(page.getByRole('list', { name: '8 more with “7” in a name' }).getByRole('listitem')).toHaveCount(8);
+
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('27/8');
+  await expect(status).toHaveText('27/8 is an octave above 27/16.');
+  await expect(page.getByRole('button', { name: /^27\/16, / })).toBeVisible();
+  await press(page.getByRole('button', { name: 'Use 27/8' }));
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Play 27/8, 2105.9 cents' })).toBeVisible();
+
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText('27/8 is an octave above 27/16.');
+  await page.keyboard.type('41/35'); // Enter has only opened the sheet, and the text is selected
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Play 41/35, 273.9 cents' })).toBeVisible();
+  await expect(button).toBeFocused();
+});
+
 for (const [width, height] of [
   [390, 844],
   [844, 390],
@@ -125,13 +161,13 @@ for (const [width, height] of [
     page,
     press,
   }) => {
-    const field = page.getByRole('textbox', { name: 'Interval name' });
+    const field = page.getByRole('textbox', { name: 'Name, ratio, number or prime factor' });
     const status = page.getByRole('status');
     const heightOfSheet = () =>
       page.locator('xc-name-search-sheet section').evaluate((element: HTMLElement) => element.offsetHeight);
     await page.setViewportSize({ width, height });
     await page.goto('./');
-    await press(page.getByRole('button', { name: 'Find an interval by name' }));
+    await press(page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' }));
     await expect(status).toHaveText('426 intervals');
     const full = await heightOfSheet();
 
@@ -157,7 +193,7 @@ for (const [width, height] of [
   }) => {
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'; // by default, Tab skips buttons in Safari
     const rows = page.locator('xc-name-search-sheet li button');
-    const list = page.locator('xc-name-search-sheet ul');
+    const list = page.locator('xc-name-search-sheet .list');
     const focused = page.locator('xc-name-search-sheet li button:focus-visible');
     /** How far the ring stays away from what is in the row, and from the edges of the list, which cut it off. */
     const roomOfRing = () =>
@@ -165,7 +201,7 @@ for (const [width, height] of [
         const { outlineOffset, outlineWidth } = getComputedStyle(row);
         const [inner, outer] = [parseFloat(outlineOffset), parseFloat(outlineOffset) + parseFloat(outlineWidth)];
         const ring = row.getBoundingClientRect();
-        const list = row.closest('ul')!;
+        const list = row.closest('.list')!;
         const { left, top } = list.getBoundingClientRect();
         const contents = [...row.children].map((child) => child.getBoundingClientRect());
         return {
@@ -187,7 +223,7 @@ for (const [width, height] of [
     });
     await page.goto('./');
     await page.addStyleTag({ content: 'html { font-size: 135% }' });
-    await press(page.getByRole('button', { name: 'Find an interval by name' }));
+    await press(page.getByRole('button', { name: 'Find by name, ratio, number or prime factor' }));
     await expect(rows).toHaveCount(426);
 
     await page.keyboard.press(tab);
