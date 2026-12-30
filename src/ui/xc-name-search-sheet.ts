@@ -18,6 +18,7 @@ import { consume } from '@lit/context';
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { factorize } from '../core/factorization.ts';
 import { formatShortInteger, formatShortRatio, formatSize, speakRatio, speakSize } from '../core/format.ts';
 import {
   matchFinder,
@@ -326,10 +327,11 @@ export class XcNameSearchSheet extends LitElement {
       ? [...results.filter(({ match }) => match !== undefined), ...results.filter(({ match }) => match === undefined)]
       : results;
     const multiple = prime === undefined ? undefined : numberWithPrime(ratio, prime);
+    const factors = multiple === undefined ? undefined : { n: multiple, factorization: factorize(multiple) };
     const label = [
       speakRatio(ratio),
       ...sorted.map(({ name }) => name),
-      ...(multiple === undefined ? [] : [speakFactors(multiple)]),
+      ...(factors === undefined ? [] : [speakFactors(factors.n, factors.factorization)]),
       speakSize(cents, unit),
     ].join(', ');
     const value = { numerator: `${ratio.numerator}`, denominator: `${ratio.denominator}` };
@@ -351,7 +353,7 @@ export class XcNameSearchSheet extends LitElement {
                   }`,
               )}</span
             >
-            ${multiple === undefined ? nothing : html`<span class="factors">${renderFactors(multiple, prime)}</span>`}
+            ${factors === undefined ? nothing : html`<span class="factors">${renderFactors(factors.n, factors.factorization, prime)}</span>`}
           </span>
           <span class="size">${lines.map((line) => html`<span class="line">${line}</span> `)}</span>
         </button>

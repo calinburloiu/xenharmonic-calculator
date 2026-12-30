@@ -15,7 +15,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { calculate } from './operations.ts';
+import { factorizeRatio } from './factorization.ts';
+import { calculate, factorizeResult } from './operations.ts';
 import { ratio } from './ratio.ts';
 import { INITIAL_STATE, type AppState } from './state/app-state.ts';
 
@@ -81,5 +82,36 @@ describe('calculate with a normalized result (OPS-5)', () => {
 
   it('names an operand that is not valid', () => {
     expect(result({ first: MISSING, normalize: true })).toEqual({ ok: false, error: 'first' });
+  });
+});
+
+describe('factorizeResult (OPS-3)', () => {
+  it.each([
+    [{}],
+    [{ operation: 'divide' }],
+    [{ operation: 'power', exponent: '5' }],
+    [{ operation: 'power', exponent: '-5', normalize: true }],
+    [{ operation: 'multiply', second: { numerator: '3', denominator: '2' }, normalize: true }],
+  ] as const)('gives the factors of the ratio that is shown: %o', (changed) => {
+    const operations = { ...INITIAL_STATE.operations, ...changed };
+    const calculated = calculate(operations);
+    const shown = calculated.ok ? calculated.value.ratio : undefined;
+
+    expect(factorizeResult(operations, shown!)).toEqual(factorizeRatio(shown!));
+  });
+
+  it('takes the factors of a power from its operand, which is fast', () => {
+    const operations = {
+      ...INITIAL_STATE.operations,
+      first: { numerator: `${10n ** 60n - 161n}`, denominator: '1' }, // a prime
+      operation: 'power',
+      exponent: '999',
+    } as const;
+    const calculated = calculate(operations);
+
+    expect(factorizeResult(operations, calculated.ok ? calculated.value.ratio : ratio(1, 1))).toEqual({
+      numerator: { factors: [{ prime: 10n ** 60n - 161n, exponent: 999 }] },
+      denominator: { factors: [] },
+    });
   });
 });

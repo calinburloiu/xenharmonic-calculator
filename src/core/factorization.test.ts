@@ -16,7 +16,8 @@
 
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { factorize } from './factorization.ts';
+import { factorize, factorizePower, factorizeRatio } from './factorization.ts';
+import { normalize, power, ratio, type Ratio } from './ratio.ts';
 
 /** The first primes above the limit of the trial division, and the last one below it. */
 const ABOVE = 1_000_003n;
@@ -66,14 +67,16 @@ describe('factorize (FROM-2)', () => {
     [3_317_044_064_679_887_385_961_981n, [], 3_317_044_064_679_887_385_961_981n],
   ])('gives what it could not factor of %s as the rest', (n, factors, rest) => {
     expect(factorsOf(n)).toEqual(factors);
-    expect(factorize(n).rest).toBe(rest);
+    expect(factorize(n).rest).toEqual({ number: rest, exponent: 1 });
   });
 
   it('always gives factors with the product n, and all of them below 10^12', async () => {
     await fc.assert(
       fc.property(fc.bigInt(1n, 10n ** 60n - 1n), fc.bigInt(1n, 10n ** 12n - 1n), (large, small) => {
-        const { factors, rest = 1n } = factorize(large);
-        expect(factors.reduce((product, { prime, exponent }) => product * prime ** BigInt(exponent), rest)).toBe(large);
+        const { factors, rest } = factorize(large);
+        expect(
+          factors.reduce((product, { prime, exponent }) => product * prime ** BigInt(exponent), rest?.number ?? 1n),
+        ).toBe(large);
         expect(factorize(small).rest).toBeUndefined();
       }),
     );
@@ -81,5 +84,60 @@ describe('factorize (FROM-2)', () => {
 
   it.each([0n, -6n])('refuses %s', (n) => {
     expect(() => factorize(n)).toThrow(RangeError);
+  });
+});
+
+describe('factorizeRatio (FROM-2)', () => {
+  it('factors both numbers, and does not reduce', () => {
+    expect(factorizeRatio(ratio(6, 4))).toEqual({ numerator: factorize(6n), denominator: factorize(4n) });
+  });
+});
+
+describe('factorizePower (OPS-3)', () => {
+  /** Slow for large powers, but it needs to know nothing about them. */
+  const expected = (result: Ratio) => factorizeRatio(result);
+
+  it.each([
+    [ratio(3, 2), 12],
+    [ratio(6, 4), 3], // not reduced
+    [ratio(10, 9), -4],
+    [ratio(7, 1), 0],
+    [ratio(1, 1), 999],
+    [ratio(8, 3), 5],
+  ])('gives the factors of %o to the power of %i, also inside the octave', (base, exponent) => {
+    const result = power(base, exponent);
+    expect(factorizePower(base, exponent, result)).toEqual(expected(result));
+    expect(factorizePower(base, exponent, normalize(result))).toEqual(expected(normalize(result)));
+  });
+
+  it('agrees with the factors of the result', async () => {
+    const number = fc.integer({ min: 1, max: 1000 });
+    await fc.assert(
+      fc.property(number, number, fc.integer({ min: -12, max: 12 }), fc.boolean(), (n, d, exponent, isNormalized) => {
+        const result = power(ratio(n, d), exponent);
+        const shown = isNormalized ? normalize(result) : result;
+        expect(factorizePower(ratio(n, d), exponent, shown)).toEqual(expected(shown));
+      }),
+    );
+  });
+
+  it('gives what it could not factor of the base, with its exponent', () => {
+    const base = ratio(3n * ABOVE * NEXT_ABOVE, 7);
+    expect(factorizePower(base, -2, power(base, -2))).toEqual({
+      numerator: { factors: [{ prime: 7n, exponent: 2 }] },
+      denominator: { factors: [{ prime: 3n, exponent: 2 }], rest: { number: ABOVE * NEXT_ABOVE, exponent: 2 } },
+    });
+  });
+
+  it('needs no time for the largest results', () => {
+    const base = ratio(10n ** 60n - 3n, 10n ** 60n - 161n); // no small factors, and a prime
+    const result = power(base, 999);
+    const start = performance.now();
+
+    const { numerator, denominator } = factorizePower(base, 999, result);
+
+    expect(performance.now() - start).toBeLessThan(500);
+    expect((numerator.rest?.exponent ?? numerator.factors.at(-1)!.exponent) % 999).toBe(0);
+    expect(denominator).toEqual({ factors: [{ prime: 10n ** 60n - 161n, exponent: 999 }] });
   });
 });

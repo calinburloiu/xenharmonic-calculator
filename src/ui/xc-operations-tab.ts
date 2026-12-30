@@ -19,15 +19,17 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { keyed } from 'lit/directives/keyed.js';
+import type { RatioFactorization } from '../core/factorization.ts';
 import { formatMove, speakMove, speakRatio, speakRatioText, speakSize } from '../core/format.ts';
 import { type IntegerError, parseIntegerInRange, type Parsed, parseRatioText } from '../core/input.ts';
 import { centsOf } from '../core/interval-size.ts';
 import { MAX_EXPONENT } from '../core/limits.ts';
-import { calculate, type Move, type Operand, type Result } from '../core/operations.ts';
+import { calculate, factorizeResult, type Move, type Operand, type Result } from '../core/operations.ts';
 import type { AppState, Settings } from '../core/state/app-state.ts';
 import { keyboardContext, settingsContext } from './contexts.ts';
 import { emit } from './emit.ts';
 import { ignoreHeldEnter } from './held-enter.ts';
+import { keepPlace, keepPlaceStyles } from './keep-place.ts';
 import {
   baseStyles,
   errorStyles,
@@ -40,7 +42,9 @@ import {
   WIDE,
 } from './styles.ts';
 import { SEND_TARGETS, targetsFrom } from './tabs.ts';
+import './xc-factorization.ts';
 import './xc-icon.ts';
+import './xc-interval-names.ts';
 import './xc-ratio.ts';
 import type { XcRatioChange } from './xc-ratio.ts';
 import './xc-result-ratio.ts';
@@ -94,6 +98,7 @@ export class XcOperationsTab extends LitElement {
   static override styles = [
     baseStyles,
     tabStyles,
+    keepPlaceStyles,
     errorStyles,
     toggleStyles,
     css`
@@ -199,6 +204,14 @@ export class XcOperationsTab extends LitElement {
         margin-inline: auto;
       }
 
+      .details {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        max-width: 760px;
+        margin: 16px auto 0;
+      }
+
       /* Only the operands scroll then, and the result stays below them */
       .keyboard {
         display: flex;
@@ -268,6 +281,8 @@ export class XcOperationsTab extends LitElement {
   private _isKeyboardOpen = false;
 
   #result!: Parsed<Result, Operand>;
+  /** Of the result, while they are shown. */
+  #factors: RatioFactorization | undefined;
   /** What the last swap has asked for. While it is the value, the swap is the last change. */
   #swapped: Operations | undefined;
 
@@ -398,9 +413,14 @@ export class XcOperationsTab extends LitElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
+    keepPlace(this.renderRoot, changed.has('_isKeyboardOpen'));
     // Only then, because a power of long numbers takes some milliseconds
     if (changed.has('value')) {
       this.#result = calculate(this.value);
+    }
+    if (changed.has('value') || changed.has('_isKeyboardOpen')) {
+      const result = this.#result;
+      this.#factors = result.ok && !this._isKeyboardOpen ? factorizeResult(this.value, result.value.ratio) : undefined;
     }
     if (changed.has('_settings')) {
       this.#swapped = undefined; // the unit can be another one now, and that is a change of its own
@@ -456,6 +476,16 @@ export class XcOperationsTab extends LitElement {
           ?quiet=${isSwapped}
           >${this.#renderNormalize()}</xc-result-ratio
         >
+        ${
+          ratio === undefined || this.#factors === undefined
+            ? nothing
+            : html`
+                <div class="details">
+                  <xc-factorization .ratio=${ratio} .factors=${this.#factors}></xc-factorization>
+                  <xc-interval-names .ratio=${ratio}></xc-interval-names>
+                </div>
+              `
+        }
       </div>
     `;
   }

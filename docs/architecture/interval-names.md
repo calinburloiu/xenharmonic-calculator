@@ -88,11 +88,14 @@ export interface SearchGroup {
 
 `lookUp` finds a ratio that isn't listed in another octave or direction (`NAME-6`), in this order:
 
-1. Reduce. Below `1/1`, invert and set `descending`.
-2. If that ratio is listed, return it with 0 octaves. The list goes up to `49/1`, and 114 of its intervals are an octave
+1. Leave out the factors of 2. If a number still has more than 60 digits, there is no match. Only a result in Operations
+   can be so long, and it is always reduced, while no listed number is. Reducing the largest ones would take seconds. A
+   ratio that was typed goes on, because it may be unreduced: `1594323/1062882` is `3/2`.
+2. Reduce. Below `1/1`, invert and set `descending`.
+3. If that ratio is listed, return it with 0 octaves. The list goes up to `49/1`, and 114 of its intervals are an octave
    or larger: `5/1` has names of its own.
-3. Otherwise normalize it and look again; `octaves` is the difference. This match must have at least one name.
-4. Otherwise there is no match.
+4. Otherwise normalize it and look again; `octaves` is the difference. This match must have at least one name.
+5. Otherwise there is no match.
 
 | Ratio | Match |
 | ----- | ----- |

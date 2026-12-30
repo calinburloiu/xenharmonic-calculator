@@ -113,7 +113,7 @@ export function formatInteger(n: bigint): string {
 /** For small fractions. Over 9 digits, only the first two groups and the last one: "147 808…601". */
 export function formatShortInteger(n: bigint): string {
   const groups = groupsOf(n);
-  if (n.toString().length <= MAX_SHORT_DIGITS) {
+  if (digitsOf(n).length <= MAX_SHORT_DIGITS) {
     return groups.join(THIN_SPACE);
   }
   return `${groups.slice(0, 2).join(THIN_SPACE)}…${groups.at(-1)}`;
@@ -124,7 +124,7 @@ export function formatShortInteger(n: bigint): string {
  * "265 613 988 875 874 … 699 044 001 (96 digits)".
  */
 export function formatLongInteger(n: bigint): string {
-  const { length } = n.toString();
+  const { length } = digitsOf(n);
   if (length <= MAX_WHOLE_DIGITS) {
     return formatInteger(n);
   }
@@ -134,7 +134,7 @@ export function formatLongInteger(n: bigint): string {
 
 /** Over 12 digits, only the length: "39-digit number". */
 export function speakInteger(n: bigint): string {
-  const digits = n.toString();
+  const digits = digitsOf(n);
   return digits.length > MAX_SPOKEN_DIGITS ? `${digits.length}-digit number` : digits;
 }
 
@@ -248,8 +248,26 @@ function minusOf(n: number): string {
   return n < 0 ? MINUS : '';
 }
 
-function groupsOf(n: bigint): string[] {
+/** The last long numbers, the latest first: a result and the ratio before it was moved. */
+let written: readonly { readonly n: bigint; readonly digits: string }[] = [];
+const MAX_WRITTEN = 4;
+
+/** Writing the digits of the largest results takes many milliseconds, and each is shown and spoken in several places. */
+function digitsOf(n: bigint): string {
+  if (n < TOO_LONG) {
+    return n.toString();
+  }
+  const known = written.find((it) => it.n === n);
+  if (known !== undefined) {
+    return known.digits;
+  }
   const digits = n.toString();
+  written = [{ n, digits }, ...written].slice(0, MAX_WRITTEN);
+  return digits;
+}
+
+function groupsOf(n: bigint): string[] {
+  const digits = digitsOf(n);
   if (digits.length < MIN_GROUPED_DIGITS) {
     return [digits];
   }

@@ -16,8 +16,8 @@
 
 import { factorize } from './factorization.ts';
 import { parsePastedRatio } from './input.ts';
-import { MAX_INPUT_DIGITS } from './limits.ts';
-import { bitLength, divide, formatRatio, invert, normalize, ratio, reduce, type Ratio } from './ratio.ts';
+import { canBeInput, MAX_INPUT_DIGITS } from './limits.ts';
+import { bitLength, divide, formatRatio, invert, normalize, ratio, reduce, twosIn, type Ratio } from './ratio.ts';
 
 const WIKI_PAGES = 'https://en.xen.wiki/w/';
 
@@ -75,6 +75,9 @@ export class NameIndex {
 
   /** Also finds the interval in another octave or direction, but then only if it has a name. */
   lookUp(ratio: Ratio): NameMatch | undefined {
+    if (!canBeInput(withoutTwos(ratio))) {
+      return undefined; // a long result, which is always reduced: no listed number is so long, and looking takes seconds
+    }
     const descending = ratio.numerator < ratio.denominator;
     const upward = reduce(descending ? invert(ratio) : ratio);
     const listed = this.#intervals.get(formatRatio(upward));
@@ -150,6 +153,14 @@ export function numberWithPrime({ numerator, denominator }: Ratio, integer: bigi
   const multiple = [numerator, denominator].find((n) => n % integer === 0n);
   // Only now, because it is slow for a large integer, and no listed number is large
   return multiple !== undefined && factorize(integer).factors[0]?.prime === integer ? multiple : undefined;
+}
+
+/** Octaves make no difference for whether an interval has a name. */
+function withoutTwos({ numerator, denominator }: Ratio): Ratio {
+  return {
+    numerator: numerator >> BigInt(twosIn(numerator)),
+    denominator: denominator >> BigInt(twosIn(denominator)),
+  };
 }
 
 function hasInName({ names }: NamedInterval, find: MatchFinder): boolean {
