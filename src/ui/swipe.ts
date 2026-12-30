@@ -140,7 +140,7 @@ export class SwipeToRemove implements ReactiveController {
     if (event.pointerId !== this.#start.pointerId) {
       return;
     }
-    if (!this.isFar || this.#isSliding) {
+    if (!this.isFar) {
       this.#cancel();
       return;
     }
