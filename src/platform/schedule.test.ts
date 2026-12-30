@@ -27,6 +27,12 @@ describe('schedule (SND-2)', () => {
     ]);
   });
 
+  it('plays a note alone more softly than its share, because its peak is higher than that of several notes', () => {
+    expect(schedule({ frequencies: [200], mode: 'together' })).toEqual([
+      { frequency: 200, start: 0, duration: 3, gain: 0.68 },
+    ]);
+  });
+
   it('starts one note after the other', () => {
     const events = schedule({ frequencies: [200, 250, 300], mode: 'oneAtATime' });
 

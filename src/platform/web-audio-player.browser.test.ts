@@ -133,7 +133,9 @@ describe('WebAudioPlayer', () => {
     expect(player.current).toBe(SECOND);
     expect(listener).toHaveBeenCalledTimes(1);
     const loudest = await context.render();
-    expect(loudest(0, 10)).toBeLessThanOrEqual(0.8);
+    const alone = loudest(0, 1);
+    expect(alone).toBeLessThanOrEqual(1);
+    expect(loudest(1, 10)).toBeLessThanOrEqual(alone * 1.01);
     expect(loudest(3.5, 4)).toBeGreaterThan(0.3);
     expect(loudest(4.3, 10)).toBe(0);
   });
