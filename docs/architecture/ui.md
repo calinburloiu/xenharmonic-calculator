@@ -98,6 +98,11 @@ Rules:
 - A component that keeps a state beside its `value`, as `xc-chord-tab` does, fires `xc-change` first and then changes
   that state. So the parent renders first, and the next update of the component has both. The other way round, it would
   render once with the new state and the old value.
+- **A paragraph that is replaced can scroll the page on an iPhone.** If another text changes in the same update, WebKit
+  on iOS lays out the page while the old nodes are gone and the new ones aren't drawn yet, probably for the container
+  queries. A page scrolled to its end is then too short for a moment, and moves up by what was missing. The same element
+  with new children isn't enough. So the line above the result in `xc-operations-tab` keeps all its nodes, and only
+  their texts change. Neither Playwright's WebKit nor a component test shows the scrolling, only a simulator or a phone.
 - `xc-to-tab` searches only when its value changes, and makes rows only for the candidates that it shows.
 - A click that puts something else under the pointer needs a `DoubleClickGuard`, from `src/ui/double-click.ts`: for
   500 ms, it ignores clicks in the place where the button was, and only there. The second click of a double click would

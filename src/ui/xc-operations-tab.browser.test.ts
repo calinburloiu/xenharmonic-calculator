@@ -51,6 +51,8 @@ const press = (locator: ReturnType<typeof group>) => (locator.element() as HTMLE
 const choose = (name: RegExp) => press(page.getByRole('radio', { name }));
 const result = () => group('Result').getByRole('button', { name: /^Play/ });
 const exponent = () => page.getByRole('textbox', { name: 'Exponent' });
+/** The visible one: the other one is for screen readers. */
+const meaning = (text: string) => page.getByText(text).first();
 const swapButton = () => button('Swap the ratios');
 /** Not a locator: one in the group of the result doesn't find what is in a slot, and the menus have such an item, too. */
 const normalizeButton = () =>
@@ -75,15 +77,15 @@ describe('xc-operations-tab', () => {
 
   it('calculates with each operation, says what it does, and keeps the operands (OPS-2)', async () => {
     const { tab } = await show({ exponent: '3' });
-    await expect.element(page.getByText('Multiplying adds the intervals.')).toBeVisible();
+    await expect.element(meaning('Multiplying adds the intervals.')).toBeVisible();
 
     choose(/^Divide/);
     await expect.element(result()).toHaveAccessibleName('Play 6/5, 315.6 cents');
-    await expect.element(page.getByText('Dividing subtracts the second interval from the first.')).toBeVisible();
+    await expect.element(meaning('Dividing subtracts the second interval from the first.')).toBeVisible();
 
     choose(/^Power/);
     await expect.element(result()).toHaveAccessibleName('Play 27/8, 2105.9 cents');
-    await expect.element(page.getByText('A power repeats the interval, downward if negative.')).toBeVisible();
+    await expect.element(meaning('A power repeats the interval, downward if negative.')).toBeVisible();
     await expect.element(exponent()).toHaveValue('3');
     expect(group('Second ratio').elements()).toEqual([]);
 
@@ -163,7 +165,7 @@ describe('xc-operations-tab', () => {
 
   it('leaves out what the operation does while the keyboard is open', async () => {
     const { openKeyboard } = await show();
-    const text = page.getByText('Multiplying adds the intervals.');
+    const text = meaning('Multiplying adds the intervals.');
     await expect.element(text).toBeVisible();
 
     openKeyboard();
@@ -278,10 +280,7 @@ describe('normalizing the result (OPS-5)', () => {
   const NINE_FOURTHS = { second: THREE_HALVES };
   /** The line under the operands, as it is seen, with plain spaces. */
   const line = (tab: Element) =>
-    (tab.shadowRoot!.querySelector('.meaning [aria-hidden="true"]') ??
-      tab.shadowRoot!.querySelector('.meaning'))!.textContent
-      .trim()
-      .replace(/\s+/g, ' ');
+    tab.shadowRoot!.querySelector('.meaning [aria-hidden="true"]')!.textContent.trim().replace(/\s+/g, ' ');
 
   it('is switched on and off with a button, and changes nothing else', async () => {
     const { tab } = await show(NINE_FOURTHS);
@@ -332,6 +331,49 @@ describe('normalizing the result (OPS-5)', () => {
     expect(tab.shadowRoot!.querySelector('.meaning .spoken')).toHaveTextContent(
       '13-digit number/4 moved down 38 octaves.',
     );
+  });
+
+  it('only gets new text in the nodes of that line, or a phone would scroll: see docs/architecture/ui.md', async () => {
+    const { tab } = await show(NINE_FOURTHS);
+    const nodes = () => {
+      const paragraph = tab.shadowRoot!.querySelector('.meaning')!;
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      const all: Node[] = [paragraph];
+      while (walker.nextNode() !== null) {
+        all.push(walker.currentNode);
+      }
+      return all;
+    };
+    const before = nodes();
+    const expectSameNodes = () => {
+      const after = nodes();
+      expect(after.length).toBe(before.length);
+      expect(after.every((node, i) => node === before[i])).toBe(true);
+    };
+
+    normalizeButton().click();
+    await expect.poll(() => line(tab)).toBe('9/4 moved down 1 octave.');
+    expectSameNodes();
+
+    tab.value = { ...tab.value, operation: 'power', exponent: '999' };
+    await expect.poll(() => line(tab)).toBe('Moved down 584 octaves.');
+    expectSameNodes();
+
+    normalizeButton().click();
+    await expect.poll(() => line(tab)).toBe('A power repeats the interval, downward if negative.');
+    expectSameNodes();
+  });
+
+  it('gives screen readers that line as one text, also when nothing was moved (GEN-1)', async () => {
+    const { tab } = await show();
+    const spoken = () => tab.shadowRoot!.querySelector('.meaning > :not([aria-hidden])')!;
+    expect(spoken().childElementCount).toBe(0);
+    expect(spoken().textContent).toBe('Multiplying adds the intervals.');
+
+    tab.value = { ...tab.value, ...NINE_FOURTHS, normalize: true };
+
+    await expect.poll(() => spoken().textContent).toBe('9/4 moved down 1 octave.');
+    expect(spoken().childElementCount).toBe(0);
   });
 
   it('can be used while an operand is not valid, and the line is the usual one', async () => {

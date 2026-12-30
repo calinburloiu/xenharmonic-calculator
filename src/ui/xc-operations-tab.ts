@@ -185,7 +185,7 @@ export class XcOperationsTab extends LitElement {
         text-wrap: balance;
       }
 
-      /* A long number breaks between its groups only if it doesn't fit in a line of its own */
+      /* The first one can be a long number: it breaks between its groups only if it doesn't fit in a line of its own */
       .word {
         display: inline-block;
       }
@@ -446,9 +446,7 @@ export class XcOperationsTab extends LitElement {
         ${
           this._isKeyboardOpen
             ? nothing
-            : moved === undefined
-              ? html`<p class="meaning">${OPERATIONS.find(({ value }) => value === operation)!.meaning}</p>`
-              : renderMove(moved)
+            : renderMeaning(OPERATIONS.find(({ value }) => value === operation)!.meaning, moved)
         }
         <xc-result-ratio
           .ratio=${ratio}
@@ -463,13 +461,17 @@ export class XcOperationsTab extends LitElement {
   }
 }
 
-/** In place of what the operation does. */
-function renderMove(move: Move): TemplateResult {
-  const words = formatMove(move).split(' ');
+/**
+ * What the operation does, or how the result was moved. Both have the same nodes, in which only the texts change: with
+ * new ones, an iPhone scrolls. See docs/architecture/ui.md.
+ */
+function renderMeaning(meaning: string, move: Move | undefined): TemplateResult {
+  const text = move === undefined ? meaning : formatMove(move);
+  const end = text.indexOf(' ');
   return html`
-    <p class="meaning moved">
-      <span aria-hidden="true">${words.map((word) => html`<span class="word">${word}</span> `)}</span>
-      <span class="spoken">${speakMove(move)}</span>
+    <p class=${classMap({ meaning: true, moved: move !== undefined })}>
+      <span aria-hidden="true"><span class="word">${text.slice(0, end)}</span>${text.slice(end)}</span>
+      <span class="spoken">${move === undefined ? meaning : speakMove(move)}</span>
     </p>
   `;
 }

@@ -148,7 +148,7 @@ for (const [width, height] of [
     expect(swap.x - menu.x - menu.width).toBeCloseTo(6);
     expect(second.x - swap.x - swap.width).toBeCloseTo(6);
 
-    const top = async (text: string) => (await page.getByText(text).boundingBox())!.y; // the line under the operands
+    const top = async (text: string) => (await page.getByText(text).first().boundingBox())!.y; // the line under the operands
     const before = await top('Multiplying adds the intervals.');
     await operation(page, /^Power/).evaluate((radio: HTMLElement) => radio.click());
     await expect(swapButton(page)).toBeHidden();
@@ -316,7 +316,7 @@ test.describe('the on-screen keyboard (PLT-5)', () => {
       await expect.poll(() => isVisibleAbove(page.getByText('Complete the exponent.'), visible)).toBe(hasRoomForResult);
 
       await closeKeyboard(page);
-      await expect(page.getByText('A power repeats the interval, downward if negative.')).toBeVisible();
+      await expect(page.getByText('A power repeats the interval, downward if negative.').first()).toBeVisible();
     });
   }
 
