@@ -13,24 +13,30 @@ appId: org.calinburloiu.xenharmoniccalculator
 - tapOn: "Add ratio"
 - assertVisible: "Done" # the bar above the keyboard
 - inputText: "5"
+- runFlow: shared/after-typing.yaml
 - tapOn: "Denominator"
 - inputText: "4"
+- runFlow: shared/after-typing.yaml
 - assertVisible: "Play 5/4, 386\\.3 cents"
 - waitForAnimationToEnd
 - tapOn: "Add ratio"
 - assertVisible: "Done"
 - inputText: "3"
+- runFlow: shared/after-typing.yaml
 - waitForAnimationToEnd
 - tapOn: "Denominator"
 - inputText: "2"
+- runFlow: shared/after-typing.yaml
 - assertVisible: "Play 3/2, 702\\.0 cents"
 - waitForAnimationToEnd
 - tapOn: "Add ratio"
 - assertVisible: "Done"
 - inputText: "7"
+- runFlow: shared/after-typing.yaml
 - waitForAnimationToEnd
 - tapOn: "Denominator"
 - inputText: "4"
+- runFlow: shared/after-typing.yaml
 - assertVisible: "4 to 5 to 6 to 7, 1/1 is 4"
 - waitForAnimationToEnd
 - tapOn: "Play chord"
@@ -40,6 +46,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - waitForAnimationToEnd
 - assertVisible: "Done"
 - inputText: "9"
+- runFlow: shared/after-typing.yaml
 - assertVisible: "Play 9/2, 2603\\.9 cents"
 - waitForAnimationToEnd
 - takeScreenshot: chord-opened-typing
@@ -50,6 +57,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - waitForAnimationToEnd
 - takeScreenshot: chord-typing-on-its-side
 - inputText: "9"
+- runFlow: shared/after-typing.yaml
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd
 - tapOn: "Done"

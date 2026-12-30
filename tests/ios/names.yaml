@@ -9,6 +9,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - tapOn: "Find by name, ratio, number or prime factor"
 - assertVisible: "426 intervals"
 - inputText: "third" # without a tap: the field has the focus
+- runFlow: shared/after-typing.yaml
 - assertVisible: "67 intervals"
 - waitForAnimationToEnd
 - takeScreenshot: names-search
@@ -28,11 +29,13 @@ appId: org.calinburloiu.xenharmoniccalculator
 - takeScreenshot: names-integer-on-its-side
 - eraseText: 1
 - inputText: "zzz"
+- runFlow: shared/after-typing.yaml
 - assertVisible: "No interval is named “zzz”\\. Try a shorter word\\."
 - tapOn: "Close"
 - setOrientation: PORTRAIT
 - tapOn: "Find by name, ratio, number or prime factor"
 - inputText: "27/8"
+- runFlow: shared/after-typing.yaml
 - assertVisible: "27/8 is an octave above 27/16\\."
 - waitForAnimationToEnd
 - takeScreenshot: names-ratio

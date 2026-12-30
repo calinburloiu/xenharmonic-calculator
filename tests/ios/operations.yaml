@@ -9,6 +9,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Play 15/8, 1088\\.3 cents"
 - tapOn: { text: "Numerator", index: 0 }
 - inputText: "7"
+- runFlow: shared/after-typing.yaml
 - tapOn: { text: "Denominator", index: 1 }
 - inputText: "3"
 - waitForAnimationToEnd
@@ -25,6 +26,7 @@ appId: org.calinburloiu.xenharmoniccalculator
 - tapOn: "Power: repeat the interval"
 - tapOn: "Exponent"
 - inputText: "3"
+- runFlow: shared/after-typing.yaml
 - tapOn: "Change sign" # the keyboard stays open
 - waitForAnimationToEnd
 - assertVisible: "8/343, −6506\\.5 cents, too low to play"
