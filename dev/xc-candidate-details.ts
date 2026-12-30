@@ -26,7 +26,7 @@ const open = (numerator: number, denominator: number, error: number) => html`
     open
     .value=${{ numerator: `${numerator}`, denominator: `${denominator}` }}
     .error=${error}
-    .tolerance=${15}
+    .tolerance=${16}
   >
     <xc-candidate-details
       .ratio=${ratio(numerator, denominator)}
