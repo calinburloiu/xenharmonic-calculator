@@ -211,10 +211,12 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - To see which version of the web app is there after an update, serve a second build whose script adds a visible badge,
   and correct the script's hash in its `sw.js`.
 - To install the web app from Safari: `≡` in the address bar, Share, then tap "View More" and "Add to Home Screen" by
-  point, because tapping by text closes the sheet. The installed app is `com.apple.webapp` for Maestro. To remove it,
-  press long on an empty spot of the home screen, then the icon's minus, then Delete, and check that no folder with an
-  `Info.plist` is left in the simulator's `data/Library/WebClips`. A question left open by iOS covers every app, until
-  `xc-qa` restarts.
+  point, because tapping by text closes the sheet. The installed app is `com.apple.webapp` for Maestro. A question
+  left open by iOS covers every app, until `xc-qa` restarts.
+- To remove the installed web app: press long on an empty spot of the home screen, then tap the icon's minus, `Delete` by
+  text, and the check mark at the top right (`84%,4%`). Wait 20 s, restart `xc-qa`, and check that no folder with an
+  `Info.plist` is left in its `data/Library/WebClips`: otherwise the web app comes back. The home page shown first and the
+  place of the icon change, so take a screenshot before each tap.
 - If Maestro sees nothing inside the web view after many installations, restart `xc-qa`.
 - Playwright's WebKit doesn't scroll as iOS does. In the simulator, scroll a tab to its bottom, tap each new control, and
   see that the page stays, upright and on its side.
@@ -231,3 +233,22 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
 - `filter({ has: … .nth(i) })` doesn't find the box of the i-th stepper. Go from the button:
   `button.evaluate((el) => el.getRootNode().host.shadowRoot.querySelector('input'))`.
 - `content_size` works for the iPhone app, too, once it is started again.
+- In the installed web app, a link with `target=_blank` to an address of the app itself opens without a way back. Try
+  every new link of that kind there.
+- To test an update from `main` in the browsers: after `npm run qa -- compare`, run `npx vite build` in `dist/qa-main`,
+  where no web build is left, and serve its `dist/web` with `Site` from `tests/support/site.ts` and
+  `deploy(builtVersion())`. `Site` crashes on a build with a type of file that it doesn't know.
+- To update the installed web app from an old build, serve both builds from one port with a small server of your own that
+  switches on a signal, with `Cache-Control: no-store`.
+- Safari may show an old `index.html` after you change a served copy. Serve it on a new port.
+- To use a control that is out of view at a scroll position in Safari, add a small fixed button to your copy of the build
+  that clicks it, and show the scroll position beside it.
+- On a phone on its side, a sheet is as wide as the screen only with the keyboard open. A tap by point can land outside
+  and close it: tap `50%,50%` to get into its field, then type without more taps.
+- In Safari on its side, with tabs and the keyboard, only 27% to 37% of the height is the page. Start and end a swipe
+  there.
+- Maestro can't tap `/` and the digits of the keyboard by name. Tap `123` and the keys by point.
+- To Ratio has no `Search settings` button while its input is empty or invalid.
+- Press `getByRole('radio')` in a segmented control, not the text of its label, which the radio button covers.
+- Find a prime's button with `getByRole('button', { name: '37', exact: true })`. `filter({ hasText: /^37$/ })` finds
+  nothing.
