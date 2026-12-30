@@ -85,8 +85,8 @@ You need a Mac with macOS 26.6 or newer, [Xcode](https://developer.apple.com/xco
 To get a new version, or after the 7 days, run `git pull`, `npm ci` and `npm run ios:sync`, and press **Run** again.
 If `git pull` refuses because of your changes, run `git restore ios` first, and do step 6 again afterwards.
 
-To try the app without an iPhone, do steps 1 and 2, choose a simulated iPhone at the top of the Xcode window, and press
-**Run**. The app opens in a window on the Mac.
+To try the app without an iPhone, do steps 1 and 2, choose a simulated iPhone at the top of the Xcode window (click
+**Get** for iOS first if Xcode offers it), and press **Run**. The app opens in a window on the Mac.
 
 ## Development
 
