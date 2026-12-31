@@ -18,7 +18,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkLibraries, libraryOf, licenseTexts, swiftLibraries } from './licenses.ts';
+import { checkLibraries, libraryOf, licenseTexts, ownLicense, swiftLibraries } from './licenses.ts';
 
 let folder: string;
 
@@ -170,5 +170,22 @@ describe('the license texts of an app', () => {
         { name: 'not-installed' },
       ),
     ).toThrow(/No license text for a, b, c, d, not-installed.*scripts\/licenses\.ts/s);
+  });
+});
+
+describe('the license text of our own code', () => {
+  it('is the one of the repository, under the name of the app', () => {
+    write('LICENSE.txt', '\n   Apache License\r\n\r\nDo it.  \n');
+
+    expect(ownLicense(folder)).toEqual({
+      libraries: ['Xenharmonic Calculator'],
+      text: '   Apache License\n\nDo it.',
+    });
+  });
+
+  it('fails if there is none', () => {
+    write('LICENSE.txt', ' \n');
+
+    expect(() => ownLicense(folder)).toThrow(/LICENSE\.txt/);
   });
 });

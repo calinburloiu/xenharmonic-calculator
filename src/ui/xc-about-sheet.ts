@@ -22,7 +22,7 @@ import './xc-icon.ts';
 import './xc-sheet.ts';
 import type { XcSheet } from './xc-sheet.ts';
 
-/** What the app is, its version and its source code. */
+/** What the app is, its version, its copyright and license, and its source code. */
 @customElement('xc-about-sheet')
 export class XcAboutSheet extends LitElement {
   static override styles = [baseStyles, linkStyles, sectionStyles];
@@ -44,6 +44,8 @@ export class XcAboutSheet extends LitElement {
           <h3>Xenharmonic Calculator</h3>
           <p>A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords.</p>
           <p class="secondary">Version ${version}</p>
+          <p class="secondary">© 2026 Călin-Andrei Burloiu</p>
+          <p class="secondary">Open source, under the Apache License 2.0</p>
         </section>
         <section>
           <a

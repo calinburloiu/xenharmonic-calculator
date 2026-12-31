@@ -5,7 +5,7 @@ import type { Plugin } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
-import { checkLibraries, LIBRARIES, libraryOf, licenseTexts, type Part } from './scripts/licenses.ts';
+import { checkLibraries, LIBRARIES, libraryOf, licenseTexts, ownLicense, type Part } from './scripts/licenses.ts';
 
 const BASE = '/xenharmonic-calculator/';
 
@@ -78,7 +78,7 @@ const previewWithoutWorker: Plugin = {
 const LICENSES_MODULE = 'virtual:licenses';
 
 /**
- * Gives the app the license texts of what it contains, and fails if it contains a library that isn't in the list. See
+ * Gives the app its own license text and those of what it contains, and fails if it contains a library that isn't in the list. See
  * docs/architecture/tooling.md#licenses-of-the-libraries.
  */
 function licensesPlugin(part: Exclude<Part, 'swift'>): Plugin {
@@ -97,7 +97,10 @@ function licensesPlugin(part: Exclude<Part, 'swift'>): Plugin {
       if (id !== LICENSES_MODULE) {
         return undefined;
       }
-      const texts = licenseTexts(part, LIBRARIES, join(import.meta.dirname, 'node_modules'));
+      const texts = [
+        ownLicense(import.meta.dirname),
+        ...licenseTexts(part, LIBRARIES, join(import.meta.dirname, 'node_modules')),
+      ];
       return `export const LICENSE_TEXTS = ${JSON.stringify(texts)};`;
     },
     transform: {

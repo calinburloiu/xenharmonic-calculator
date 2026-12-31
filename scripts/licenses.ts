@@ -31,7 +31,7 @@ export interface Library {
   readonly license?: { readonly file: string; readonly until?: string; readonly note?: string };
 }
 
-/** One license text, and all libraries that have it. */
+/** One license text, and all libraries that have it, or the name of the app for its own. */
 export interface LicenseText {
   readonly libraries: readonly string[];
   readonly text: string;
@@ -158,22 +158,33 @@ export function licenseTexts(
   return [...namesOf].map(([text, names]) => ({ libraries: names, text }));
 }
 
+/** What the app has to show for its own code. Throws if `root`, the folder of the repository, has no text. */
+export function ownLicense(root: string): LicenseText {
+  const text = cleanText(join(root, 'LICENSE.txt'));
+  if (text === '') {
+    throw new Error(`Licenses: No LICENSE.txt in ${root}.`);
+  }
+  return { libraries: ['Xenharmonic Calculator'], text };
+}
+
 function textOf({ name, license }: Library, modules: string): string | undefined {
   const files = license === undefined ? licenseFiles(name, modules) : [license.file];
-  const texts = files.map((file) => {
-    const path = join(modules, file);
-    const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
-    const end = license?.until === undefined ? text.length : text.indexOf(license.until);
-    return text
-      .slice(0, Math.max(end, 0))
-      .replaceAll(/[^\S\n]+$/gm, '')
-      .replace(/^\n+/, '')
-      .trimEnd();
-  });
+  const texts = files.map((file) => cleanText(join(modules, file), license?.until));
   if (texts.length === 0 || texts.includes('')) {
     return undefined;
   }
   return [...(license?.note === undefined ? [] : [license.note]), ...texts].join('\n\n');
+}
+
+/** Up to `until`, without spaces at the ends of lines. Empty if there is no such file, or no `until` in it. */
+function cleanText(path: string, until?: string): string {
+  const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  const end = until === undefined ? text.length : text.indexOf(until);
+  return text
+    .slice(0, Math.max(end, 0))
+    .replaceAll(/[^\S\n]+$/gm, '')
+    .replace(/^\n+/, '')
+    .trimEnd();
 }
 
 function licenseFiles(name: string, modules: string): readonly string[] {

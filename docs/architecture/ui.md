@@ -474,8 +474,9 @@ When the phone is turned while the keyboard is open, Safari may report 9 to 55 p
 - `src/ui/tokens.css` defines the design tokens on `xc-app`, with the dark theme in `prefers-color-scheme: dark`
   (`GEN-2`). Components use only tokens, and container queries instead of media queries.
 - The font is the npm package `@fontsource-variable/archivo`, file `standard.css` (weight and width axes, family
-  `Archivo Variable`). It is bundled, never loaded from a font service. Superscript characters other than `¹²³` are in a
-  second font file, so write powers with `<sup>`.
+  `Archivo Variable`). It is bundled, never loaded from a font service. It has several files, and the browser loads one
+  when a character of it is shown: `ă`, in the copyright notice, isn't in the file with the basic letters. Superscript
+  characters other than `¹²³` are in another one, too, so write powers with `<sup>`.
 
 ## Accessibility
 
