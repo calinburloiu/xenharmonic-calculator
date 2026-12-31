@@ -283,3 +283,9 @@ What cost earlier QA agents time, in a line or two each. The Manager keeps this 
   pixel below the status bar. Only the caret, the end of a swipe and Safari's back button may differ.
 - In the name search, the box has the focus as soon as the sheet opens. Don't tap it again: the tap can hit a result.
 - Run your scripts with `bash`: with `zsh`, `grep`, `find` and `perl` weren't found.
+- A PR that renames or lengthens a text in a sheet can break a flow in `tests/ios`, which CI doesn't run. Search them for
+  the old text. `scrollUntilVisible` swipes about once in 3.5 s, so one more line can exceed its time: how long it took is
+  in `test-results/ios/<run>/<flow>/commands.json`.
+- `scrollUntilVisible` also counts a row under the bottom padding of a sheet as visible, so its screenshot may not show it.
+- Look at the four corners of the store screenshots at full size. A small contact sheet hides debris there, such as the
+  resize handle of iPadOS.
