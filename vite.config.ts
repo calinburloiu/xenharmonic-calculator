@@ -12,7 +12,7 @@ const BASE = '/xenharmonic-calculator/';
 /** See docs/ux/app-icon.md#manifest. */
 const MANIFEST: VitePWAOptions['manifest'] = {
   name: 'Xenharmonic Calculator',
-  short_name: 'Xen Calc',
+  short_name: 'Xenharmonic',
   description: 'A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords.',
   lang: 'en',
   start_url: '.',
