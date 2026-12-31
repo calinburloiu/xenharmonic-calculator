@@ -43,16 +43,16 @@ appId: org.calinburloiu.xenharmoniccalculator
 - assertVisible: "Play 27/8, 2105\\.9 cents"
 - tapOn: "Menu"
 - tapOn: "Credits and licenses"
-- assertVisible: "Code, typeface and libraries"
+- assertVisible: "Typeface and libraries"
 - waitForAnimationToEnd
 - takeScreenshot: names-credits
 - tapOn: "CC BY-NC-SA 4\\.0"
 - extendedWaitUntil:
-    notVisible: "Code, typeface and libraries"
+    notVisible: "Typeface and libraries"
     timeout: 10000
 - takeScreenshot: names-browser
 - launchApp:
     stopApp: false
-- assertVisible: "Code, typeface and libraries" # the app is as it was
+- assertVisible: "Typeface and libraries" # the app is as it was
 - tapOn: "Close"
 - assertVisible: "Play 27/8, 2105\\.9 cents"
