@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Calin-Andrei Burloiu
+ * Copyright 2026 Călin-Andrei Burloiu
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -22,7 +22,7 @@ import { baseStyles, linkStyles, sectionStyles } from './styles.ts';
 import './xc-sheet.ts';
 import type { XcSheet } from './xc-sheet.ts';
 
-/** The credits that the interval names need (NAME-5), and the licenses of all that the app contains. */
+/** The credits that the interval names need (NAME-5), and the licenses of the app and of all that it contains. */
 @customElement('xc-licenses-sheet')
 export class XcLicensesSheet extends LitElement {
   static override styles = [
@@ -75,6 +75,13 @@ export class XcLicensesSheet extends LitElement {
     return html`
       <xc-sheet heading="Credits and licenses">
         <section>
+          <h3>Xenharmonic Calculator</h3>
+          <p>
+            © 2026 Călin-Andrei Burloiu. The code is under the Apache License 2.0. The interval names have their own
+            license, described below.
+          </p>
+        </section>
+        <section>
           <h3>Interval names</h3>
           <p>
             Interval names come from the
@@ -88,10 +95,10 @@ export class XcLicensesSheet extends LitElement {
           </p>
         </section>
         <section>
-          <h3>Code, typeface and libraries</h3>
+          <h3>Typeface and libraries</h3>
           <p>
-            The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open Font License 1.1. The
-            license texts of the typeface and the libraries are below.
+            The typeface, Archivo, is under the SIL Open Font License 1.1. The license texts of the typeface and the
+            libraries are below.
           </p>
         </section>
         <section tabindex="0" role="region" aria-label="License texts" @focus=${this.#onTextsFocus}>

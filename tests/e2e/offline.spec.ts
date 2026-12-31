@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Calin-Andrei Burloiu
+ * Copyright 2026 Călin-Andrei Burloiu
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -95,7 +95,31 @@ test('the license texts are in the app, also offline (PLT-6)', async ({ context,
     await expect(libraries.filter({ hasText: library })).toHaveCount(1);
   }
   await expect(libraries.filter({ hasText: 'capacitor' })).toHaveCount(0); // it is only in the iPhone app
+  await expect(libraries.first()).toHaveText('Xenharmonic Calculator');
+  await expect(texts.locator('pre').first()).toContainText('END OF TERMS AND CONDITIONS'); // the Apache License, whole
   await expect(texts).toContainText('Redistributions in binary form must reproduce the above copyright notice');
+});
+
+test("the ă in the copyright holder's name is in our font, also offline (PLT-6)", async ({ context, site, press }) => {
+  const visited = await visit(context, site);
+  await visited.close();
+  await site.stop();
+  const page = await context.newPage();
+  await page.goto(site.url);
+  // It isn't in the file with the basic letters, so the browser needs another one, which it requests only now
+  const loaded = () =>
+    page.evaluate(() =>
+      [...document.fonts]
+        .filter(({ status, unicodeRange }) => status === 'loaded' && /U\+10[02]-1/i.test(unicodeRange))
+        .map(({ family }) => family.replaceAll(/["']/g, '')),
+    );
+  await fontsLoaded(page);
+  expect(await loaded()).toEqual([]);
+
+  await openFromMenu(page, press, 'About');
+
+  await expect(page.getByText('© 2026 Călin-Andrei Burloiu', { exact: true })).toBeVisible();
+  await expect.poll(loaded).toContain('Archivo Variable');
 });
 
 test('the old page with the licenses, which an old version may still link to, is the calculator (PLT-6)', async ({

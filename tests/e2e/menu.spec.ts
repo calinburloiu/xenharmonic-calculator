@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Calin-Andrei Burloiu
+ * Copyright 2026 Călin-Andrei Burloiu
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -190,4 +190,27 @@ test('Help and About have their links, which open outside the app', async ({ pag
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('target', '_blank'); // or the app is gone when the user comes back
   }
+});
+
+test('About and the licenses name the copyright holder and the license of the code', async ({ page, press }) => {
+  await page.goto('./');
+  await openFromMenu(page, press, 'About');
+  await expect(page.getByText('© 2026 Călin-Andrei Burloiu', { exact: true })).toBeVisible();
+  await expect(page.getByText('Open source, under the Apache License 2.0', { exact: true })).toBeVisible();
+  await press(page.getByRole('button', { name: 'Close' }));
+
+  await openFromMenu(page, press, 'Credits and licenses');
+  await expect(page.locator('xc-licenses-sheet').getByRole('heading', { level: 3 })).toHaveText([
+    'Xenharmonic Calculator',
+    'Interval names',
+    'Typeface and libraries',
+    'License texts',
+  ]);
+  await expect(
+    page.getByText(
+      '© 2026 Călin-Andrei Burloiu. The code is under the Apache License 2.0. The interval names have their own ' +
+        'license, described below.',
+      { exact: true },
+    ),
+  ).toBeVisible();
 });

@@ -84,31 +84,41 @@ A sheet titled **About**:
 > A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords.
 >
 > Version 1.0.0
+>
+> © 2026 Călin-Andrei Burloiu
+>
+> Open source, under the Apache License 2.0
 
 Below it, a link to the repository: `Source code`.
 
 ## Credits and licenses
 
-A sheet titled **Credits and licenses**. The credits come first, because the license of the names asks for them
-(`NAME-5`):
+A sheet titled **Credits and licenses**. The copyright and the license of the app come first, then the credits that the
+license of the names asks for (`NAME-5`):
 
+> **Xenharmonic Calculator**
+>
+> © 2026 Călin-Andrei Burloiu. The code is under the Apache License 2.0. The interval names have their own license,
+> described below.
+>
 > **Interval names**
 >
 > Interval names come from the [Gallery of just intervals](https://en.xen.wiki/w/Gallery_of_just_intervals) by the
 > contributors of the Xenharmonic Wiki, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 > Changed: only ratios and names were kept.
 >
-> **Code, typeface and libraries**
+> **Typeface and libraries**
 >
-> The code is under the Apache License 2.0. The typeface, Archivo, is under the SIL Open Font License 1.1. The license
-> texts of the typeface and the libraries are below.
+> The typeface, Archivo, is under the SIL Open Font License 1.1. The license texts of the typeface and the libraries are
+> below.
 >
 > **License texts**
 
-Under the last heading, each text has the names of its libraries as a heading. It is 13 px, in the secondary colour,
-keeps its line breaks, and scrolls with the keyboard. The block is taller than the sheet, so of its focus ring only the
-parts beside the visible text can be seen. The texts are part of the app, so they are also there offline. Each app has
-those of the [libraries that it contains](../architecture/tooling.md#licenses-of-the-libraries).
+Under the last heading, the full text of the Apache License comes first, with the heading `Xenharmonic Calculator`. Each
+other text has the names of its libraries as a heading. The texts are 13 px, in the secondary colour, keep their line
+breaks, and scroll with the keyboard. The block is taller than the sheet, so of its focus ring only the parts beside the
+visible text can be seen. The texts are part of the app, so they are also there offline. Each app has those of the
+[libraries that it contains](../architecture/tooling.md#licenses-of-the-libraries).
 
 ## Accessibility
 

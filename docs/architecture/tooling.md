@@ -72,7 +72,7 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 
 ```ts
 /*
- * Copyright 2026 Calin-Andrei Burloiu
+ * Copyright 2026 Călin-Andrei Burloiu
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    ... the full text, as in Microtonalist
@@ -166,7 +166,7 @@ exist in Safari 16.4.
 `vite-plugin-pwa` generates the manifest, whose values are in [App icon](../ux/app-icon.md#manifest), and with Workbox
 the service worker `sw.js`. Both are configured in `vite.config.ts`. The native build has neither.
 
-- **At the first visit**, once the app is shown, the worker downloads all files of the build into a cache, some 510 KB.
+- **At the first visit**, once the app is shown, the worker downloads all files of the build into a cache, some 530 KB.
   From then on, the app starts from there and doesn't ask the network. `json` and `woff2` have to be in `globPatterns`,
   or the names and the font are missing offline.
 - `start_url` and `scope` are `.`, and the worker only serves what is under `/xenharmonic-calculator/`. The host is
@@ -238,7 +238,8 @@ plugin: it deletes the caches of the whole host, and reloads windows that are in
 
 Both apps show the names, the copyrights and the license texts of everything of others that they ship, in the menu under
 [Credits and licenses](../ux/toolbar.md#credits-and-licenses). `licensesPlugin` in `vite.config.ts` collects them in each
-build, with `scripts/licenses.ts`, from the installed packages.
+build, with `scripts/licenses.ts`, from the installed packages. Before them it puts the license of the app itself, from
+`LICENSE.txt`.
 
 - **`xc-licenses-sheet` imports them from `virtual:licenses`**, a module that the plugin makes, so they are in the script
   of the app, about 7 kB compressed. Never import a license file of a package, such as `lit/LICENSE?raw`: the check below
