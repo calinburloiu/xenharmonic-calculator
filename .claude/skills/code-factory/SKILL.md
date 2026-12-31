@@ -30,18 +30,20 @@ The owner often follows from a phone and sees only your session.
 
 ## For each issue
 
-Name the agents by role and issue, e.g. `builder-12`. They share one checkout, so only one of them works at a time: start
-the next one when the previous one has reported.
+Name the agents by role and issue, e.g. `builder-12`. There is one checkout, and only one agent works in it at a time:
+the `builder`, then `qa`.
 
 1. **Build.** Spawn a fresh `builder` with the issue number. It opens a PR with green CI. Then close it.
-2. **Review.** Spawn a fresh `reviewer` with the PR number. If it requests changes, spawn a fresh `developer`, and let the
-   same two take turns until the Reviewer approves or the limit below is reached. Then keep both, idle, until the PR is
-   merged: they know the code and the reasons behind it.
-3. **QA.** Spawn a fresh `qa` with the PR number. If it finds problems, the same `developer` fixes them, the same
-   `reviewer` looks at the new commits, and the same `qa` checks again. If the review needed no `developer`, spawn one
-   now. Replace an agent by a fresh one only if it is stuck. An issue without anything to see or hear, such as pure
+2. **Review and QA, at the same time and on the same commit.** Spawn a fresh `reviewer` and a fresh `qa` with the PR
+   number. The checkout, the browsers and the simulator are QA's. An issue without anything to see or hear, such as pure
    `core` code, needs no QA: say so in a `[Manager]` comment. CI doesn't build the iPhone app:
    `docs/architecture/tooling.md` lists the files whose change needs a build on this Mac even then.
+3. **Fix.** When one of the two has findings, spawn a fresh `developer`. It works in a Git worktree of its own, outside
+   the checkout, and starts at once, but pushes only when you say so: after both have reported and it has fixed the
+   findings of both. So CI runs once, and nobody tests a commit that is already replaced. Then the same `reviewer` looks
+   at the new commits while the same `qa` checks again. Repeat until both are satisfied or a limit below is reached.
+   Keep all three, idle, until the PR is merged: they know the code and the reasons behind it. Replace one by a fresh
+   one only if it is stuck.
 4. **Merge** when the conditions in `github-workflow` hold. The owner has approved merging without asking.
 5. **Close.** Check that `main` is green and deployed, that the issue is closed, and any "After the merge" point. Close
    the agents of this issue. If QA reported a lesson, add it to the `qa` skill in a small PR of its own, which needs no
