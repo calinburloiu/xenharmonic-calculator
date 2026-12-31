@@ -77,8 +77,8 @@ the browser.
 5. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, which is there only once the iPhone has
    been connected to Xcode. Let it restart, unlock it, tap **Enable** and enter your passcode.
 6. In Xcode, select the project **App** in the sidebar, then the target **App**, and open **Signing & Capabilities**. As
-   **Team**, choose your personal team. If Xcode says that the bundle identifier is not available, change it to one of
-   your own, such as `com.example.xencalc`. If a **Register** button appears, click it.
+   **Team**, choose your personal team instead of the author's. If Xcode says that the bundle identifier is not
+   available, change it to one of your own, such as `com.example.xencalc`. If a **Register** button appears, click it.
 7. In Xcode, press **Run** (⌘R).
 8. If the iPhone doesn't open the app because it doesn't trust the developer, allow it in **Settings > General > VPN &
    Device Management**, and run it again.

@@ -91,8 +91,9 @@ A plain `<a href="https://…" target="_blank" rel="noreferrer">`. Capacitor ope
 - The orientation isn't locked (WCAG 1.3.4): keep the generated `UISupportedInterfaceOrientations`.
 - The web view fills the screen, including the safe areas: `viewport-fit=cover` in `index.html`, and
   `env(safe-area-inset-*)` through the tokens `--xc-safe-top`, `-right`, `-bottom` and `-left`.
-- **On the owner's phone**: open `ios/App/App.xcodeproj`, choose the personal team, run. With a free account the app
-  expires after 7 days and must be installed again. Don't commit the team ID.
+- **On the owner's phone**: open `ios/App/App.xcodeproj`, run. With a free account the app expires after 7 days and must
+  be installed again. The project has the team ID of the owner, which isn't a secret: every signed app contains it. Others
+  choose their own team and don't commit it.
 
 ## Adding Android
 
