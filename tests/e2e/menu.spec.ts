@@ -181,6 +181,7 @@ test('Help and About have their links, which open outside the app', async ({ pag
   for (const [item, name, href] of [
     ['Help', 'User guide', `${repository}#what-it-does`],
     ['About', 'Source code', repository],
+    ['About', 'Privacy policy', `${repository}/blob/main/PRIVACY.md`],
   ] as const) {
     await page.goto('about:blank');
     await page.goto('./');

@@ -38,7 +38,8 @@ dev/                  component page, for development only
 docs/
 ios/                  Xcode project created by Capacitor, committed
 public/               icons, and a part of the service worker
-scripts/              Node scripts in TypeScript, run directly with `node`: names, icons; licenses.ts, which the build
+scripts/              Node scripts in TypeScript, run directly with `node`: names, icons, screenshots
+                      for the App Store; licenses.ts, which the build
                       uses; shell scripts for the iPhone app; pass-through-worker.js, which can take the place of the
                       service worker
 src/

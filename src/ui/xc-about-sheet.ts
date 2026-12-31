@@ -22,7 +22,7 @@ import './xc-icon.ts';
 import './xc-sheet.ts';
 import type { XcSheet } from './xc-sheet.ts';
 
-/** What the app is, its version, its copyright and license, and its source code. */
+/** What the app is, its version, its copyright and license, and links to its source code and privacy policy. */
 @customElement('xc-about-sheet')
 export class XcAboutSheet extends LitElement {
   static override styles = [baseStyles, linkStyles, sectionStyles];
@@ -54,6 +54,13 @@ export class XcAboutSheet extends LitElement {
             target="_blank"
             rel="noreferrer"
             >Source code<xc-icon name="external"></xc-icon
+          ></a>
+          <a
+            class="external"
+            href="https://github.com/calinburloiu/xenharmonic-calculator/blob/main/PRIVACY.md"
+            target="_blank"
+            rel="noreferrer"
+            >Privacy policy<xc-icon name="external"></xc-icon
           ></a>
         </section>
       </xc-sheet>

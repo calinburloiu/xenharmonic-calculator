@@ -23,7 +23,8 @@
     "icons": "node scripts/icons.ts",
     "ios:sync": "vite build --mode native && cap sync ios && node scripts/licenses.ts",
     "ios:run": "npm run ios:sync && scripts/ios.sh run",
-    "ios:test": "scripts/ios.sh test"
+    "ios:test": "scripts/ios.sh test",
+    "ios:screenshots": "npm run ios:sync && scripts/ios.sh screenshots"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.1",
