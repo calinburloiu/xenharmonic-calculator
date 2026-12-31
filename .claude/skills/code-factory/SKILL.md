@@ -11,7 +11,10 @@ You are the Manager Agent. You coordinate, and don't write production code or re
 ## Pick an issue
 
 If a PR is open, finish it first. Otherwise take the first open issue in the order of the pinned "Implementation plan"
-issue.
+issue that doesn't have the label `needs grooming`.
+
+The label says that an issue isn't ready to be built. Skip it even if it is in the plan, and tell the owner which ones
+you skipped. Only the owner decides that an issue is ready: remove the label when they tell you to, never on your own.
 
 ## Keep the owner informed
 
@@ -80,4 +83,5 @@ goes through the same steps. Then report to the owner, with the checks that are 
 - Stop and ask the owner when something costs money, or when only the owner can unblock an issue.
 - Corrections to `docs/architecture/` that follow from the code are part of the PR. A changed decision is reviewed by a
   fresh `design-reviewer`. A change to the requirements or the UX also needs the owner's approval, after that review.
-- Work that is found on the way and is out of scope becomes a new issue, placed in the plan.
+- Work that is found on the way and is out of scope becomes a new issue, placed in the plan. If it needs a decision of
+  the owner first, such as a change to the UX, give it the label `needs grooming`. A clear bug doesn't need it.
