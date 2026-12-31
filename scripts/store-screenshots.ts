@@ -74,11 +74,20 @@ async function screenshot(device: string, file: string): Promise<Buffer> {
   throw new Error('The screen keeps changing');
 }
 
-/** Draws the image again in a browser, because its screenshots have no alpha channel, which Apple refuses. */
+/**
+ * Draws the image again in a browser, because its screenshots have no alpha channel, which Apple refuses. The simulator
+ * of the iPhone 17 draws a black square of 4 px, with its soft edge, in the top left corner, where a real screen is
+ * round. The pixels to the right of it cover it.
+ */
 async function saveOpaque(page: Page, image: Buffer, width: number, height: number, path: string): Promise<void> {
   await page.setViewportSize({ width, height });
+  const url = `data:image/png;base64,${image.toString('base64')}`;
   await page.setContent(
-    `<style>body { margin: 0 } img { display: block }</style><img src="data:image/png;base64,${image.toString('base64')}">`,
+    `<style>
+      body { margin: 0 }
+      img { display: block }
+      div { position: absolute; inset: 0 auto auto 0; width: 4px; height: 4px; background: url(${url}) -4px 0 }
+    </style><img src="${url}"><div></div>`,
   );
   const size = await page
     .locator('img')

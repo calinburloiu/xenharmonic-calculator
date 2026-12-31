@@ -37,7 +37,12 @@ For the owner. Apple's pages were read on 2026-12-31.
 9. **[Submit](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/)**: read
    the [guidelines](https://developer.apple.com/app-store/review/guidelines/), choose the build, then **Add for Review**
    and **Submit for Review**.
-10. **Later versions**: do steps 6 to 9 again. Before each, look at the
+10. **Once it is in the App Store**: change "Install it on an iPhone from Xcode" in the [README](../../README.md), which
+    says that the app isn't in the App Store, and link to the store.
+11. **Later versions**: in the app record,
+    [add the new version](https://developer.apple.com/help/app-store-connect/update-your-app/create-a-new-version/).
+    Then do steps 6 to 9 again. The listing now also needs **What's New in this Version**: what has changed, in at most
+    4000 characters. Before each version, look at the
     [upcoming requirements](https://developer.apple.com/news/upcoming-requirements/) and
     [Submitting](https://developer.apple.com/app-store/submitting/). From April 2027:
     - Builds need the iOS 27 SDK, and must target iOS 15 or later. Ours has both, with Xcode 27.

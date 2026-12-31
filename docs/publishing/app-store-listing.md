@@ -63,4 +63,5 @@ Guideline 4.2 rejects apps that are only a repackaged website.
 
 > The app is a calculator for microtonal music. It needs no account and no network: all calculations, the interval names
 > and the sound are part of the app. To try it: in From Ratio, type 5 and 4, then tap the size next to the play sign to
-> hear the interval. In Chord, add 5/4 and 3/2 and tap Harmonic.
+> hear the interval. In Chord, tap Add ratio, enter 5/4 and close the keyboard (on an iPhone, with the check mark above
+> it). Add 3/2 in the same way, then tap Harmonic to hear the chord.
