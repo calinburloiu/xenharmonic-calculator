@@ -78,8 +78,8 @@ const previewWithoutWorker: Plugin = {
 const LICENSES_MODULE = 'virtual:licenses';
 
 /**
- * Gives the app its own license text and those of what it contains, and fails if it contains a library that isn't in the list. See
- * docs/architecture/tooling.md#licenses-of-the-libraries.
+ * Gives the app its own license text and those of what it contains, and fails if it contains a library that isn't in
+ * the list. See docs/architecture/tooling.md#licenses-of-the-libraries.
  */
 function licensesPlugin(part: Exclude<Part, 'swift'>): Plugin {
   const shipped = new Set<string>();
