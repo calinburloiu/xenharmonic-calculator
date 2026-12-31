@@ -35,7 +35,7 @@ Archivo, so the drawing needs no font.
 | Where | Text |
 | ----- | ---- |
 | Manifest `name`, page title | `Xenharmonic Calculator` |
-| Manifest `short_name`, `apple-mobile-web-app-title`, the iPhone app's `CFBundleDisplayName` | `Xen Calc` |
+| Manifest `short_name`, `apple-mobile-web-app-title`, the iPhone app's `CFBundleDisplayName` | `Xenharmonic` |
 | Manifest `description`, `<meta name="description">` | `A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords.` |
 
 The short name is for the label under the icon, where iOS cuts the full name to `XenharmonicCa…`. Everywhere else, the
@@ -46,7 +46,7 @@ app has its full name.
 ```json
 {
   "name": "Xenharmonic Calculator",
-  "short_name": "Xen Calc",
+  "short_name": "Xenharmonic",
   "description": "A pocket calculator for composers of microtonal music: just intonation ratios, cents, EDOs and chords.",
   "lang": "en",
   "display": "standalone",

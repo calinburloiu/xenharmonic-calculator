@@ -45,7 +45,7 @@ This is the easiest way, also on an iPhone. Open
 | Computer: Edge | Click the **App available** icon in the address bar, then **Install** |
 | Mac: Safari, from macOS 14 | Choose **File > Add to Dock** |
 
-On a phone, the app is called **Xen Calc** under its icon.
+On a phone, the app is called **Xenharmonic** under its icon.
 
 - **Open the installed app once while you are online.** From then on it also works offline.
 - It can start without what you typed in the browser, because it may have a storage of its own.
@@ -78,7 +78,8 @@ the browser.
    been connected to Xcode. Let it restart, unlock it, tap **Enable** and enter your passcode.
 6. In Xcode, select the project **App** in the sidebar, then the target **App**, and open **Signing & Capabilities**. As
    **Team**, choose your personal team instead of the author's. If Xcode says that the bundle identifier is not
-   available, change it to one of your own, such as `com.example.xencalc`. If a **Register** button appears, click it.
+   available, change it to one of your own, such as `com.example.xenharmonic`. If a **Register** button appears, click
+   it.
 7. In Xcode, press **Run** (⌘R).
 8. If the iPhone doesn't open the app because it doesn't trust the developer, allow it in **Settings > General > VPN &
    Device Management**, and run it again.
