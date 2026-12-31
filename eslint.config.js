@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint';
 
 const LICENSE_HEADER = [
   '/*',
-  ' * Copyright 2026 Calin-Andrei Burloiu',
+  ' * Copyright 2026 Călin-Andrei Burloiu',
   ' *',
   ' *    Licensed under the Apache License, Version 2.0 (the "License");',
   ' *    you may not use this file except in compliance with the License.',

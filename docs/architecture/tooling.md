@@ -72,7 +72,7 @@ add. ESLint ignores what `.gitignore` lists; `data/`, because the interval names
 
 ```ts
 /*
- * Copyright 2026 Calin-Andrei Burloiu
+ * Copyright 2026 Călin-Andrei Burloiu
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    ... the full text, as in Microtonalist
