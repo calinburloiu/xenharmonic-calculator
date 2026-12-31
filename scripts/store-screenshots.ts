@@ -76,8 +76,8 @@ async function screenshot(device: string, file: string): Promise<Buffer> {
 
 /**
  * Draws the image again in a browser, because its screenshots have no alpha channel, which Apple refuses. The simulator
- * of the iPhone 17 draws a black square of 4 px, with its soft edge, in the top left corner, where a real screen is
- * round. The pixels to the right of it cover it.
+ * of the iPhone 17 shows a black square of 4 px, with its soft edge, in the top left corner, also in other apps. The
+ * pixels to the right of it cover it: the masks of `simctl` would cut off all four corners instead.
  */
 async function saveOpaque(page: Page, image: Buffer, width: number, height: number, path: string): Promise<void> {
   await page.setViewportSize({ width, height });
@@ -111,6 +111,21 @@ try {
     const device = simctl('create', `xc-screenshots-${name}`, type);
     try {
       simctl('bootstatus', device, '-b');
+      if (name === 'ipad') {
+        // Full Screen Apps, in the settings of the iPad: otherwise, each app has a handle in a corner to resize its window
+        simctl(
+          'spawn',
+          device,
+          'defaults',
+          'write',
+          'com.apple.springboard',
+          'SBMedusaMultitaskingEnabled',
+          '-bool',
+          'NO',
+        );
+        simctl('shutdown', device); // it is read at the start
+        simctl('bootstatus', device, '-b');
+      }
       simctl(
         'status_bar',
         device,

@@ -56,7 +56,7 @@ The Paid Apps Agreement, banking and tax forms are only for paid apps.
 numbers. App Store Connect scales these two sizes for the other devices, except iPhone Duo: see the
 [specification](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
 
-`npm run ios:screenshots` takes them again, in about 2 minutes. It creates simulators and deletes them afterwards. What
+`npm run ios:screenshots` takes them again, in about 3 minutes. It creates simulators and deletes them afterwards. What
 the app shows is in `scripts/store-screenshots.ts`.
 
 Those of From Ratio and Operations show names from the Xenharmonic Wiki, so these images are under
