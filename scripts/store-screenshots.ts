@@ -18,7 +18,7 @@
 // first. See docs/publishing/ios.md.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -37,16 +37,17 @@ const chord: AppState = {
   tab: 'chord',
   chord: { ratios: ['5/4', '3/2', '7/4'].map(ratio) },
 };
-const SCREENS: readonly { name: string; theme: 'light' | 'dark'; state: AppState }[] = [
+/** `open` is the label of the line to tap, so that the picture shows its details. The app doesn't save which is open. */
+const SCREENS: readonly { name: string; theme: 'light' | 'dark'; state: AppState; open?: string }[] = [
   {
     name: '1-from-ratio',
     theme: 'light',
     state: { ...INITIAL_STATE, tab: 'from', from: { ratio: ratio('7/4'), nameSearch: '' } },
   },
-  { name: '2-to-ratio', theme: 'light', state: { ...INITIAL_STATE, tab: 'to' } },
+  { name: '2-to-ratio', theme: 'light', state: { ...INITIAL_STATE, tab: 'to' }, open: '33/26, error .*' },
   { name: '3-operations', theme: 'light', state: { ...INITIAL_STATE, tab: 'operations' } },
-  { name: '4-chord', theme: 'light', state: chord },
-  { name: '5-chord-dark', theme: 'dark', state: chord },
+  { name: '4-chord', theme: 'light', state: chord, open: '3/2' },
+  { name: '5-chord-dark', theme: 'dark', state: chord, open: '3/2' },
 ];
 
 function ratio(text: string) {
@@ -56,6 +57,14 @@ function ratio(text: string) {
 
 function simctl(...args: readonly string[]): string {
   return execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+/** Taps what has this label, a regular expression, with Maestro. */
+function tap(device: string, label: string, folder: string): void {
+  const flow = join(folder, 'tap.yaml');
+  writeFileSync(flow, `appId: ${config.appId}\n---\n- tapOn: ${JSON.stringify(label)}\n`);
+  const maestro = join(import.meta.dirname, 'maestro.sh');
+  execFileSync(maestro, ['--device', device, 'test', '--test-output-dir', folder, flow], { stdio: 'inherit' });
 }
 
 /** The screen once it no longer changes: the app is launched and drawn. */
@@ -139,12 +148,15 @@ try {
       );
       simctl('status_bar', device, 'override', '--wifiBars', '3', '--cellularMode', 'active', '--cellularBars', '4');
       simctl('install', device, app);
-      for (const { name: screen, theme, state } of SCREENS) {
+      for (const { name: screen, theme, state, open } of SCREENS) {
         simctl('ui', device, 'appearance', theme);
         // Where @capacitor/preferences keeps what `PreferencesState` saves
         const key = 'CapacitorStorage.xenharmonic-calculator/state';
         simctl('spawn', device, 'defaults', 'write', config.appId, key, '-string', JSON.stringify(state));
         simctl('launch', '--terminate-running-process', device, config.appId);
+        if (open !== undefined) {
+          tap(device, open, temporary);
+        }
         const image = await screenshot(device, join(temporary, 'screen.png'));
         await saveOpaque(page, image, width, height, join(OUTPUT, `${name}-${screen}.png`));
         console.log(`${name}-${screen}.png`);
