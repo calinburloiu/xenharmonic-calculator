@@ -1,6 +1,9 @@
 # Mail to the Xenharmonic Wiki
 
-The owner sent this mail. When the answer comes, record here what it allows.
+A draft. The owner sends it after [#132](https://github.com/calinburloiu/xenharmonic-calculator/issues/132) is merged,
+because it describes the apps as they are from then on. An earlier version probably reached nobody: the address, found on
+the wiki, answered that it is only for automated, outbound emails. So look for another way to contact the wiki first. When
+the answer comes, record here what it allows.
 
 > Hello,
 >
@@ -32,9 +35,9 @@ The owner sent this mail. When the answer comes, record here what it allows.
 > I am currently preparing to publish the application on Apple’s App Store and Google Play, in addition to its existing
 > browser and PWA versions. The application will remain free, with no advertisements or paid features.
 >
-> For the mobile versions, I am considering downloading the interval data separately from GitHub rather than bundling it
-> with the application. This would allow the data to be updated independently of application releases and keep the
-> original data file publicly accessible.
+> The mobile versions do not bundle the interval data. They download it separately from GitHub and keep a copy on the
+> device for offline use. This allows the data to be updated independently of application releases and keeps the original
+> data file publicly accessible.
 >
 > **Feedback and collaboration**
 >
