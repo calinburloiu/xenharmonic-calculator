@@ -1,41 +1,69 @@
 # Mail to the Xenharmonic Wiki
 
-A draft. The owner sends it, before the app is submitted to a store. The wiki blocks automated access, so look up whom to
-write to by hand, starting from the wiki's [license page](https://en.xen.wiki/w/Xenharmonic_Wiki:License).
+The owner sent this mail. When the answer comes, record here what it allows.
 
-> **Subject:** Permission to use interval names in a free app in the App Store
->
 > Hello,
 >
-> I am the developer of Xenharmonic Calculator, a free and open-source calculator for composers of microtonal music:
-> https://github.com/calinburloiu/xenharmonic-calculator. You can try it in a browser at
-> https://calinburloiu.github.io/xenharmonic-calculator/.
+> I am the developer of Xenharmonic Calculator, a free and open-source calculator for composers and musicians working
+> with microtonal music:
 >
-> It shows the common names of intervals from your page "Gallery of just intervals"
-> (https://en.xen.wiki/w/Gallery_of_just_intervals), revision 237678. The app credits the wiki's contributors, links to
-> the page and to the CC BY-NC-SA 4.0 license, and says what was changed: only the ratios and the names were kept. The
-> names are a separate file under the same license, and anyone can download it from the repository.
+> https://github.com/calinburloiu/xenharmonic-calculator
 >
-> I would like to publish the app in Apple's App Store, and perhaps on Google Play. It will be free, without ads or
-> tracking, and version 1.0 will have no purchases.
+> You can try it directly in your browser:
 >
-> I have two questions about the license. First, it doesn't allow technical measures that restrict what others may do with
-> the material (section 2(a)(5)), and Apple adds its own copy protection to the apps in its store. I can't turn that off.
-> The same names would remain available without any restriction in the public repository, and the app links to it.
+> https://calinburloiu.github.io/xenharmonic-calculator/
 >
-> Second, it doesn't allow commercial use. In a later version, I might let users support me with a voluntary donation, in
-> the app or through a link. In Apple's store, this would probably be an in-app purchase. A donation would unlock nothing:
-> the whole app, including the names, would stay free for everyone. I don't want to add this without asking you first.
+> The application uses interval names and ratios from your Gallery of just intervals page:
 >
-> 1. Are you fine with the names being distributed in this way, in the App Store and on Google Play?
-> 2. Would you still be fine with it if the app accepted such donations? If not, I will leave them out as long as the app
->    contains the names.
-> 3. Can you give these permissions for the contributors, or should I ask someone else, or the community on a page of the
->    wiki?
-> 4. Would you like the credits to be worded differently?
+> https://en.xen.wiki/w/Gallery_of_just_intervals
 >
-> If the answer to the first question is no, I will publish the app there without the names.
+> Specifically, it uses revision 237678. I extracted the interval names and ratios into a separate data file, which is
+> available in the application’s public GitHub repository.
 >
-> Thank you for the wiki, which is a great resource.
+> The application also provides links to the corresponding Xenharmonic Wiki pages for individual intervals. For example,
+> users can follow a link directly to:
+>
+> https://en.xen.wiki/w/3/2
+>
+> I have included attribution in the application’s Credits and licenses section, crediting the Wiki contributors,
+> linking to the original source and the CC BY-NC-SA 4.0 licence, and explaining what data was extracted and how it was
+> modified.
+>
+> I am currently preparing to publish the application on Apple’s App Store and Google Play, in addition to its existing
+> browser and PWA versions. The application will remain free, with no advertisements or paid features.
+>
+> For the mobile versions, I am considering downloading the interval data separately from GitHub rather than bundling it
+> with the application. This would allow the data to be updated independently of application releases and keep the
+> original data file publicly accessible.
+>
+> **Feedback and collaboration**
+>
+> I wanted to introduce the project to you because I think it could be a useful companion to the Wiki, making its
+> interval information more accessible to musicians.
+>
+> I would appreciate your thoughts on a few things:
+>
+> - Does the current attribution meet your expectations? Is there anything you would like me to change or improve?
+> - Do you have any concerns about the application’s use of the Wiki data or its distribution through mobile app stores?
+> - Would you be interested in any form of collaboration? For example, I would be happy to discuss ways to improve the
+>   representation of interval information or make the application more useful to the Xenharmonic Wiki community.
+>
+> **Voluntary donations**
+>
+> In the future, I might introduce an option for users to support the development and maintenance of the application
+> through voluntary donations, either within the app or through an external payment link.
+>
+> Donations would not unlock anything or provide any additional functionality or content. The entire application,
+> including the interval names, would remain freely available to everyone.
+>
+> Would you be willing to grant permission for this type of donation model, as an exception to the NonCommercial
+> restriction of CC BY-NC-SA 4.0?
+>
+> I would only introduce donations after resolving this licensing question with you.
+>
+> Thank you for maintaining the Xenharmonic Wiki. It is a wonderful resource for the microtonal music community, and I
+> hope this application can help more musicians discover and use it.
+>
+> Best regards,
 >
 > Călin-Andrei Burloiu
