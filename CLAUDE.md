@@ -11,6 +11,7 @@ Read only what your task needs:
 | Layers, folders, data flow, and which technical document to open next | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Commands, tests, lint, CI | [`docs/architecture/tooling.md`](docs/architecture/tooling.md) |
 | Principles, design tokens, number formats, and which view to open next | [`docs/ux/README.md`](docs/ux/README.md) |
+| Publishing in the App Store and on Google Play: guides, texts, screenshots | [`docs/publishing/`](docs/publishing/) |
 | The interval names and their license | [`data/xen-wiki/README.md`](data/xen-wiki/README.md) |
 
 Skills: `tdd` before writing any logic, `github-workflow` before anything on GitHub, `qa` for testing the running app,

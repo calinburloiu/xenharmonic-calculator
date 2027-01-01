@@ -37,8 +37,10 @@ Checked together on 2026-12-28. Node 24.2 or newer (Capacitor 9 requires 24, and
 | `npm run ios:sync` | Native build, `cap sync ios`, and the check of the [licenses](#licenses-of-the-libraries) of its Swift packages |
 | `npm run ios:run` | `ios:sync`, `xcodebuild`, then install and launch in the simulator `xc-qa`, which it creates (an iPhone 17e) and starts if needed. It opens no window: for that, `open -a DeviceHub`, which replaces the Simulator app in Xcode 27. Its sidebar has only simulators that were added there or chosen in Xcode before: if `xc-qa` is missing, choose it once as the run destination in Xcode |
 | `npm run ios:test` | The Maestro flows on `xc-qa`, with the app that `ios:run` has installed. For one flow: `npm run ios:test -- <file>`. Results and screenshots are in `test-results/ios/` |
+| `npm run ios:screenshots` | `ios:sync`, `xcodebuild`, then takes the [screenshots for the App Store](../publishing/ios.md#screenshots) in simulators that it creates and deletes |
 
-The version in `package.json` is the one that About shows, in the menu.
+The version in `package.json` is the one that About shows, in the menu. `MARKETING_VERSION` in the Xcode project, which the
+App Store shows, has to be the same: `scripts/version.test.ts` checks it.
 
 ## TypeScript
 

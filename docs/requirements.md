@@ -24,11 +24,10 @@ How it looks and behaves is in [`ux/`](ux/README.md); how it is built is in [`ar
 - **PLT-2** It runs in the current versions of Safari, Chrome, Edge and Firefox, on desktop and mobile, served from the
   repository's GitHub Pages.
 - **PLT-3** It runs as an iPhone app. iPad works, but is not tested separately.
-- **PLT-4** Android can be added later with little effort.
+- **PLT-4** It runs as an Android app. This is planned: there is no Android app yet.
 - **PLT-5** The primary form factor is a phone held in one hand. Desktop is supported with the same UI.
 - **PLT-6** The app works offline. The web version can be installed as a PWA.
-- **PLT-7** App Store distribution is out of scope: there is no paid Apple Developer account. The iPhone app targets the
-  simulator and the owner's own phone.
+- **PLT-7** The iPhone app is published in the App Store, free of charge.
 
 ## General (`GEN`)
 
@@ -151,7 +150,6 @@ Not included: input in Hz, converting a whole scale at once, limits on prime exp
 
 - Scale features, such as reading and writing Scala `.scl` files.
 - Entering a chord as a chord ratio.
-- An Android build, an App Store release.
 
 ## Reference implementation
 

@@ -14,7 +14,8 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 
-# Runs and tests the iPhone app in its own simulator: `npm run ios:run`, `npm run ios:test`.
+# Runs and tests the iPhone app in its own simulator: `npm run ios:run`, `npm run ios:test`. Takes the screenshots for the
+# App Store in others: `npm run ios:screenshots`.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -23,9 +24,15 @@ SIMULATOR=xc-qa
 DEVICE='iPhone 17e'
 APP_ID=org.calinburloiu.xenharmoniccalculator
 BUILD=ios/DerivedData
+APP=$BUILD/Build/Products/Debug-iphonesimulator/App.app
 
 find_simulator() {
   xcrun simctl list devices available | sed -nE "s/^ *$SIMULATOR \(([0-9A-F-]{36})\).*/\1/p" | head -1
+}
+
+build() { # for a destination
+  xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+    -destination "$1" -derivedDataPath "$BUILD" CODE_SIGNING_ALLOWED=NO
 }
 
 run() {
@@ -36,9 +43,8 @@ run() {
   fi
   xcrun simctl bootstatus "$id" -b >/dev/null # starts it if needed, and waits
 
-  xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-    -destination "id=$id" -derivedDataPath "$BUILD" CODE_SIGNING_ALLOWED=NO
-  xcrun simctl install "$id" "$BUILD/Build/Products/Debug-iphonesimulator/App.app"
+  build "id=$id"
+  xcrun simctl install "$id" "$APP"
   xcrun simctl launch --terminate-running-process "$id" "$APP_ID"
 }
 
@@ -56,8 +62,12 @@ test_flows() {
 case "${1:-}" in
   run) run ;;
   test) test_flows "${@:2}" ;;
+  screenshots)
+    build 'generic/platform=iOS Simulator'
+    node scripts/store-screenshots.ts "$APP"
+    ;;
   *)
-    echo "Usage: $0 run | test [flow]" >&2
+    echo "Usage: $0 run | test [flow] | screenshots" >&2
     exit 2
     ;;
 esac

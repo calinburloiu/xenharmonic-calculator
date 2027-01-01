@@ -89,7 +89,8 @@ A sheet titled **About**:
 >
 > Open source, under the Apache License 2.0
 
-Below it, a link to the repository: `Source code`.
+Below it, two links: `Source code`, to the repository, and `Privacy policy`, to
+[`PRIVACY.md`](https://github.com/calinburloiu/xenharmonic-calculator/blob/main/PRIVACY.md) in it.
 
 ## Credits and licenses
 

@@ -65,8 +65,9 @@ export interface PlayerPort {
   quota): then the app works without saving.
 - **iPhone**: `@capacitor/preferences` (`UserDefaults`), the same key. iOS may delete the `localStorage` of a web view
   when space is low.
-- An App Store release would need a `PrivacyInfo.xcprivacy` with `NSPrivacyAccessedAPICategoryUserDefaults`, reason
-  `CA92.1`. It is not needed now.
+- `UserDefaults` is an API for which Apple wants a reason. `@capacitor/preferences` has no privacy manifest and is linked
+  into the app, so `PrivacyInfo.xcprivacy` of the app gives it: `CA92.1`, data that only the app itself can access. It also
+  says that the app collects nothing. A new plugin may need another entry.
 
 ## Links
 
@@ -83,6 +84,8 @@ A plain `<a href="https://…" target="_blank" rel="noreferrer">`. Capacitor ope
 - `ios/` is committed. The web files, the generated configuration and `ios/App/CapApp-SPM/symlinks` are ignored, so a
   fresh clone needs `npm run ios:sync` before Xcode can build.
 - The label under the icon is `CFBundleDisplayName` in `Info.plist`: see [App icon](../ux/app-icon.md#names).
+- `ITSAppUsesNonExemptEncryption` in `Info.plist` is `false`: neither the app nor Capacitor encrypts anything. Otherwise App
+  Store Connect asks about it for each build.
 - **No flash at the start.** The asset catalog has the colour `Ground`, with a dark variant. It is the whole launch screen
   (`UILaunchScreen` in `Info.plist`, instead of a storyboard), and `GroundViewController` in `CapacitorView.swift` gives
   it to the web view until the page is drawn. Capacitor's own `backgroundColor` has no dark variant.
@@ -94,6 +97,8 @@ A plain `<a href="https://…" target="_blank" rel="noreferrer">`. Capacitor ope
 - **On the owner's phone**: open `ios/App/App.xcodeproj`, run. With a free account the app expires after 7 days and must
   be installed again. The project has the team ID of the owner, which isn't a secret: every signed app contains it. Others
   choose their own team and don't commit it.
+
+How to publish it is in [`docs/publishing/ios.md`](../publishing/ios.md).
 
 ## Adding Android
 
